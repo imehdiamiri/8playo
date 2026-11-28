@@ -2,6 +2,9 @@
 
 ## November 28, 2026
 
+- Production iOS 1.4.0 (10) is processed and selected in the saved App Store draft. Both builds 9 and 10 show Ready to Submit in TestFlight. Beta information is saved.
+- Both platform SDK keys are configured in the production build environment. For Android, the dedicated RevenueCat service account has access only to 8Playo in Play Console. Product and subscription catalog reads passed after enabling the Android Publisher API. Play still returns package not found on the purchase check for the matching `com.partybot` while the release is a draft. Retry on a distributed test build, create the approved store products and verify a test purchase before claiming billing works.
+
 - App Store Connect record 6825284815 and the signed 1.4.0 (9) IPA both use bundle ID `com.partybot`. The two name fields inside the archive are `8Playo`. The TestFlight profile uses preview configuration for testing. EAS Submit delivered build 9 using the owner-approved team key with the Developer role. [TestFlight builds](https://appstoreconnect.apple.com/apps/6825284815/testflight/ios)
 - The owner accepted Apple's internal-use API declaration. The submission key is assigned to this app in EAS. The separate In-App Purchase key was validated in RevenueCat for iOS. The public iOS SDK key is configured for EAS production. Android purchase-provider setup, store products and purchase testing remain open.
 - Google Play record 4973138042191315995 exists for `com.partybot`. Store settings use Games / Casual, https://8playo.com and info@digiget.com. The English listing draft includes the approved icon and feature graphic. Privacy URL and ads declaration were saved. The Android AAB uses the isolated play-testing channel and test ads. [Play dashboard](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/app-dashboard)
@@ -59,20 +62,14 @@ on 8playo.com for AdMob app-ads.txt discovery.
 
 ## Remaining sequence
 
-1. Create Play record after owner declarations; inspect actual testing and
-   production-access requirements. Do not assume a personal-account exemption.
-2. Complete accurate audience/content ratings, content rights, Data Safety / App
-   Privacy, review access/contact details and EU trader status. Existing in-app
-   deletion remains; the external instructions do not promise automatic deletion
-   or bypass ownership verification. Review SDK disclosures against real builds.
-3. Configure real store purchase credentials/providers, products, entitlements
-   and sandbox purchase/restore verification. Production RevenueCat guard stays
-   enabled. Do not invent prices or use test keys to satisfy the guard.
-4. Complete iOS distribution signing; build a current TestFlight IPA and Play
-   AAB with appropriate profiles. Keep preview/TestFlight ads in test mode.
-5. Capture screenshots from actual signed versions; verify audio, login/deletion,
+1. Complete audience/content ratings, content rights, Data Safety / App Privacy,
+   review access and contact details, and the required trader-status information.
+2. Finish Play app setup, enroll the closed-test group and run the required test.
+3. Retry the Google purchase validation on a distributed test build. Configure
+   approved products, prices and entitlements, then test purchase and restore.
+4. Capture screenshots from actual versions and verify audio, login/deletion,
    small-screen controls, consent/ads and purchases on iPhone/Android devices.
-6. Upload, satisfy testing requirements, submit and confirm store availability.
+5. Submit the completed store versions and confirm public availability.
    Then connect verified supported store URLs to the existing AdMob IDs and
    verify app-ads.txt/app readiness. A draft Apple ID is not a published listing.
 

@@ -1,5 +1,13 @@
 # Release log
 
+### November 28: production binaries and app-scoped Google Play purchases
+
+- Source `6175568`, tag `release/2026-11-28-store-delivery`. [GitHub Actions](https://github.com/imehdiamiri/partybot-anti/actions/runs/46171019067) passed the app, backend and Hosting checks for https://8playo.com. This follow-up records store configuration, with no new OTA or runtime change.
+- EAS production iOS 1.4.0 (10) finished, and [EAS Submit](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/2ff818d8-9389-4117-add5-ec59918f83ba) delivered it. [TestFlight](https://appstoreconnect.apple.com/apps/6825284815/testflight/ios) showed builds 9 and 10 Ready to Submit. Selected build 10 in the 1.4.0 App Store draft and saved. The public release still requires review.
+- Created the Google Play provider in RevenueCat and configured its public SDK key in the Expo production environment. Created a dedicated service account without project IAM roles. Play Console confirmed Active access only to `8Playo / com.partybot` for app information (including its implied quality read access), financial data, and order/subscription management. Enabled the Google Play Android Developer API. Uploaded the private JSON only to the [8Playo Android provider](https://app.revenuecat.com/projects/da5545b5/apps/app555bd93dd8). Both product catalog checks passed. The purchase check returned “No application was found for the given package name.” Verified the package matches in both consoles. Retry after the first Play test release is available and verify with a test transaction.
+- Android production 1.4.0 (4) succeeded in [EAS Build](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/aad346c6-a0f4-4fc7-b7e7-48dab0c3d437). Code 3 remains saved in the internal Play draft. Play reports zero closed testers and requires app setup before starting the closed test.
+- Saved the Google Play government-app and health-feature declarations. Installed the code-3 bundle's locally signed universal APK on a dedicated Android emulator and reached account creation after onboarding. The 2 GB virtual device reported a low-memory termination during launch. The 3.5 GB virtual device completed onboarding. Physical-device and authenticated gameplay checks remain open.
+
 ### November 28: signed iOS build and store records
 
 - Native source `5ce03e2`. GitHub Actions https://github.com/imehdiamiri/partybot-anti/actions/runs/46168172830 passed app and backend checks, deployed Hosting and verified https://8playo.com.
