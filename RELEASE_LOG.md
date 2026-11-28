@@ -1,5 +1,12 @@
 # Release log
 
+### November 29: transparent wordmark, 16+ eligibility and reviewer access
+
+- Checkpoint `checkpoint/2026-11-29-transparent-wordmark`, source tag `release/2026-11-29-transparent-wordmark`. Restored the original transparent header, auth, onboarding, splash and web wordmark from `ac7f6d8`. Kept the approved purple launcher and favicon artwork. Verified the four restored PNGs are RGBA with transparent corners.
+- Updated both copies of each public policy to the owner's minimum age of 16 and described the actual Truth or Dare Bold prompts. Removed outdated descriptions of an app-wide mature-content switch. Checked equality of each static document pair.
+- Apple displayed an overridden age rating of 16+ (calculated 13+). Verified the private review contact and sign-in information persisted on reload. Google Play saved the review login and five Android screenshots. Production AAB 1.4.0 (4) launched into the game catalog on the dedicated emulator. Apple 1.4.0 (10) and Google (4) predate this wordmark change. No public store release was confirmed.
+- Previous web deployment `acdf781` passed all four CI jobs (run 46199707383); verified the privacy and terms URLs returned HTTP 200. New deployment receipts are recorded after confirmation.
+
 ### November 29: reviewer access, Android screenshots and store disclosures
 
 - Checkpoint `checkpoint/2026-11-29-store-review-start` at `b8ff241`. Release tag `release/2026-11-29-store-review`. Updated the web privacy and terms pages to reflect registered play, user-initiated audio sharing and platform-specific billing. Both URL variants match per document.
