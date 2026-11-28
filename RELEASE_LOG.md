@@ -1,5 +1,11 @@
 # Release log
 
+### November 29: workspace handoff and source archive
+
+- Source `36250fd`, CI 46201484877: app, backend, scope and Hosting passed. Checked https://8playo.com/terms for the new minimum age and matched https://8playo.com/8playo-logo.png byte-for-byte to the transparent source PNG.
+- Google Play saved the IARC questionnaire after the publisher accepted its Terms of Use. The ratings summary included PEGI 12 and ESRB Teen. These regional content ratings are distinct from the service minimum age of 16.
+- Added the repository folder guide, excluded the local APS certificate from Git/EAS, and removed ignored emulator logs and an obsolete SDK 57 export. A Windows directory junction named `8Playo` opens the same active Git checkout; Windows prevented renaming the open physical directory. Source archive tag: `release/2026-11-29-project-handoff`. Private credentials and local history backups remain separate.
+
 ### November 29: transparent wordmark, 16+ eligibility and reviewer access
 
 - Checkpoint `checkpoint/2026-11-29-transparent-wordmark`, source tag `release/2026-11-29-transparent-wordmark`. Restored the original transparent header, auth, onboarding, splash and web wordmark from `ac7f6d8`. Kept the approved purple launcher and favicon artwork. Verified the four restored PNGs are RGBA with transparent corners.

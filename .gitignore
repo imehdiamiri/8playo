@@ -28,6 +28,7 @@ credentials.json
 *.jks
 *.keystore
 *.mobileprovision
+/aps.cer
 
 # OS
 .DS_Store

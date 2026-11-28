@@ -16,6 +16,7 @@ service-account*.json
 *.keystore
 *.jks
 *.mobileprovision
+/aps.cer
 *.tsbuildinfo
 *.bundle
 .DS_Store
