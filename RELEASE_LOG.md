@@ -1,5 +1,11 @@
 # Release log
 
+### November 29: reviewer access, Android screenshots and store disclosures
+
+- Checkpoint `checkpoint/2026-11-29-store-review-start` at `b8ff241`. Release tag `release/2026-11-29-store-review`. Updated the web privacy and terms pages to reflect registered play, user-initiated audio sharing and platform-specific billing. Both URL variants match per document.
+- Verified two separate ordinary accounts with Firebase password sign-in. Verified native Google reviewer sign-in, solo Memory Grid, confirmed exit, Tools and a three-dice roll on Android 1.4.0 (3). Preserved five native 1080 × 1920 PNGs. Private credentials remain outside Git. See STORE_RELEASE.md for the live Apple submission errors and outstanding Play tasks. Store dashboards have not confirmed submission or new screenshot uploads.
+- No new mobile runtime or OTA. Existing store binaries remain 1.4.0 (iOS 10, Android production 4). Web deployment target: https://8playo.com.
+
 ### November 28: production binaries and app-scoped Google Play purchases
 
 - Source `6175568`, tag `release/2026-11-28-store-delivery`. [GitHub Actions](https://github.com/imehdiamiri/partybot-anti/actions/runs/46171019067) passed the app, backend and Hosting checks for https://8playo.com. This follow-up records store configuration, with no new OTA or runtime change.

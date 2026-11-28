@@ -1,5 +1,12 @@
 # 8Playo store publication
 
+## November 29, 2026
+
+- App Store Connect's Add for Review validation on the saved 1.4.0 draft reported five missing items: age-rating answers, review contact information, App Privacy answers from an Admin, a 13-inch iPad screenshot and a medium Dynamic Island iPhone screenshot. Review access credentials should also be saved for this sign-in-required app. The current terms set a minimum age of 17; answer the store questionnaires using the actual decks, social features, ads and purchases.
+- Google Play showed 5 of 11 setup tasks complete. Outstanding: sign-in details, content rating, target audience, Data safety, financial features and store listing. The console reported zero opted-in closed testers. The Google purchase validation retry still reported package not found, with both catalog-read checks passing.
+- Created separate ordinary Apple and Google reviewer identities through Firebase Authentication and verified both with password sign-in. The Google reviewer signed into native Android 1.4.0 (3), entered Memory Grid via Play Solo, flipped a card, confirmed Exit, opened Tools and rolled three dice. Reviewer credentials are encrypted for the current Windows user in ignored local storage. Transfer each login only into its corresponding private store-review form. The forms have not been verified as saved.
+- Five native Android screenshots, 1080 × 1920, are ready in [the Android gallery](docs/store-assets/android/1.4.0). They are not iOS screenshots. The previous 2 GB Android emulator launch termination and physical-device purchase tests remain open.
+
 ## November 28, 2026
 
 - Production iOS 1.4.0 (10) is processed and selected in the saved App Store draft. Both builds 9 and 10 show Ready to Submit in TestFlight. Beta information is saved.
