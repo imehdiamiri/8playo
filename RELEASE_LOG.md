@@ -1,5 +1,10 @@
 # Release log
 
+### November 28: purple Instagram avatar
+
+- Checkpoint: checkpoint/2026-11-28-purple-avatar. Release: release/2026-11-28-purple-avatar.
+- Brightened the lavender backdrop beneath the numeral and used two short reflected highlights. Checked the circular crop, uploaded the 1080-square JPEG and verified that Instagram served a new profile image at https://www.instagram.com/8playo/. Social artwork only.
+
 ### November 26: original horizontal Instagram wordmark
 
 - Checkpoint: checkpoint/2026-11-26-original-wordmark. Release: release/2026-11-26-original-wordmark.
