@@ -25,6 +25,8 @@
         "applinks:www.partybot.games"
       ],
       "infoPlist": {
+        "CFBundleName": "8Playo",
+        "CFBundleDisplayName": "8Playo",
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "8Playo uses the microphone so you can record short voice clips for the Reverse Singing game. Recordings stay on your device and are never uploaded."
       }

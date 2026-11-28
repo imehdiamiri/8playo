@@ -1,5 +1,12 @@
 # 8Playo store publication
 
+## November 28, 2026
+
+- App Store Connect record 6825284815 and the signed 1.4.0 (9) IPA both use bundle ID `com.partybot`. The two name fields inside the archive are `8Playo`. The TestFlight profile uses preview configuration for testing. EAS Submit delivered build 9 using the owner-approved team key with the Developer role. [TestFlight builds](https://appstoreconnect.apple.com/apps/6825284815/testflight/ios)
+- The owner accepted Apple's internal-use API declaration. The submission key is assigned to this app in EAS. The separate In-App Purchase key was validated in RevenueCat for iOS. The public iOS SDK key is configured for EAS production. Android purchase-provider setup, store products and purchase testing remain open.
+- Google Play record 4973138042191315995 exists for `com.partybot`. Store settings use Games / Casual, https://8playo.com and info@digiget.com. The English listing draft includes the approved icon and feature graphic. Privacy URL and ads declaration were saved. The Android AAB uses the isolated play-testing channel and test ads. [Play dashboard](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/app-dashboard)
+- The Google Play account requires 12 testers enrolled continuously for at least 14 days in a closed test before a production application. The owner has no tester group ready. Remaining public-launch work includes screenshots, accurate store privacy and audience disclosures, trader-status requirements, and production purchase checks. Test builds are separate from public review and production distribution.
+
 ## Confirmed preparation — October 21, 2026
 
 - Stable native package/bundle ID: `com.partybot`; public name: 8Playo.

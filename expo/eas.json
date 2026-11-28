@@ -59,5 +59,10 @@
         "APP_VARIANT": "production"
       }
     }
+  },
+  "submit": {
+    "testflight": {
+      "ios": { "ascAppId": "6825284815" }
+    }
   }
 }

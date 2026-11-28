@@ -1,5 +1,13 @@
 # Release log
 
+### November 28: signed iOS build and store records
+
+- Native source `5ce03e2`. GitHub Actions https://github.com/imehdiamiri/partybot-anti/actions/runs/46168172830 passed app and backend checks, deployed Hosting and verified https://8playo.com.
+- The TestFlight profile produced a signed, physical-device IPA: https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/afad1579-138b-4593-905a-6c98d55fc4ea. Inspected the archived Info.plist: bundle and display names 8Playo, ID com.partybot, version 1.4.0 (9). Explicitly pin both names for future builds. EAS Submit points to ASC app 6825284815. After owner approval, Apple enabled API access and issued a dedicated Developer-role key. EAS confirmed delivery https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/e408fee9-9e44-4313-984a-94eb56bbf4d7 and App Store Connect showed build 9 processing.
+- RevenueCat validated the authorized Apple IAP credentials on the iOS provider. Added its public iOS SDK key to the EAS production environment. Purchases still need store products and end-to-end verification.
+- Play saved the privacy URL, ads declaration, English listing draft, icon, feature graphic, Casual category and support contact. Internal AAB build https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/2ad3cead-2015-4996-87c2-e9529cb2b484 finished. Play processed and saved the bundle as 3 (1.4.0), target SDK 36, in the internal release draft. The owner has no closed testing group yet. Neither platform has a public release.
+- Compared the deployed PNG at https://8playo.com/8playo-icon.png with the approved local export (identical SHA-256). Expo Go CI https://github.com/imehdiamiri/partybot-anti/actions/runs/46169877901 succeeded for both platforms; update group `f84ff1ee-aa01-43a0-8042-8db21ea1af46`, `exposdk:58.0.0`. Follow-up config and receipts tag: `release/2026-11-28-store-delivery`.
+
 ### November 28: unified brand and store preparation
 
 - Checkpoint `checkpoint/2026-11-28-brand-store-start`. Source tag `release/2026-11-28-brand-store-start`.
