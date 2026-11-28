@@ -21,6 +21,7 @@ service-account*.json
 .DS_Store
 Thumbs.db
 /website/
+/social/
 /functions/
 /expo/dist/
 /expo/dist-native/

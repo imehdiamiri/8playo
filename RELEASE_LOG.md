@@ -1,5 +1,11 @@
 # Release log
 
+### November 28: unified brand and store preparation
+
+- Checkpoint `checkpoint/2026-11-28-brand-store-start`. Source tag `release/2026-11-28-brand-store-start`.
+- Applied the approved profile artwork to install and launcher icons, favicons, splash, shared wordmarks and web copies. Added a store-distribution Android testing profile with AAB output and test ads.
+- Google Play created the free game record for com.partybot after owner declarations. Dashboard https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/app-dashboard requires 12 opted-in testers for at least 14 days before applying for production. Apple draft https://appstoreconnect.apple.com/apps/6825284815/distribution was updated to 1.4.0. Production EAS project environment did not list either platform's RevenueCat public key.
+
 ### November 28: purple Instagram avatar
 
 - Checkpoint: checkpoint/2026-11-28-purple-avatar. Release: release/2026-11-28-purple-avatar.

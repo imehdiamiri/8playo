@@ -31,6 +31,14 @@
         "simulator": true
       }
     },
+    "play-testing": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "channel": "play-testing",
+      "environment": "preview",
+      "android": { "buildType": "app-bundle" },
+      "env": { "APP_VARIANT": "preview" }
+    },
     "testflight": {
       "distribution": "store",
       "autoIncrement": true,
