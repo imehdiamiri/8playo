@@ -2,9 +2,10 @@
 
 The brand is typography-led: purple numeral **8**, white **Playo**, including the
 final lowercase **o**. No robot, face, antenna or mascot appears in active brand art.
-The approved November 28 image is `social/instagram/2026-11-28/profile.jpg`.
-Use its dark violet field, lavender light and bevel highlights for the install
-icons and favicon. The installation guide shows this same icon. In headers,
+The approved November 29 install artwork is `expo/assets/images/icon.png`.
+It uses an indigo field with cards, a die, a bottle and a rewind microphone in the corners.
+The Instagram crop is `social/instagram/2026-11-29/profile.jpg`. The favicon and
+installation guide use the same artwork. In headers,
 sign-in, onboarding and the splash screen use the original transparent
 horizontal wordmark. Android adaptive icons include padding for launcher masks.
 
