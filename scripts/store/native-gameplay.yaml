@@ -11,6 +11,11 @@ appId: com.partybot
 - inputText: Alex
 - pressKey: Enter
 - tapOn: { id: onboarding-continue }
+- runFlow:
+    when:
+      visible: "Sign Up"
+    commands:
+      - tapOn: "Sign Up"
 - tapOn: { id: auth-username }
 - inputText: ${QA_USER}
 - tapOn: { id: auth-password }
