@@ -1,5 +1,14 @@
 # Release log
 
+### November 29: approved game artwork for installed icons and Instagram
+
+- Source `010be9d`. Recovery tag `checkpoint/2026-11-29-approved-game-icon`. Exported the approved square artwork to an opaque 1024px app icon, padded Android adaptive layer, web icons and 1080px Instagram JPEG. Confirmed alpha in the existing in-app and website wordmarks.
+- [CI and Hosting](https://github.com/imehdiamiri/partybot-anti/actions/runs/46285858231) deployed to https://8playo.com. Compared the live `/8playo-icon.png` and `/8playo-install-icon.png` bytes to both source files. Instagram confirmed “Profile photo added” on [@8playo](https://www.instagram.com/8playo/).
+- Native launcher artwork requires a new binary. Requested [iOS 1.4.0 (13)](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/071adef2-900e-4e15-a9be-2ee6e77186aa), [TestFlight delivery](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/951a0d51-3d45-486b-ac93-4911fd27f6b7), and [Android play-testing 1.4.0 (6)](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/da1ee716-a091-46ce-97f8-c75c3abecbcc). No OTA. Existing App Review and closed-test releases have their original binary icons.
+- Apple accepted the signed IPA upload for TestFlight processing. Validated ZIP integrity and compared the packaged 120px iPhone and 152px iPad icons against resized approved artwork. Apple requires withdrawing the existing App Review submission to replace build 12 while it is waiting for review; that decision is pending owner direction.
+- Play Console saved `docs/store-assets/android/1.4.0/play-icon.png` for the English default listing. The Publishing overview showed exactly one change (Change app icon); submitted it and verified Changes in review. This listing review is separate from the Alpha binary update.
+- Android build 6 finished. Validated the signed AAB archive and compared its legacy and adaptive launcher assets to the source. Uploaded the bundle to the existing Alpha track, with its existing testers and countries. Play Console accepted release `6 (1.4.0)` and showed **Changes in review** for the Alpha rollout. Public production was not selected.
+
 ### November 29: Android closed-test recruitment submitted
 
 - Retained the Android application ID `com.partybot` and submitted the existing [8Playo closed test](https://play.google.com/apps/testing/com.partybot) to Testers Community. The service confirmed that it deducted one prepaid Pro credit and left one available for ist2do.
