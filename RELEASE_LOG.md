@@ -1,5 +1,10 @@
 # Release log
 
+### November 29: Android closed-test recruitment submitted
+
+- Retained the Android application ID `com.partybot` and submitted the existing [8Playo closed test](https://play.google.com/apps/testing/com.partybot) to Testers Community. The service confirmed that it deducted one prepaid Pro credit and left one available for ist2do.
+- The [8Playo order](https://www.testerscommunity.com/app-details/Rl0Grj6ZhsWAgdTXaKxt) showed In Progress, 0/25 testers and day 0/16 at submission. The provider estimated testing would start in six hours. Google Play enrollment and the required 14 consecutive days are tracked separately. No new binary or deployment.
+
 ### November 29: worldwide store availability
 
 - Google Play closed Alpha (Android 1.4.0, build 5): submitted all available markets. Publishing overview showed two changes in review: add 176 countries/regions alongside Türkiye and add Rest of World. [Publishing overview](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing).
