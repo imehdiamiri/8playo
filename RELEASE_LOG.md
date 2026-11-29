@@ -1,5 +1,11 @@
 # Release log
 
+### November 29: store privacy and native screenshot preparation
+
+- App Store Connect confirmed publication of the 1.4.0 privacy label. The 17 data types were reconciled against the signed IPA, UID-scoped crash collection and the actual RevenueCat and sign-in integrations. This publishes the label only.
+- Play Console saved the Data safety draft with username/password and OAuth, the deletion URL and the 13 selected data types. Prepared and round-trip verified the official 763-row CSV for Android build 5. Check the current portal-only questions after any CSV import. See STORE_RELEASE.md.
+- EAS simulator build `0f43569f-6df4-4082-bfcd-1698707ec205` completed, using the same Expo app sources as the store build. The manual macOS screenshot workflow validates that source before installing the simulator binary. Source checkpoint: `checkpoint/2026-11-29-ios-screenshots`; workflow revisions: `8fcea87`, `3da03a8`, `1be95e4`, `6cc4ecd`. No new public web, native or Expo Go version was released by these changes.
+
 ### November 29: store and preview receipts for source 17cab3e
 
 - GitHub Actions 46202140225 passed the final source verification. The earlier Expo Go job stopped when its source was superseded; [the successful replacement](https://github.com/imehdiamiri/partybot-anti/actions/runs/46202554093) published both platforms on `expo-go-sdk58`, group `f4c1cff8-589c-4541-852d-344e81244415`, runtime `exposdk:58.0.0`.

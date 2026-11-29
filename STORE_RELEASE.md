@@ -2,10 +2,40 @@
 
 ## November 29, 2026
 
+### Privacy evidence for 1.4.0
+
+App Store Connect confirmed publication of the privacy label for app 6825284815.
+The source of truth for SDK declarations was each embedded `PrivacyInfo.xcprivacy`
+in the signed build 11 IPA, combined with how the app actually uses those SDKs.
+
+| Data | Why the release handles it |
+| --- | --- |
+| Names, emails, account IDs | Firebase Auth and native sign-in provide player profiles. Username-only accounts use an internally generated email alias. Google Sign-In's signed manifest also declares phone number, other usage and other data for its own SDK. The app does not ask for a phone number. |
+| Social graph | Firebase stores optional in-app friendships and blocks, keyed by UID. This does not require device address book permission. |
+| Gameplay and moderation | Multiplayer rooms retain player names, scores and round state. The reportUser function retains the reporter UID and submitted context. Reverse Singing recordings are processed on-device. |
+| Purchase history | RevenueCat is explicitly configured with the Firebase UID to validate purchases and provide entitlements, making this data account-linked. Payment card details do not pass through the app. |
+| Crash logs | Observability writes sanitized stacks and timestamps to crashLogs under the signed-in UID. App crash reports are therefore linked even though the ads SDK separately declares unlinked crash analytics. |
+| Coarse location, ad data, product interactions, device IDs, diagnostics and performance | Native banners request non-personalized ads after UMP eligibility checks. The shipped Google Mobile Ads manifest flags Device ID for tracking and includes advertising and measurement purposes. UMP separately declares service-related processing; the sign-in SDK uses coarse location for security. |
+
+Android uses the [Google Mobile Ads SDK disclosure](https://developers.google.com/admob/android/privacy/play-data-disclosure)
+for data collected and shared for ads, measurement and fraud prevention. Login, purchased
+entitlements, friends, moderation and gameplay must also be declared separately. The
+public account-deletion link is https://8playo.com/delete-account/. OS-initiated exports
+of local audio should not be reported as automatic developer collection.
+
+The downloadable [Google Play Data safety worksheet](docs/store-assets/android/1.4.0/google-play-data-safety.csv)
+uses the official 763-response template, populated for this release. The template
+predates the live console's account-creation questions. After an import, verify
+username/password and OAuth are checked and the delete-account URL is retained.
+The production AAB includes AD_ID and RECORD_AUDIO but does not declare
+READ_CONTACTS or ACCESS_FINE_LOCATION. Google Play's Advertising ID declaration
+is distinct from Data safety. Neither the worksheet nor saving a draft submits
+a declaration to the store.
+
 ### Verified handoff
 
 - Source and store binaries: `17cab3e`. Apple received 1.4.0 (11), processed it to Ready to Submit, and the saved version draft shows build 11. The publisher confirmed that DIGIGET produced and has distribution rights to the game covers and onboarding artwork. Tool sounds have documented CC0 sources. Saved the third-party-content rights response and free base download price.
-- Re-ran Add for Review on build 11. Apple now lists three requirements: App Privacy, a 13-inch iPad screenshot and a medium Dynamic Island iPhone screenshot. The contact, age rating, price and rights checks cleared.
+- The initial Add for Review check on build 11 listed App Privacy, a 13-inch iPad screenshot and a medium Dynamic Island iPhone screenshot. App Privacy was subsequently published. The contact, age rating, price and rights checks cleared.
 - Play's IARC certificate was issued; the ratings include ESRB Teen and PEGI 12. Saved the target audiences 16–17 and 18+. The service minimum is 16. For online user interaction the [rating authority's guidance](https://support.google.com/googleplay/android-developer/answer/536) excludes multiplayer-only scoring and OS share sheets. Drawing and private written guesses are single-device modes.
 - Google Financial features and Data safety still need final declarations. Stars are awarded for daily activity and referrals and are not redeemable for cash. Google's form explicitly lists rewards and points among purchase-agreement features; do not attest to an absence of financial features until that classification is settled. No closed testing group has been enrolled.
 
