@@ -20,9 +20,22 @@ xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
 xcrun simctl install "$device" "$app"
-export SHOT_DIR="$PWD/store-captures"
-mkdir -p "$SHOT_DIR"
+mkdir -p store-captures store-diagnostics
+output="$RUNNER_TEMP/maestro-shots"
+mkdir -p "$output"
+collect_screens() {
+  for shot in 01-games 02-tools 03-memory-grid onboarding-intro onboarding-name-step; do
+    file=$(find "$output" -type f -name "$shot.png" -print -quit)
+    if [[ -n "$file" ]]; then
+      case "$shot" in
+        onboarding-*) cp "$file" "store-diagnostics/$shot.png" ;;
+        *) cp "$file" "store-captures/$shot.png" ;;
+      esac
+    fi
+  done
+}
+trap collect_screens EXIT
 export QA_USER="capture$(openssl rand -hex 7)"
 export QA_PASS="$(openssl rand -hex 18)"
 echo "::add-mask::$QA_PASS"
-maestro --device "$device" test -e QA_USER="$QA_USER" -e QA_PASS="$QA_PASS" -e SHOT_DIR="$SHOT_DIR" scripts/store/native-gameplay.yaml
+maestro --device "$device" test --test-output-dir "$output" -e QA_USER="$QA_USER" -e QA_PASS="$QA_PASS" scripts/store/native-gameplay.yaml
