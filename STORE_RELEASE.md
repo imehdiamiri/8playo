@@ -36,6 +36,8 @@ a declaration to the store.
 
 ### Verified handoff
 
+- Apple media is ready at `docs/store-assets/ios/1.4.0`: `iphone` (1206 × 2622), `iphone-large` (1320 × 2868), and `ipad` (2064 × 2752). Each set includes the native Games list, Tools, Memory Grid and onboarding. Apple sign-in expired before these assets could be uploaded; verify the matching slots in Media Manager, select build 12, save and submit.
+
 - **Latest Google decision:** Closed Alpha was rejected after submission under Play Console Requirements (developer account type). The enforcement email distinguishes the organization-account requirement from the Data safety declaration. The previous financial rewards checkbox needs correction or clarification: Stars are a closed-loop game consumable granted for daily use, referrals and purchases. They have no withdrawal or external transfer feature. Check the app category and financial declaration on the live issue, then send corrected changes for review; the last confirmed submission was rejected.
 
 - Source and store binaries: `17cab3e`. Apple received 1.4.0 (11), processed it to Ready to Submit, and the saved version draft shows build 11. The publisher confirmed that DIGIGET produced and has distribution rights to the game covers and onboarding artwork. Tool sounds have documented CC0 sources. Saved the third-party-content rights response and free base download price.

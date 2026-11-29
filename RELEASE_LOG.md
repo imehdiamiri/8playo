@@ -1,5 +1,11 @@
 # Release log
 
+### November 29: native App Store screenshot sets verified
+
+- For 1.4.0, captured Games, Tools and an active one-player Memory Grid board on Apple's simulators at native resolution. The separately captured introduction is fourth in each set. No web rendering or resizing was used. The 12 PNGs are in `docs/store-assets/ios/1.4.0`. Verified dimensions, opacity, and contact sheets for the three gameplay captures in each family.
+- Source `24bbdd0`; [large iPhone capture](https://github.com/imehdiamiri/partybot-anti/actions/runs/46212704404) (iPhone job succeeded), [medium iPhone capture](https://github.com/imehdiamiri/partybot-anti/actions/runs/46213849541) and [13-inch iPad capture](https://github.com/imehdiamiri/partybot-anti/actions/runs/46214225804) succeeded. The two dedicated runs used a normal temporary player's sign-in and successfully deleted their test accounts.
+- Store status: Apple App Privacy published; EAS delivered build 12 to TestFlight. Apple sign-in expired before screenshots, build selection and App Review submission could be saved. Google Data safety was completed; the subsequent rejection concerns the developer account category. No new public store URL exists.
+
 ### November 29: Google Play closed-track enforcement
 
 - After the console accepted the changes for review, Google Play Support sent a rejection at 04:14 Istanbul time for package `com.partybot`. Google identified a category or declared service that requires an organization developer account. It did not identify a specific checkbox or cite Data safety.
