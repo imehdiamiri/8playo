@@ -1,5 +1,11 @@
 # Release log
 
+### November 29: iOS build 12 submitted and Android closed Alpha resubmitted
+
+- Apple received iOS 1.4.0 (12) and displayed **1 Item Submitted** and **Waiting for Review**. App Store Connect shows four native screenshots each for medium Dynamic Island iPhone, large Dynamic Island iPhone and 13-inch iPad. [App Review submission](https://appstoreconnect.apple.com/apps/6825284815/distribution/reviewsubmissions/details/dd1a7922-8d4b-44a3-b45b-7b773ba28082).
+- Play Console listed one enforcement issue for `com.partybot`: the developer account type was incompatible with an app category or declared feature. The listing category is Casual game. Corrected Financial features from financial rewards to “My app doesn't provide any financial features.” Stars are closed-loop game items. Google requested no additional documentation. Resubmitted 13 staged changes for Android 1.4.0 (5), closed Alpha in Türkiye. Quick checks finished and Google confirmed **Your changes are now in review**. [Publishing overview](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing).
+- Store-only update; binary source `24bbdd0` for iOS and `17cab3e` for Android. No new binary, web deployment or OTA. Store approval and public availability remain pending. Android tester enrollment still requires the test group.
+
 ### November 29: native App Store screenshot sets verified
 
 - For 1.4.0, captured Games, Tools and an active one-player Memory Grid board on Apple's simulators at native resolution. The separately captured introduction is fourth in each set. No web rendering or resizing was used. The 12 PNGs are in `docs/store-assets/ios/1.4.0`. Verified dimensions, opacity, and contact sheets for the three gameplay captures in each family.

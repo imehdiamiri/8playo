@@ -2,6 +2,13 @@
 
 ## November 29, 2026
 
+### Current store review status
+
+| Store | Version and scope | Confirmed result |
+| --- | --- | --- |
+| Apple | iOS 1.4.0 (12) | Four screenshots in each of the three device galleries. Submitted one item. [Waiting for Review](https://appstoreconnect.apple.com/apps/6825284815/distribution/reviewsubmissions/details/dd1a7922-8d4b-44a3-b45b-7b773ba28082). |
+| Google Play | Android 1.4.0 (5), closed Alpha, Türkiye | Changed the financial declaration to no financial features and resubmitted all 13 staged changes. [Changes in review](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing). |
+
 ### Privacy evidence for 1.4.0
 
 App Store Connect confirmed publication of the privacy label for app 6825284815.
@@ -34,7 +41,7 @@ READ_CONTACTS or ACCESS_FINE_LOCATION. Google Play's Advertising ID declaration
 is distinct from Data safety. Neither the worksheet nor saving a draft submits
 a declaration to the store.
 
-### Verified handoff
+### Earlier handoff before resubmission
 
 - Apple media is ready at `docs/store-assets/ios/1.4.0`: `iphone` (1206 × 2622), `iphone-large` (1320 × 2868), and `ipad` (2064 × 2752). Each set includes the native Games list, Tools, Memory Grid and onboarding. Apple sign-in expired before these assets could be uploaded; verify the matching slots in Media Manager, select build 12, save and submit.
 
