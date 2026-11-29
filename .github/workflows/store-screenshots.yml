@@ -46,12 +46,19 @@ jobs:
           tar -xzf "$RUNNER_TEMP/app.tar.gz" -C "$bundle"
       - name: Install Maestro
         run: brew install mobile-dev-inc/tap/maestro
+      - name: Create a temporary player for native sign-in
+        env:
+          EXPO_PUBLIC_CONFIG: ${{ vars.EXPO_PUBLIC_CONFIG }}
+        run: node scripts/store/simulator-account.cjs create
       - name: Capture native gameplay
         env:
           FORM_FACTOR: ${{ matrix.device }}
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           MAESTRO_CLI_NO_ANALYTICS: '1'
         run: bash scripts/store/capture-ios.sh
+      - name: Delete the temporary player's account
+        if: always()
+        run: node scripts/store/simulator-account.cjs cleanup
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
         with:

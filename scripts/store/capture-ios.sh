@@ -7,7 +7,7 @@ device=$(xcrun simctl list devices available -j | python3 -c '
 import json, os, re, sys
 groups = json.load(sys.stdin)["devices"]
 phone = os.environ["FORM_FACTOR"] == "iPhone"
-pattern = r"iPhone (?:18|17|16) Pro$" if phone else r"iPad Pro 13-inch"
+pattern = r"iPhone (?:18|17|16) Pro Max$" if phone else r"iPad Pro 13-inch"
 for runtime, devices in reversed(sorted(groups.items())):
     if ".iOS-" not in runtime:
         continue
@@ -40,19 +40,21 @@ collect_screens() {
     maestro --device "$device" hierarchy > "$RUNNER_TEMP/store-hierarchy.txt" 2>/dev/null || true
     python3 - "$RUNNER_TEMP/store-hierarchy.txt" <<'PY'
 from pathlib import Path
+import os
 import re
 import sys
 tree = Path(sys.argv[1]).read_text(errors="replace")
 markers = ("auth-submit", "Create Account", "Sign Up", "Sign In", "Save Password",
            "Not Now", "library-scroll", "tab-btn-tools", "tools-scroll", "memory-tile-",
-           "Password must be at least", "username is already taken", "Verify your")
+           "Password must be at least", "username is already taken", "Verify your",
+           "Wrong username or password", "No account found", "network request", "Firebase:",
+           "Username or email", "Allow Paste", "AutoFill", "iCloud", "Strong Password")
 print("Visible screen markers:", [item for item in markers if item in tree])
+print("Temporary username entered:", os.environ["QA_USER"] in tree)
+print("Password field has masked characters:", bool(re.search(r"[•●]{3,}", tree)))
 print("Firebase error codes:", sorted(set(re.findall(r"auth/[a-z-]{3,50}", tree))))
 PY
   fi
 }
 trap collect_screens EXIT
-export QA_USER="capture$(openssl rand -hex 7)"
-export QA_PASS="$(openssl rand -hex 18)"
-echo "::add-mask::$QA_PASS"
 maestro --device "$device" test --test-output-dir "$output" -e QA_USER="$QA_USER" -e QA_PASS="$QA_PASS" scripts/store/native-gameplay.yaml
