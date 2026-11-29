@@ -1,5 +1,10 @@
 # Release log
 
+### November 29: Google Play closed-track enforcement
+
+- After the console accepted the changes for review, Google Play Support sent a rejection at 04:14 Istanbul time for package `com.partybot`. Google identified a category or declared service that requires an organization developer account. It did not identify a specific checkbox or cite Data safety.
+- The app's store purchases and earned Stars are in-game items. `claimDailyReward`, `redeemInvite` and RevenueCat grants credit a player balance; the purchase screen restricts use to this app. No cash withdrawal, peer-to-peer payment, external redemption or investment feature was identified. The previously selected financial rewards category is the leading explanation, not a confirmed finding by Google. Reconcile it and the app category in the live Play Console before resubmitting.
+
 ### November 29: Google closed Alpha submitted and iOS launch alert fixed
 
 - EAS subsequently confirmed `FINISHED` for [TestFlight upload of build 12](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/678807e2-3dd0-4d33-a7d8-1789ca44726b). App Review submission and Apple processing require independent confirmation. Native screenshots from the corrected iPhone 17 Pro and 13-inch iPad Pro simulators are in `docs/store-assets/ios/1.4.0`.

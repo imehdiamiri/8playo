@@ -36,6 +36,8 @@ a declaration to the store.
 
 ### Verified handoff
 
+- **Latest Google decision:** Closed Alpha was rejected after submission under Play Console Requirements (developer account type). The enforcement email distinguishes the organization-account requirement from the Data safety declaration. The previous financial rewards checkbox needs correction or clarification: Stars are a closed-loop game consumable granted for daily use, referrals and purchases. They have no withdrawal or external transfer feature. Check the app category and financial declaration on the live issue, then send corrected changes for review; the last confirmed submission was rejected.
+
 - Source and store binaries: `17cab3e`. Apple received 1.4.0 (11), processed it to Ready to Submit, and the saved version draft shows build 11. The publisher confirmed that DIGIGET produced and has distribution rights to the game covers and onboarding artwork. Tool sounds have documented CC0 sources. Saved the third-party-content rights response and free base download price.
 - The initial Add for Review check on build 11 listed App Privacy, a 13-inch iPad screenshot and a medium Dynamic Island iPhone screenshot. App Privacy was subsequently published. The contact, age rating, price and rights checks cleared.
 - Simulator verification revealed an Expo Handoff alert at launch. Production build 12 fixes it. [EAS confirmed upload to TestFlight](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/678807e2-3dd0-4d33-a7d8-1789ca44726b). The version draft last verified in App Store Connect still had build 11 selected.

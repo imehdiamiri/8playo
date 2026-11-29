@@ -7,7 +7,10 @@ device=$(xcrun simctl list devices available -j | python3 -c '
 import json, os, re, sys
 groups = json.load(sys.stdin)["devices"]
 phone = os.environ["FORM_FACTOR"] == "iPhone"
-pattern = r"iPhone (?:18|17|16) Pro Max$" if phone else r"iPad Pro 13-inch"
+pattern = r"iPad Pro 13-inch"
+if phone:
+    suffix = " Pro$" if os.environ.get("DISPLAY_SET") == "medium-iphone" else " Pro Max$"
+    pattern = r"iPhone (?:18|17|16)" + suffix
 for runtime, devices in reversed(sorted(groups.items())):
     if ".iOS-" not in runtime:
         continue

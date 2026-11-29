@@ -5,6 +5,13 @@ on:
       simulator_build:
         description: Finished EAS iOS simulator build of the current app source
         required: true
+      displays:
+        description: App Store screenshot display sizes
+        type: choice
+        options:
+          - large-iphone-and-ipad
+          - medium-iphone
+        default: large-iphone-and-ipad
 permissions:
   contents: read
 jobs:
@@ -16,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        device: ${{ fromJSON(inputs.displays == 'medium-iphone' && '["iPhone"]' || '["iPhone","iPad"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -53,6 +60,7 @@ jobs:
       - name: Capture native gameplay
         env:
           FORM_FACTOR: ${{ matrix.device }}
+          DISPLAY_SET: ${{ inputs.displays }}
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           MAESTRO_CLI_NO_ANALYTICS: '1'
         run: bash scripts/store/capture-ios.sh
