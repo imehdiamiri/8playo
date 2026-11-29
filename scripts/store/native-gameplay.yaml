@@ -25,19 +25,26 @@ appId: com.partybot
 - inputText: Alex
 - pressKey: Enter
 - tapOn: { id: onboarding-continue }
+- extendedWaitUntil:
+    visible: { id: auth-username }
+    timeout: 30000
 - runFlow:
     when:
-      visible: "Sign Up"
+      visible: ".*Sign Up.*"
     commands:
-      - tapOn: "Sign Up"
+      - tapOn: ".*Sign Up.*"
+- assertVisible: ".*Create Account.*"
 - tapOn: { id: auth-username }
 - inputText: ${QA_USER}
 - tapOn: { id: auth-password }
 - inputText: ${QA_PASS}
 - hideKeyboard
 - tapOn: { id: auth-submit }
+- tapOn:
+    text: "Not Now"
+    optional: true
 - extendedWaitUntil:
-    visible: { id: game-card-touch-memory_grid }
+    visible: { id: tab-btn-tools }
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: 01-games
@@ -46,6 +53,9 @@ appId: com.partybot
 - waitForAnimationToEnd
 - takeScreenshot: 02-tools
 - tapOn: { id: tab-btn-index }
+- scrollUntilVisible:
+    element: { id: game-card-touch-memory_grid }
+    direction: DOWN
 - tapOn: { id: game-card-touch-memory_grid }
 - scrollUntilVisible:
     element: { id: game-detail-play-solo }

@@ -24,6 +24,7 @@ mkdir -p store-captures store-diagnostics
 output="$RUNNER_TEMP/maestro-shots"
 mkdir -p "$output"
 collect_screens() {
+  local status=$?
   for shot in 01-games 02-tools 03-memory-grid onboarding-intro onboarding-name-step; do
     file=$(find "$output" -type f -name "$shot.png" -print -quit)
     if [[ -n "$file" ]]; then
@@ -33,6 +34,22 @@ collect_screens() {
       esac
     fi
   done
+  if [[ "$status" != 0 ]]; then
+    # Print only known screen markers and Firebase error codes. UI trees can
+    # include temporary credentials and must never be logged or uploaded.
+    maestro --device "$device" hierarchy > "$RUNNER_TEMP/store-hierarchy.txt" 2>/dev/null || true
+    python3 - "$RUNNER_TEMP/store-hierarchy.txt" <<'PY'
+from pathlib import Path
+import re
+import sys
+tree = Path(sys.argv[1]).read_text(errors="replace")
+markers = ("auth-submit", "Create Account", "Sign Up", "Sign In", "Save Password",
+           "Not Now", "library-scroll", "tab-btn-tools", "tools-scroll", "memory-tile-",
+           "Password must be at least", "username is already taken", "Verify your")
+print("Visible screen markers:", [item for item in markers if item in tree])
+print("Firebase error codes:", sorted(set(re.findall(r"auth/[a-z-]{3,50}", tree))))
+PY
+  fi
 }
 trap collect_screens EXIT
 export QA_USER="capture$(openssl rand -hex 7)"
