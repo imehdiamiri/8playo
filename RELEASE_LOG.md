@@ -1,5 +1,12 @@
 # Release log
 
+### November 29: worldwide store availability
+
+- Google Play closed Alpha (Android 1.4.0, build 5): submitted all available markets. Publishing overview showed two changes in review: add 176 countries/regions alongside Türkiye and add Rest of World. [Publishing overview](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing).
+- Google Play Production is locked. The Dashboard showed zero opted-in testers and requires at least 12 for 14 days before applying for production access. Select all available production markets once access is granted.
+- App Store Connect: confirmed All Countries or Regions, including future storefronts. All 175 rows showed Available on App Release. iOS 1.4.0 (12) was Waiting for Review. [App availability](https://appstoreconnect.apple.com/apps/6825284815/distribution/pricing/availability).
+- Store configuration only. No new binary, web release or OTA.
+
 ### November 29: iOS build 12 submitted and Android closed Alpha resubmitted
 
 - Apple received iOS 1.4.0 (12) and displayed **1 Item Submitted** and **Waiting for Review**. App Store Connect shows four native screenshots each for medium Dynamic Island iPhone, large Dynamic Island iPhone and 13-inch iPad. [App Review submission](https://appstoreconnect.apple.com/apps/6825284815/distribution/reviewsubmissions/details/dd1a7922-8d4b-44a3-b45b-7b773ba28082).
