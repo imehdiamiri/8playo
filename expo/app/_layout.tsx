@@ -151,7 +151,7 @@ export default function RootLayout() {
 
   return (
     <RootErrorBoundary>
-      <Head><title>8Playo — Party Games with Friends</title></Head>
+      {isWeb && <Head><title>8Playo — Party Games with Friends</title></Head>}
       <WebInstallGate onboardingComplete={hasCompletedOnboarding} settingsReady={settingsReady}>
       {!isInitialized || !settingsReady || (!fontsLoaded && !fontError && !isWeb) ? (
         <View style={{ flex: 1, backgroundColor: '#08080F' }} />
