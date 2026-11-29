@@ -1,5 +1,12 @@
 # Release log
 
+### November 29: store and preview receipts for source 17cab3e
+
+- GitHub Actions 46202140225 passed the final source verification. The earlier Expo Go job stopped when its source was superseded; [the successful replacement](https://github.com/imehdiamiri/partybot-anti/actions/runs/46202554093) published both platforms on `expo-go-sdk58`, group `f4c1cff8-589c-4541-852d-344e81244415`, runtime `exposdk:58.0.0`.
+- [iOS production build 11](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/387d35d7-9c0c-4141-b4ca-b367cbfc3df2) finished. [TestFlight delivery](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/1454b9aa-7a44-40d0-84a0-b8c8777a88ce) was confirmed in App Store Connect. Selected and saved build 11 for 1.4.0. Apple now requests App Privacy and two native screenshot families. Download price, content rights, age and review contact are saved.
+- Android production 1.4.0 (5): [EAS build](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/9c215536-4308-4b26-ae76-2babd10ddfdc) finished. Downloaded the 93,203,125-byte AAB; bundletool validated it and reported versionCode 5. Uploaded it to Play's app bundle library independently of a release track. See STORE_RELEASE.md for Play rating, audience, privacy and closed testing status. Neither store has a public listing for linking to AdMob.
+- The Windows source ZIP for tag `release/2026-11-29-project-handoff` passed CRC and exact entry-set comparison against all 940 tracked files. The separate release-receipt commit contains documentation updates. Web production remains https://8playo.com.
+
 ### November 29: workspace handoff and source archive
 
 - Source `36250fd`, CI 46201484877: app, backend, scope and Hosting passed. Checked https://8playo.com/terms for the new minimum age and matched https://8playo.com/8playo-logo.png byte-for-byte to the transparent source PNG.

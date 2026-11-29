@@ -2,13 +2,26 @@
 
 ## November 29, 2026
 
-- Latest confirmations: saved five Android phone screenshots to the English listing (dashboard then showed 6/11), and saved private Google reviewer access after checking the game catalog. Apple review contact and sign-in persisted after reload; App Information shows 16+. The calculated 13+ was overridden at the publisher's request. Updated public eligibility to 16. The IARC terms were accepted and the Google questionnaire was started.
-- Android production AAB 1.4.0 (4) installed as a locally signed universal APK and reached the catalog. On the 2 GB emulator, global low-memory killing occurred during boot; relaunch after startup succeeded. Physical device and Play-signed billing checks remain outstanding. Signed iOS build 10 supports phone and tablet. App Privacy and both required Apple screenshot families remain outstanding.
+### Verified handoff
 
-- App Store Connect's Add for Review validation on the saved 1.4.0 draft reported five missing items: age-rating answers, review contact information, App Privacy answers from an Admin, a 13-inch iPad screenshot and a medium Dynamic Island iPhone screenshot. Review access credentials should also be saved for this sign-in-required app. The current terms set a minimum age of 17; answer the store questionnaires using the actual decks, social features, ads and purchases.
-- Google Play showed 5 of 11 setup tasks complete. Outstanding: sign-in details, content rating, target audience, Data safety, financial features and store listing. The console reported zero opted-in closed testers. The Google purchase validation retry still reported package not found, with both catalog-read checks passing.
-- Created separate ordinary Apple and Google reviewer identities through Firebase Authentication and verified both with password sign-in. The Google reviewer signed into native Android 1.4.0 (3), entered Memory Grid via Play Solo, flipped a card, confirmed Exit, opened Tools and rolled three dice. Reviewer credentials are encrypted for the current Windows user in ignored local storage. Transfer each login only into its corresponding private store-review form. The forms have not been verified as saved.
-- Five native Android screenshots, 1080 × 1920, are ready in [the Android gallery](docs/store-assets/android/1.4.0). They are not iOS screenshots. The previous 2 GB Android emulator launch termination and physical-device purchase tests remain open.
+- Source and store binaries: `17cab3e`. Apple received 1.4.0 (11), processed it to Ready to Submit, and the saved version draft shows build 11. The publisher confirmed that DIGIGET produced and has distribution rights to the game covers and onboarding artwork. Tool sounds have documented CC0 sources. Saved the third-party-content rights response and free base download price.
+- Re-ran Add for Review on build 11. Apple now lists three requirements: App Privacy, a 13-inch iPad screenshot and a medium Dynamic Island iPhone screenshot. The contact, age rating, price and rights checks cleared.
+- Play's IARC certificate was issued; the ratings include ESRB Teen and PEGI 12. Saved the target audiences 16–17 and 18+. The service minimum is 16. For online user interaction the [rating authority's guidance](https://support.google.com/googleplay/android-developer/answer/536) excludes multiplayer-only scoring and OS share sheets. Drawing and private written guesses are single-device modes.
+- Google Financial features and Data safety still need final declarations. Stars are awarded for daily activity and referrals and are not redeemable for cash. Google's form explicitly lists rewards and points among purchase-agreement features; do not attest to an absence of financial features until that classification is settled. No closed testing group has been enrolled.
+
+### Privacy evidence for both stores
+
+| Data flow | Observed evidence | Reconciliation needed |
+| --- | --- | --- |
+| Accounts and purchases | Firebase accounts accept email and display names. RevenueCat receives the signed-in Firebase UID in `usePaywallStore.ts`. | Purchase history is associated with the account in this integration. Check linked status per category. |
+| Friends, games and reports | `useFriendsStore.ts` persists in-app friend requests. `GameSyncService.ts` syncs player scores. The moderation callable accepts reports. | Distinguish the in-app social graph from phone contacts and game reports from customer-support correspondence. |
+| Ads | The signed IPA's Google Mobile Ads manifest lists coarse location, device ID, ad data, product interaction, crashes, performance and other diagnostics. It flags device ID for tracking. The app requests non-personalized banners after UMP permits requests. | Reconcile actual collection, sharing, linkage and tracking with SDK documentation and consent settings. Non-personalized ads alone do not establish the answer for device IDs. |
+| Sign-in SDK | The Google Sign-In privacy manifest also lists phone number, other data types and usage data. The app configures the web client ID and requests no extra Google scopes. | Determine which SDK declarations apply to the configured sign-in path before publishing either privacy form. |
+| Recording | Reverse Singing processes recordings on device and offers optional user-initiated sharing. | Distinguish local processing and OS sharing from data transferred to the developer. |
+
+The SDK evidence above comes from signed iOS build 10. Downloaded the final production IPA, verified its archive integrity and confirmed `com.partybot` build 11. All packaged privacy manifests matched build 10 byte-for-byte. Neither store privacy questionnaire was published as part of this handoff.
+
+The Android reviewer signed into the native app, played a solo Memory Grid round, confirmed Exit and rolled dice in Tools. Five native phone screenshots were saved to the [Android gallery](docs/store-assets/android/1.4.0) and the Play listing. A locally signed APK from production AAB (4) launched into the catalog. On the 2 GB emulator Android terminated multiple processes during boot; relaunch after startup succeeded. End-to-end Play billing on a distributed build remains open.
 
 ## November 28, 2026
 
