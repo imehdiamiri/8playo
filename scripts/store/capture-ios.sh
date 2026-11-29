@@ -38,6 +38,10 @@ collect_screens() {
     fi
   done
   if [[ "$status" != 0 ]]; then
+    # iPad system sheets are sometimes outside the accessibility hierarchy.
+    # Only emit matches from a fixed vocabulary on a clean simulator.
+    xcrun simctl io "$device" screenshot "$RUNNER_TEMP/capture-last.png" >/dev/null 2>&1 || true
+    swift scripts/store/screen-markers.swift "$RUNNER_TEMP/capture-last.png" || true
     # Restrict logs to allowlisted markers, lengths and geometry for form
     # controls. UI trees can include credentials; keep them on the runner.
     maestro --device "$device" hierarchy > "$RUNNER_TEMP/store-hierarchy.txt" 2>/dev/null || true

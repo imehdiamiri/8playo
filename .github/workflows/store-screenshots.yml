@@ -11,6 +11,7 @@ on:
         options:
           - large-iphone-and-ipad
           - medium-iphone
+          - ipad
         default: large-iphone-and-ipad
 permissions:
   contents: read
@@ -23,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ fromJSON(inputs.displays == 'medium-iphone' && '["iPhone"]' || '["iPhone","iPad"]') }}
+        device: ${{ fromJSON(inputs.displays == 'medium-iphone' && '["iPhone"]' || inputs.displays == 'ipad' && '["iPad"]' || '["iPhone","iPad"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
