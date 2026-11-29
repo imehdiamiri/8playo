@@ -25,7 +25,7 @@ output="$RUNNER_TEMP/maestro-shots"
 mkdir -p "$output"
 collect_screens() {
   local status=$?
-  for shot in 01-games 02-tools 03-memory-grid onboarding-intro onboarding-name-step; do
+  for shot in 01-games 02-tools 03-memory-grid onboarding-intro onboarding-name-step onboarding-auth-entry; do
     file=$(find "$output" -type f -name "$shot.png" -print -quit)
     if [[ -n "$file" ]]; then
       case "$shot" in
@@ -35,12 +35,13 @@ collect_screens() {
     fi
   done
   if [[ "$status" != 0 ]]; then
-    # Print only known screen markers and Firebase error codes. UI trees can
-    # include temporary credentials and must never be logged or uploaded.
+    # Restrict logs to allowlisted markers, lengths and geometry for form
+    # controls. UI trees can include credentials; keep them on the runner.
     maestro --device "$device" hierarchy > "$RUNNER_TEMP/store-hierarchy.txt" 2>/dev/null || true
     python3 - "$RUNNER_TEMP/store-hierarchy.txt" <<'PY'
 from pathlib import Path
 import os
+import json
 import re
 import sys
 tree = Path(sys.argv[1]).read_text(errors="replace")
@@ -53,6 +54,22 @@ print("Visible screen markers:", [item for item in markers if item in tree])
 print("Temporary username entered:", os.environ["QA_USER"] in tree)
 print("Password field has masked characters:", bool(re.search(r"[•●]{3,}", tree)))
 print("Firebase error codes:", sorted(set(re.findall(r"auth/[a-z-]{3,50}", tree))))
+def inspect(item):
+    if isinstance(item, dict):
+        attrs = item.get('attributes', {})
+        rid = attrs.get('resource-id', '')
+        if rid in ('auth-submit', 'auth-username', 'auth-password'):
+            print("Form control:", rid, attrs.get('bounds'), "enabled", attrs.get('enabled'),
+                  "value length", len(str(attrs.get('value', ''))))
+        for child in item.values():
+            inspect(child)
+    elif isinstance(item, list):
+        for child in item:
+            inspect(child)
+try:
+    inspect(json.loads(tree))
+except ValueError:
+    pass
 PY
   fi
 }
