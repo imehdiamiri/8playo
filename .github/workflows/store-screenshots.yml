@@ -1,0 +1,53 @@
+name: iOS store screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      simulator_build:
+        description: Finished EAS iOS simulator build of the current app source
+        required: true
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 40
+    environment: mobile-preview
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the project's simulator binary
+        working-directory: expo
+        env:
+          BUILD_ID: ${{ inputs.simulator_build }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_ID" =~ ^[a-f0-9-]{36}$ ]]
+          metadata="$RUNNER_TEMP/build.json"
+          npx --yes eas-cli@24.8.0 build:view "$BUILD_ID" --json > "$metadata"
+          jq -e '.app.id == "b7949f49-aef7-4963-9d95-5eb35280136e" and .isForIosSimulator and .status == "FINISHED" and .appIdentifier == "com.partybot"' "$metadata" > /dev/null
+          git diff --exit-code "$(jq -r .gitCommitHash "$metadata")" HEAD -- . > /dev/null
+          bundle="$RUNNER_TEMP/sim-app"
+          mkdir "$bundle"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 "$(jq -er .artifacts.buildUrl "$metadata")" -o "$RUNNER_TEMP/app.tar.gz"
+          tar -xzf "$RUNNER_TEMP/app.tar.gz" -C "$bundle"
+      - name: Install Maestro
+        run: brew install mobile-dev-inc/tap/maestro
+      - name: Capture native gameplay
+        env:
+          FORM_FACTOR: ${{ matrix.device }}
+        run: bash scripts/store/capture-ios.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: store-${{ matrix.device }}
+          path: store-captures/*.png
+          if-no-files-found: warn
+          retention-days: 3

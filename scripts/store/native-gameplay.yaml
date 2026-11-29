@@ -1,0 +1,40 @@
+appId: com.partybot
+---
+- launchApp
+- extendedWaitUntil:
+    visible: { id: onboarding-continue }
+    timeout: 90000
+- tapOn: { id: onboarding-continue }
+- waitForAnimationToEnd
+- tapOn: { id: onboarding-continue }
+- tapOn: { id: onboarding-name }
+- inputText: Alex
+- pressKey: Enter
+- tapOn: { id: onboarding-continue }
+- tapOn: { id: auth-username }
+- inputText: ${QA_USER}
+- tapOn: { id: auth-password }
+- inputText: ${QA_PASS}
+- hideKeyboard
+- tapOn: { id: auth-submit }
+- extendedWaitUntil:
+    visible: { id: game-card-touch-memory_grid }
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT_DIR}/01-games
+- tapOn: { id: tab-btn-tools }
+- assertVisible: { id: tools-scroll }
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT_DIR}/02-tools
+- tapOn: { id: tab-btn-index }
+- tapOn: { id: game-card-touch-memory_grid }
+- scrollUntilVisible:
+    element: { id: game-detail-play-solo }
+    direction: DOWN
+- tapOn: { id: game-detail-play-solo }
+- extendedWaitUntil:
+    visible: { id: memory-tile-0 }
+    timeout: 30000
+- tapOn: { id: memory-tile-0 }
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT_DIR}/03-memory-grid
