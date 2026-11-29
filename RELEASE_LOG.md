@@ -1,5 +1,12 @@
 # Release log
 
+### November 29: Apple account revocation configuration and iOS Stars catalog
+
+- Checkpoint `checkpoint/2026-11-29-apple-stars` at `54bba7e`. Configuration applies to the installed 1.4.0 (13) TestFlight binary. No binary, OTA, or Hosting release.
+- In DIGIGET LTD, associated Sign in with Apple for Services ID `com.8playo.signin` with the primary app `com.partybot`. Registered the Firebase and canonical 8playo.com auth handlers. Enabled only Sign in with Apple on the dedicated key. Patched the existing Apple provider in Firebase project `partyplay-8` and confirmed the enabled provider, service, team and key identifiers with a field-limited GET. The owner can now retest deletion on a disposable Apple-linked account. A successful on-device revocation and deletion still needs verification.
+- Created Apple consumables `stars_50`, `stars_200`, `stars_400` and `stars_1000`, with US base prices $0.99, $2.99, $4.99 and $9.99 respectively, automatic comparable prices, US English localizations and worldwide availability including future storefronts. Created the matching iOS consumables in RevenueCat and verified all four iOS product mappings in the existing [default offering](https://app.revenuecat.com/projects/da5545b5/product-catalog/offerings/ofrngd82e1eec23).
+- [App Store Connect Business](https://appstoreconnect.apple.com/business) showed the Paid Apps Agreement as New and required an update to the legal entity first. An active agreement is required for sandbox testing. After activation, verify the StoreKit purchase sheet, transaction and exactly-once wallet credit on TestFlight. Apple review and public sale are pending.
+
 ### November 29: approved game artwork for installed icons and Instagram
 
 - Source `010be9d`. Recovery tag `checkpoint/2026-11-29-approved-game-icon`. Exported the approved square artwork to an opaque 1024px app icon, padded Android adaptive layer, web icons and 1080px Instagram JPEG. Confirmed alpha in the existing in-app and website wordmarks.
