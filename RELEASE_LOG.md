@@ -1,5 +1,12 @@
 # Release log
 
+### November 29: Google closed Alpha submitted and iOS launch alert fixed
+
+- EAS subsequently confirmed `FINISHED` for [TestFlight upload of build 12](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/678807e2-3dd0-4d33-a7d8-1789ca44726b). App Review submission and Apple processing require independent confirmation. Native screenshots from the corrected iPhone 17 Pro and 13-inch iPad Pro simulators are in `docs/store-assets/ios/1.4.0`.
+
+- Google Play Publishing overview confirmed **Changes in review** after submitting 13 changes, including build 5 on closed Alpha in Türkiye. The completed Data safety answers cover 13 categories. The two other outstanding declarations (Advertising ID and Financial features) also cleared. The financial declaration identifies non-cash Stars as rewards/points. Production access still requires 12 opted-in testers for 14 days. No tester group has been supplied.
+- Screenshot QA on the iPhone 17 Pro and 13-inch iPad Pro showed a native Expo Handoff origin alert on top of the initial screen. Fixed the shared root in `24bbdd0` to mount its document title on web only. Exact-source CI run 46208433261 passed. The corrected simulator binary is `6bfefaeb-e905-4384-9f5e-232a19569c9d`; production iOS 1.4.0 (12) is `088d01e2-4a8f-4921-bb5d-4dbda0230ebb`. EAS scheduled TestFlight submission `678807e2-3dd0-4d33-a7d8-1789ca44726b`. Scheduling is distinct from receipt, Apple processing and App Review.
+
 ### November 29: store privacy and native screenshot preparation
 
 - App Store Connect confirmed publication of the 1.4.0 privacy label. The 17 data types were reconciled against the signed IPA, UID-scoped crash collection and the actual RevenueCat and sign-in integrations. This publishes the label only.

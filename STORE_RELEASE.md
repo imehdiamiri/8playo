@@ -25,8 +25,10 @@ of local audio should not be reported as automatic developer collection.
 
 The downloadable [Google Play Data safety worksheet](docs/store-assets/android/1.4.0/google-play-data-safety.csv)
 uses the official 763-response template, populated for this release. The template
-predates the live console's account-creation questions. After an import, verify
-username/password and OAuth are checked and the delete-account URL is retained.
+predates the live console's account-creation questions. Google rejected a direct
+import for that reason. The worksheet is an offline record. All answers were
+entered and saved in the live console, including username/password, OAuth
+and the deletion URL.
 The production AAB includes AD_ID and RECORD_AUDIO but does not declare
 READ_CONTACTS or ACCESS_FINE_LOCATION. Google Play's Advertising ID declaration
 is distinct from Data safety. Neither the worksheet nor saving a draft submits
@@ -36,10 +38,11 @@ a declaration to the store.
 
 - Source and store binaries: `17cab3e`. Apple received 1.4.0 (11), processed it to Ready to Submit, and the saved version draft shows build 11. The publisher confirmed that DIGIGET produced and has distribution rights to the game covers and onboarding artwork. Tool sounds have documented CC0 sources. Saved the third-party-content rights response and free base download price.
 - The initial Add for Review check on build 11 listed App Privacy, a 13-inch iPad screenshot and a medium Dynamic Island iPhone screenshot. App Privacy was subsequently published. The contact, age rating, price and rights checks cleared.
+- Simulator verification revealed an Expo Handoff alert at launch. Production build 12 fixes it. [EAS confirmed upload to TestFlight](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/678807e2-3dd0-4d33-a7d8-1789ca44726b). The version draft last verified in App Store Connect still had build 11 selected.
 - Play's IARC certificate was issued; the ratings include ESRB Teen and PEGI 12. Saved the target audiences 16–17 and 18+. The service minimum is 16. For online user interaction the [rating authority's guidance](https://support.google.com/googleplay/android-developer/answer/536) excludes multiplayer-only scoring and OS share sheets. Drawing and private written guesses are single-device modes.
-- Google Financial features and Data safety still need final declarations. Stars are awarded for daily activity and referrals and are not redeemable for cash. Google's form explicitly lists rewards and points among purchase-agreement features; do not attest to an absence of financial features until that classification is settled. No closed testing group has been enrolled.
+- Play Console confirmed completion of Data safety, Advertising ID (advertising, analytics and fraud prevention), and Financial features (daily/referral Stars under rewards and points). No supporting financial documentation was requested. The publisher's 13 changes, including the English listing and closed Alpha release 5, reached **Changes in review**. Türkiye was selected for the closed track. Tester enrollment is still zero; production eligibility requires 12 opted-in testers for 14 days.
 
-### Privacy evidence for both stores
+### Pre-publication privacy audit notes
 
 | Data flow | Observed evidence | Reconciliation needed |
 | --- | --- | --- |
@@ -115,9 +118,11 @@ on 8playo.com for AdMob app-ads.txt discovery.
 
 ## Remaining sequence
 
-1. Complete audience/content ratings, content rights, Data Safety / App Privacy,
-   review access and contact details, and the required trader-status information.
-2. Finish Play app setup, enroll the closed-test group and run the required test.
+1. Verify build 12 has processed, select it in the Apple version draft, and
+   upload native screenshot sets to their matching iPhone and iPad slots.
+   Check the final App Review validation, including any applicable trader information.
+2. After Google's closed release is approved, enroll the tester group, complete
+   the closed test and apply for production access.
 3. Retry the Google purchase validation on a distributed test build. Configure
    approved products, prices and entitlements, then test purchase and restore.
 4. Capture screenshots from actual versions and verify audio, login/deletion,
