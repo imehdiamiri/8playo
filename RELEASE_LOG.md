@@ -1,5 +1,9 @@
 # Release log
 
+### November 30: current publisher registration
+
+- Recorded the owner's current UK company number in AGENTS.md after checking the Companies House overview and officers register. Documentation only. The Apple agreement's company registration number still needs verification before submitting tax forms.
+
 ### November 29: Apple account revocation configuration and iOS Stars catalog
 
 - Checkpoint `checkpoint/2026-11-29-apple-stars` at `54bba7e`. Configuration applies to the installed 1.4.0 (13) TestFlight binary. No binary, OTA, or Hosting release.

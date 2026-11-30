@@ -5,6 +5,11 @@ Work directly in this repository. Development is managed by Codex.
 Use RELEASE_LOG.md for release history.
 User-facing updates are Persian; code and technical release records are English.
 
+## Publisher identity
+
+Use DIGIGET LTD, UK company number 17209290, for 8Playo publisher work.
+The [Companies House record](https://find-and-update.company-information.service.gov.uk/company/17209290) identifies the current legal entity. Match the registration number when checking store agreements because the former company used the same name and address.
+
 ## Checkpoints and releases
 
 - Before a meaningful batch, inspect Git status and preserve existing work with a
