@@ -1,5 +1,11 @@
 # Release log
 
+### December 2: GitHub repository rename and Windows workspace path
+
+- Recovery tag `checkpoint/2026-12-02-repository-rename`. GitHub confirmed repository ID 1239119509 at https://github.com/imehdiamiri/8playo. Updated the Git remote, current setup and Actions links, and the website source link. Verified `git ls-remote origin refs/heads/main`.
+- Updated the existing Hosting identity provider's exact workflow reference to `imehdiamiri/8playo/.github/workflows/ci.yml@refs/heads/main`. Read back the condition and verified that the repository ID, owner ID and branch restrictions were preserved.
+- Windows denied renaming the active checkout. Created the sibling `A play` directory junction to the original checkout and verified its Git remote, branch and working tree. No mobile update or build was requested.
+
 ### November 30: current publisher registration
 
 - Recorded the owner's current UK company number in AGENTS.md after checking the Companies House overview and officers register. Documentation only. The Apple agreement's company registration number still needs verification before submitting tax forms.

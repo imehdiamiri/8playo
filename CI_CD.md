@@ -29,7 +29,7 @@
   SDK 58 uses native appVersion/runtime 1.4.0; old 1.3.0 binaries remain on SDK 57.
   The historical expo-go-sdk57 branch/channel is preserved and is not repointed.
 
-Open https://github.com/imehdiamiri/partybot-anti/actions for results and manual runs.
+Open https://github.com/imehdiamiri/8playo/actions for results and manual runs.
 There is no model call inside these workflows. Reading and repairing failed runs
 with an AI agent still uses tokens. GitHub/EAS/Firebase usage is separate billing.
 
@@ -94,11 +94,11 @@ GitHub runners. CI success is not a real-device UI/audio/purchase certification.
 ## Activation evidence (2026-09-30)
 
 - Expo Go publication through GitHub succeeded:
-  https://github.com/imehdiamiri/partybot-anti/actions/runs/36700078616.
+  https://github.com/imehdiamiri/8playo/actions/runs/36700078616.
   Update group `542ceade-24de-4439-bfe5-f2d1ab183409` contains Android and iOS
   updates with runtime `exposdk:57.0.0`; custom native runtimes were untouched.
 - CI and real Hosting deployment passed at `d893d88`:
-  https://github.com/imehdiamiri/partybot-anti/actions/runs/36699633501.
+  https://github.com/imehdiamiri/8playo/actions/runs/36699633501.
   323 app tests and 76 backend/authorization tests passed. High/critical production
   dependency gates passed; 17 moderate Expo dependency findings remain, so this is
   not a claim that the dependency tree has zero advisories.

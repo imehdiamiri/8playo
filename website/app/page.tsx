@@ -250,7 +250,7 @@ export default function GameCatalog() {
 
           <div className="flex items-center gap-4">
             <a 
-              href="https://github.com/imehdiamiri/partybot-anti"
+              href="https://github.com/imehdiamiri/8playo"
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-gray-400 hover:text-white transition-colors py-2 px-3 rounded-lg hover:bg-white/5"

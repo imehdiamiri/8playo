@@ -3,11 +3,13 @@
 ## Get the current source
 
 ```sh
-git clone https://github.com/imehdiamiri/partybot-anti.git 8Playo
-cd 8Playo
+git clone https://github.com/imehdiamiri/8playo.git "A play"
+cd "A play"
 git status
 git log -3 --oneline
 ```
+
+For an existing checkout, run `git remote set-url origin https://github.com/imehdiamiri/8playo.git` in that checkout.
 
 Open this repository root in Codex, not only its `expo` subfolder. Read
 AGENTS.md, RELEASE_LOG.md, RELEASE_READINESS.md and CONTENT_RIGHTS_REVIEW.md.

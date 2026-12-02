@@ -20,7 +20,7 @@ The [Companies House record](https://find-and-update.company-information.service
   containing commit/tag, commands/outcomes, deployed URLs, mobile update/build IDs,
   compatibility limits and unresolved blockers. Never claim a publish succeeded
   without service confirmation.
-- Git origin is https://github.com/imehdiamiri/partybot-anti. On 2026-09-29 the
+- Git origin is https://github.com/imehdiamiri/8playo. On 2026-09-29 the
   owner authorized syncing this existing repository and keeping it current for
   work across Windows and macOS. Push reviewed commits to this origin after each
   completed batch; never push credentials or force-push. Fetch before work and
