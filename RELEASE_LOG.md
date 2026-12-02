@@ -1,5 +1,11 @@
 # Release log
 
+### December 2: independent primary Windows checkout
+
+- Recovery tag `checkpoint/2026-12-02-primary-workspace` at `73e74be`. Cloned the existing GitHub repository into `D:\VC PROJECT\8playo`. The original Windows workspace remains available for archived builds, logs and design drafts.
+- Verified the original 960 tracked files, restored local Firebase and Expo configuration, review account files, generated public game pages and the Play Console data safety export. The 25 restored files matched the originals by SHA-256. The local export lives with Android store assets and is excluded from Git and EAS uploads.
+- Ran `npm ci` in `expo`, `website` and `functions`, Expo typecheck, nine card tests, the source guard, three deployment-scope tests and a backend entry-point syntax check. Workspace and documentation changes only. No deployment, mobile update or build.
+
 ### December 2: GitHub repository rename and Windows workspace path
 
 - Recovery tag `checkpoint/2026-12-02-repository-rename`. GitHub confirmed repository ID 1239119509 at https://github.com/imehdiamiri/8playo. Updated the Git remote, current setup and Actions links, and the website source link. Verified `git ls-remote origin refs/heads/main`.

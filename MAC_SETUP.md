@@ -3,8 +3,8 @@
 ## Get the current source
 
 ```sh
-git clone https://github.com/imehdiamiri/8playo.git "A play"
-cd "A play"
+git clone https://github.com/imehdiamiri/8playo.git 8playo
+cd 8playo
 git status
 git log -3 --oneline
 ```

@@ -2,6 +2,8 @@
 
 8Playo is a collection of party games and tools for iOS, Android and the web.
 
+The primary Windows checkout is `D:\VC PROJECT\8playo`. Open this folder in Codex to work on the app, website and backend together.
+
 | Folder | Contents |
 | --- | --- |
 | `expo/` | Shared app, game logic, artwork and mobile build configuration |

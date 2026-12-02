@@ -54,3 +54,6 @@ gha-creds-*.json
 /website/public/games.html
 /website/public/games/
 /website/public/sitemap.xml
+
+# Local Play Console data safety export
+/docs/store-assets/android/data_safety_export.csv

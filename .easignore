@@ -41,3 +41,6 @@ GoogleService-Info.plist
 !expo/GoogleService-Info.plist
 /.backups/
 /.security/
+
+# Local Play Console data safety export
+/docs/store-assets/android/data_safety_export.csv
