@@ -3,7 +3,7 @@
 ### December 2: Codex Cloud development setup
 
 - Recovery tag `checkpoint/2026-12-02-codex-cloud` (`b41d9a0`). Added `bash scripts/setup-cloud.sh` for the three npm lockfiles and documented the development and pull request workflow in `AGENTS.md`.
-- Verified the script in a clean checkout without local Firebase files or `.env`. Expo typecheck, four card tests and three CI scope tests passed. The Linux cloud setup was initiated separately for `imehdiamiri/8playo` on `main`. No product deployment, OTA or native build.
+- Verified the script in a clean checkout without local Firebase files or `.env`. Expo typecheck, four card tests and three CI scope tests passed. The private `8playo` Codex Cloud environment was published for repository 1239119509 on `main` and verified `ready` and runnable. On the Linux setup machine Expo typecheck and all 357 Expo tests passed, the web export and Next.js admin build succeeded, and Chromium verified onboarding, login routing and the Imposter guide. Existing lint results: 102 errors and 273 warnings. Firebase emulator tests did not run before publication because the download was blocked. The published configuration includes package-manager access and `storage.googleapis.com`; a post-publication emulator run and a GitHub push from the cloud machine remain unverified. No product deployment, OTA or native build.
 
 ### December 2: independent primary Windows checkout
 
