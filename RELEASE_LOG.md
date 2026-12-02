@@ -1,5 +1,10 @@
 # Release log
 
+### December 2: Codex Cloud development setup
+
+- Recovery tag `checkpoint/2026-12-02-codex-cloud` (`b41d9a0`). Added `bash scripts/setup-cloud.sh` for the three npm lockfiles and documented the development and pull request workflow in `AGENTS.md`.
+- Verified the script in a clean checkout without local Firebase files or `.env`. Expo typecheck, four card tests and three CI scope tests passed. The Linux cloud setup was initiated separately for `imehdiamiri/8playo` on `main`. No product deployment, OTA or native build.
+
 ### December 2: independent primary Windows checkout
 
 - Recovery tag `checkpoint/2026-12-02-primary-workspace` at `73e74be`. Cloned the existing GitHub repository into `D:\VC PROJECT\8playo`. The original Windows workspace remains available for archived builds, logs and design drafts.

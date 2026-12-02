@@ -5,6 +5,21 @@ Work directly in this repository. Development is managed by Codex.
 Use RELEASE_LOG.md for release history.
 User-facing updates are Persian; code and technical release records are English.
 
+## Codex Cloud development
+
+Use the `imehdiamiri/8playo` checkout. Start a new change from current `origin/main`.
+On a fresh Linux machine, select Node 22.22.0 and run `bash scripts/setup-cloud.sh`
+from the repository root. This installs the separate Expo, Functions and website
+lockfiles. Run it again after dependency changes. Use Java 21 for Firebase emulators.
+
+For a quick offline check, run `npm --prefix expo run typecheck`,
+`npm --prefix expo test -- --runInBand --runTestsByPath src/__tests__/cardDeck.test.ts`
+and `node --test scripts/ci/deployment-scope.test.cjs`. Use the matching GitHub CI
+jobs for a full Expo suite, web export and backend authorization tests. For app
+changes, open a pull request from a `codex/` branch. Review the diff and CI before
+merging. Publishing stays in the existing workflows described in `CI_CD.md`.
+Production credentials and the Windows `.env` are not required for these checks.
+
 ## Publisher identity
 
 Use DIGIGET LTD, UK company number 17209290, for 8Playo publisher work.
