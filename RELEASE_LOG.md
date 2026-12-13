@@ -1,5 +1,12 @@
 # Release log
 
+### December 14, 2026 — free web release
+
+- Recovery tag `checkpoint/2026-12-14-before-free-web` at `da1bf85`. Merged [PR #2](https://github.com/imehdiamiri/8playo/pull/2) with expected head `acef160` into main as `5999b149b850a5b004bcbe0b5eb9207ff361a606`. The deployed tree matches the reviewed PR. Local main fast-forwarded after fetch. Use a reviewed revert and redeploy to roll back Hosting.
+- [GitHub Actions run 70](https://github.com/imehdiamiri/8playo/actions/runs/49170722727) passed scope, app, backend and deploy-web. Firebase Hosting only, project partyplay-8. Independent Node fetch verified [live revision](https://8playo.com/ci-release.json?revision=5999b149b850a5b004bcbe0b5eb9207ff361a606), HTML entry and downloaded bundle SHA-256 `d31ec355dd950992e47407433ee2febac76b10f4823c46bd8fa68d7642a8c3d2`. HTTP 200 and expected content on https://8playo.com/, https://8playo.com/terms, https://8playo.com/privacy and https://8playo.com/support/.
+- No backend, EAS build, OTA or mobile store release in this batch. Native candidates remain Android 9 and iOS 17, runtime 1.4.0. Play production access and Apple's review video remain separate from this web deployment.
+- The publisher selected Trader for the Play account and approved public contact details. Play requires verification of the public contact number before the declaration can be completed. No private contact data stored here.
+
 ### December 14, 2026 — free first release candidates, 1.4.0
 
 - Source `da278bfc209b8b220103e8ab5dbc68d1d0b1cca4` (includes `8edd38d` and `4c91fe3`). [Draft PR #2](https://github.com/imehdiamiri/8playo/pull/2), recovery tag `checkpoint/2026-12-14-play-readiness` at `c9a12fc`. Restore store configuration separately from source control. No change to application IDs.
