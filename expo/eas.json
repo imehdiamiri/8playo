@@ -54,6 +54,9 @@
     "production": {
       "autoIncrement": true,
       "channel": "production",
+      "ios": {
+        "env": { "EAS_BUILD_DISABLE_COCOAPODS_CACHE": "1" }
+      },
       "environment": "production",
       "env": {
         "APP_VARIANT": "production"

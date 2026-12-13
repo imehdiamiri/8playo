@@ -84,7 +84,7 @@ export const Games: Record<string, GameType> = {
     minPlayers: 3,
     maxPlayers: 11,
     unlockCostStars: 0,
-    isFreeForever: false,
+    isFreeForever: true,
     hasFreeTrial: false,
     isPremium: false,
     symbolName: 'theatermasks.fill', // SF: theatermasks.fill
@@ -133,7 +133,7 @@ export const Games: Record<string, GameType> = {
     minPlayers: 2,
     maxPlayers: 30,
     unlockCostStars: 0,
-    isFreeForever: false,
+    isFreeForever: true,
     hasFreeTrial: false,
     isPremium: false,
     symbolName: 'map.fill', // SF: map.fill
@@ -150,7 +150,7 @@ export const Games: Record<string, GameType> = {
     minPlayers: 1,
     maxPlayers: 30,
     unlockCostStars: 0,
-    isFreeForever: false,
+    isFreeForever: true,
     hasFreeTrial: false,
     isPremium: false,
     symbolName: 'number.square.fill', // SF: number.square.fill -> roughly 123
@@ -166,7 +166,7 @@ export const Games: Record<string, GameType> = {
     minPlayers: 1,
     maxPlayers: 30,
     unlockCostStars: 0,
-    isFreeForever: false,
+    isFreeForever: true,
     hasFreeTrial: false,
     isPremium: false,
     symbolName: 'paintpalette.fill', // SF: paintpalette.fill
@@ -183,7 +183,7 @@ export const Games: Record<string, GameType> = {
     minPlayers: 3,
     maxPlayers: 30,
     unlockCostStars: 0,
-    isFreeForever: false,
+    isFreeForever: true,
     hasFreeTrial: false,
     isPremium: false,
     symbolName: 'text.bubble.fill', // SF: text.bubble.fill
@@ -199,7 +199,7 @@ export const Games: Record<string, GameType> = {
     minPlayers: 3,
     maxPlayers: 12,
     unlockCostStars: 0,
-    isFreeForever: false,
+    isFreeForever: true,
     hasFreeTrial: false,
     isPremium: false,
     symbolName: 'arrow.triangle.2.circlepath', // SF: arrow.triangle.2.circlepath
@@ -247,7 +247,7 @@ export const Games: Record<string, GameType> = {
     minPlayers: 2,
     maxPlayers: 12,
     unlockCostStars: 0,
-    isFreeForever: false,
+    isFreeForever: true,
     hasFreeTrial: false,
     isPremium: false,
     symbolName: 'pencil.and.scribble', // SF: pencil.and.scribble

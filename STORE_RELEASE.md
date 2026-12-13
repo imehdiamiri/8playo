@@ -1,5 +1,13 @@
 # 8Playo store publication
 
+## December 14, 2026 — free launch (supersedes the paid submission steps below)
+
+- The publisher chose a free launch. Do not submit the four Stars products with this version. There are no paid modes, subscriptions or purchase buttons. Do not enable checkout again without working redemption, verified credits and clear user-facing descriptions. Keep existing balances and the store catalog intact.
+- Use only the current free candidates, Android 9 and iOS 17 from `da278bf`, subject to device checks. Do not promote Alpha 6, draft 7, or iOS 14. Verify the actual installed version and make sure the Profile and Settings contain no checkout, restore or subscription actions. Check that old paywall and purchase-detail links return to the games list.
+- Android: keep the Alpha group intact until Play decides production access. Choose a consenting internal tester. Do not enable sales for testing. [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) covers all distributed versions, including closed testing. Check what Alpha 6 collects before reducing any disclosures. Check Google login, logout and second login, all games, ads consent, reporting and account deletion using a disposable account. Check Play Console declarations against the free candidate and capture the validation results. Complete the account-wide trader declaration with the publisher. Do not release to production until access and testing are confirmed.
+- Apple: [build 17](https://appstoreconnect.apple.com/apps/6825284815/testflight/ios/6de13b95-5d56-48cc-8a9a-e809b91e5da6) is attached to the internal QA group and selected in the manual-release draft. Install it on a current physical iPhone. Record from before launch through sign-up, login, a round of gameplay, flag and Report & Block with a second test account, Profile > Rewards and account deletion on a disposable account. Keep the reviewer account usable. Do not show real credentials. Attach the recording to Review Information, check the review notes, verify that no consumable is attached, and review the privacy declarations before submitting. No purchase screenshot is needed for an unsubmitted product.
+- The saved review notes describe free access and the unsubmitted consumables. Do not reinstate the previous paid walkthrough. Check [App Privacy](https://developer.apple.com/app-store/app-privacy-details/) against actual collection, including analytics and advertising SDKs. Confirm the reviewer login works, attach evidence and respond to the November 29 information request before resubmission.
+
 ## December 14, 2026
 
 ### Before opening sales
