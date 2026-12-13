@@ -1,5 +1,22 @@
 # 8Playo store publication
 
+## December 13, 2026
+
+### Store review and rollout
+
+- Google Play confirmed receipt of the production access application at 22:26 Istanbul time. See the [Play dashboard](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/app-dashboard). Play Console [Policy status](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/policy-center) showed no issues and App content had no pending declarations. The existing closed Alpha is 1.4.0 (6) in 178 markets. Leave the cohort intact while Google reviews the application.
+- Test Google sign-in from a Play-installed copy of `com.partybot` after updating the public Play signing fingerprints in Firebase. Check fresh sign-in, sign-out and a second sign-in. Recheck the production candidate via Play before rollout. Build 6 uses test ads. The [Play bundle library](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/bundle-explorer-selector) accepted production AAB 7 (1.4.0). It is inactive. When production access is granted and testing passes, select that existing bundle in a new release unless a later fix supersedes it. Confirm the Play account's trader declaration and merchant setup separately. No public Android release is confirmed.
+- [Apple review](https://appstoreconnect.apple.com/apps/6825284815/distribution/reviewsubmissions/details/dd1a7922-8d4b-44a3-b45b-7b773ba28082) requested additional information under Guideline 2.1. Build 14 is selected in the [1.4.0 draft](https://appstoreconnect.apple.com/apps/6825284815/distribution/ios/version/inflight) and assigned to the existing internal TestFlight group. The draft remains on manual release.
+- Paid Apps, both US tax forms, DSA and MRDP show Active. Account-holder verification for payment is still pending. Upload personal documents directly in App Store Connect. Keep them out of the repository.
+
+### Evidence still needed for Apple
+
+1. Install the current TestFlight build on a physical iPhone running the latest iOS. Use test accounts and keep the supplied review account available. Start the recording **before** launching 8Playo.
+2. Record account creation, signing out and back in, gameplay and one multiplayer interaction. Use a consenting test account as the second player. Show the flag, choice of reason, Report & Block and the result.
+3. Show Profile > Wallet > Star Packs. Save a clear screenshot showing all four packs with actual localized prices. Capture the purchase flow and verify a single wallet credit through a TestFlight sandbox transaction. Capture separate screenshots if needed to make each product clear.
+4. Show Delete Account and confirmation on a disposable account. Keep personal information, passwords, notifications and real payment details out of the footage. Verify the full video plays and matches the submitted build.
+5. Add the recording or an accessible link to App Review Information and attach the relevant screenshot to each of the four consumables. Confirm the review login works, select all four purchases alongside the version and resubmit for review. Check the resulting submission status.
+
 ## November 29, 2026
 
 ### Current store review status
