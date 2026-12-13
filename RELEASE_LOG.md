@@ -1,5 +1,13 @@
 # Release log
 
+### December 14, 2026 — Play internal draft and store review checks
+
+- Recovery tag `checkpoint/2026-12-14-play-readiness` at `c9a12fc`. Play Console only and documentation. No code, backend, Hosting, OTA, new build or public rollout. A repository revert cannot change the Play draft.
+- [Internal testing](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/tracks/internal-testing?releaseType=defaultReleases) confirmed a saved draft using only 1.4.0 (7) from the existing library. Previous draft 1.4.0 (3) used bundle 3, still in the library. Preview reported one warning (no internal testers), no errors. No tester was enrolled or notified. Closed Alpha 6 unchanged. No pre-launch device report was available.
+- [Dashboard](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/app-dashboard) still showed production access under review. Policy status clear and no pending app content forms. Account trader declaration pending. Payout method marked primary with verification pending.
+- HTTPS GET checks via Invoke-WebRequest returned 200 with expected page titles for https://8playo.com/terms, /privacy, /delete-account/ and /support/. /app-ads.txt returned 200 with a Google DIRECT entry. No ad serving or store transaction inferred.
+- Inspected the wallet UI and server handlers at the tagged revision. Star credits and display exist, but no redemption path was found for the benefits advertised in purchase-detail.tsx. See STORE_RELEASE.md before selling packs. Apple's existing November 29 review thread requests information under 2.1. All four consumables showed Prepare for Submission. No Apple submission or product change.
+
 ### December 13: Android Stars catalog and RevenueCat activation
 
 - Local recovery checkpoint `checkpoint/2026-12-13-android-stars` at `c7e1822`. Store configuration only. No application code, hosting, OTA, backend or binary release. A Git revert cannot undo store configuration.

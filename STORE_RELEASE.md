@@ -1,5 +1,14 @@
 # 8Playo store publication
 
+## December 14, 2026
+
+### Before opening sales
+
+- Resolve the promise in `expo/app/purchase-detail.tsx` that Stars buy party perks and tools. Current `expo/src/store/useEconomyStore.ts` and `functions/index.js` show balance updates for rewards and purchases but no corresponding spend operation. A credit-only smoke check does not demonstrate a usable purchase. Before a paid release, verify redemption on a device, including a relaunch, a duplicate request and insufficient balance. If sales are deferred, align the storefront, review notes and purchase entry points with that decision.
+- Google Play still has the December 13 production access application under review. Internal draft 7 is saved, with no internal testers selected. Keep Alpha 6 intact. Confirm the intended Play account before enabling [license testing](https://developer.android.com/google/play/billing/test). Check sign-in and the full purchase flow on an installed test version. Only use a test payment method. No real transaction was performed.
+- The primary payout method is set. The owner needs to confirm the test deposit. Separately, [Google trader status](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en) requires an account-wide declaration by February 1, 2027. Get the publisher's decision on the public details and compliance certification, then confirm individual app status as applicable. Terms URL for 8Playo is https://8playo.com/terms.
+- Apple still lists the prior 1.4.0 submission as Rejected with one November 29 message. The current build selection (14) is not evidence of a second review. The four consumables are in Prepare for Submission. Follow the evidence checklist below using the actual candidate. If selling Stars, [submit the initial consumables with the app version](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/).
+
 ## December 13, 2026
 
 ### Store review and rollout
