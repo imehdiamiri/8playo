@@ -236,11 +236,13 @@ export const useFriendsStore = create<FriendsState>()(
             return;
           }
           
+          const { moderationService } = await import('../services/ModerationService');
+          const blocked = new Set(await moderationService.listBlocked());
           const all = snapshot.val();
           const pending: FriendRequest[] = [];
           
           for (const [id, data] of Object.entries(all as Record<string, any>)) {
-            if (data.toUserId === userId && data.status === 'pending') {
+            if (data.toUserId === userId && data.status === 'pending' && !blocked.has(data.fromUserId)) {
               pending.push({
                 id,
                 fromUserId: data.fromUserId,

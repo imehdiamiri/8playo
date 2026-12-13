@@ -9,7 +9,6 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Linking,
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +20,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { GlowView } from '@/src/components/ui/GlowView';
 import { usePaywallStore } from '@/src/store/usePaywallStore';
 import { showToast } from '@/src/components/ToastOverlay';
-import { AppConstants } from '@/src/constants/AppConstants';
+import { openLegalPage } from '@/src/utils/openLegalPage';
 import { isWeb } from '@/src/utils/platform';
 
 /**
@@ -242,11 +241,11 @@ export default function PurchaseDetailScreen() {
         <Text style={styles.legalText}>{legal}</Text>
 
         <View style={styles.legalLinks}>
-          <TouchableOpacity onPress={() => Linking.openURL(AppConstants.URLs.privacyPolicy)}>
+          <TouchableOpacity onPress={() => openLegalPage('privacyPolicy')}>
             <Text style={styles.linkText}>Privacy Policy</Text>
           </TouchableOpacity>
           <Text style={styles.legalDot}>•</Text>
-          <TouchableOpacity onPress={() => Linking.openURL(AppConstants.URLs.termsOfService)}>
+          <TouchableOpacity onPress={() => openLegalPage('termsOfService')}>
             <Text style={styles.linkText}>Terms of Service</Text>
           </TouchableOpacity>
         </View>

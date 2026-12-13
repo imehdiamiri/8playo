@@ -101,9 +101,6 @@ function NativeLobbyScreen() {
     }
   };
 
-  // App Store moderation requires that any UGC surface (multiplayer rooms
-  // included) exposes a user-level report/block flow. We open the sheet from
-  // a long-press on a player row so it stays out of the way for normal play.
   const [reportTarget, setReportTarget] = useState<{ uid: string; name: string } | null>(null);
 
   const handleReport = (playerId: string, name: string) => {
@@ -288,6 +285,7 @@ function NativeLobbyScreen() {
       </ScrollView>
 
       <ReportUserSheet
+        key={reportTarget?.uid}
         visible={!!reportTarget}
         targetUid={reportTarget?.uid ?? ''}
         targetName={reportTarget?.name}

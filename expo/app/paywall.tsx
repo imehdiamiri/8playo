@@ -21,8 +21,7 @@ import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { usePaywallStore, type PurchasesPackage } from '@/src/store/usePaywallStore';
 import { useEconomyStore } from '@/src/store/useEconomyStore';
 import { useAuthStore } from '@/src/store/useAuthStore';
-import * as Linking from 'expo-linking';
-import { AppConstants } from '@/src/constants/AppConstants';
+import { openLegalPage } from '@/src/utils/openLegalPage';
 import { isWeb } from '@/src/utils/platform';
 
 // Types and Enums
@@ -317,11 +316,11 @@ function NativePaywallScreen() {
                 : 'Subscriptions auto-renew unless cancelled 24h before period end. Payment is charged to your Apple ID. Stars remain in your wallet after subscription ends.'}
             </Text>
             <View style={styles.legalLinksRow}>
-              <TouchableOpacity onPress={() => Linking.openURL(AppConstants.URLs.privacyPolicy)}>
+              <TouchableOpacity onPress={() => openLegalPage('privacyPolicy')}>
                 <Text style={styles.legalLink}>Privacy Policy</Text>
               </TouchableOpacity>
               <Text style={styles.legalDot}>•</Text>
-              <TouchableOpacity onPress={() => Linking.openURL(AppConstants.URLs.termsOfService)}>
+              <TouchableOpacity onPress={() => openLegalPage('termsOfService')}>
                 <Text style={styles.legalLink}>Terms of Service</Text>
               </TouchableOpacity>
             </View>

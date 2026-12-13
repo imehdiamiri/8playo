@@ -25,7 +25,7 @@ import { useGameStore } from '@/src/store/useGameStore';
 import { usePaywallStore } from '@/src/store/usePaywallStore';
 import { useEconomyStore } from '@/src/store/useEconomyStore';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
-import { AppConstants } from '@/src/constants/AppConstants';
+import { openLegalPage } from '@/src/utils/openLegalPage';
 import { isWeb } from '@/src/utils/platform';
 import { AdsPrivacyButton } from '@/src/components/ads/AdsPrivacyButton';
 
@@ -415,7 +415,7 @@ export default function ProfileScreen() {
 
       <View style={styles.prefDivider} />
 
-      <TouchableOpacity style={styles.prefRow} onPress={() => Linking.openURL(AppConstants.URLs.privacyPolicy)}>
+      <TouchableOpacity style={styles.prefRow} onPress={() => openLegalPage('privacyPolicy')}>
         <View style={styles.prefLeft}>
           <Ionicons name="hand-right" size={20} color={Colors.white} />
           <Text style={styles.prefText}>Privacy Policy</Text>
@@ -424,7 +424,7 @@ export default function ProfileScreen() {
       </TouchableOpacity>
 
       <AdsPrivacyButton />
-      <TouchableOpacity style={styles.prefRow} onPress={() => Linking.openURL(AppConstants.URLs.termsOfService)}>
+      <TouchableOpacity style={styles.prefRow} onPress={() => openLegalPage('termsOfService')}>
         <View style={styles.prefLeft}>
           <Ionicons name="document-text" size={20} color={Colors.white} />
           <Text style={styles.prefText}>Terms of Service</Text>

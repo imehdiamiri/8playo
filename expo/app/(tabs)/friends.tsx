@@ -49,8 +49,6 @@ export default function FriendsScreen() {
   const [editingOfflineFriendName, setEditingOfflineFriendName] = useState<string>('');
 
   const [searchText, setSearchText] = useState<string>('');
-  // Reachable App-Store-compliant report/block flow from the only social
-  // surface we ship today.
   const [reportTarget, setReportTarget] = useState<{ uid: string; name: string } | null>(null);
 
   useEffect(() => {
@@ -504,6 +502,14 @@ export default function FriendsScreen() {
           </View>
         )}
       </ScrollView>
+      {reportTarget && (
+        <ReportUserSheet
+          visible
+          targetUid={reportTarget.uid}
+          targetName={reportTarget.name}
+          onClose={() => setReportTarget(null)}
+        />
+      )}
     </View>
   );
 }
