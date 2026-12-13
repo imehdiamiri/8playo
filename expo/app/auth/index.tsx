@@ -10,7 +10,6 @@ import {
   Platform,
   Keyboard,
   ActivityIndicator,
-  Linking,
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Typography } from '../../src/theme/Colors';
 import { AppBackgroundView } from '../../src/components/AppBackgroundView';
 import { useAuthStore } from '../../src/store/useAuthStore';
-import { AppConstants } from '../../src/constants/AppConstants';
+import { openLegalPage } from '@/src/utils/openLegalPage';
 import { clearPendingGoogleRedirect } from '../../src/services/webGoogleAuth';
 
 // Platform-safe BlurView (conditional require, iOS only)
@@ -36,6 +35,7 @@ export default function AuthScreen() {
   const [isLogin, setIsLogin] = useState(mode !== 'signup');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   
   const {
     isBusy,
@@ -163,13 +163,21 @@ export default function AuthScreen() {
                     selectionColor={Colors.blue}
                     placeholder="Password"
                     placeholderTextColor="rgba(255,255,255,0.3)"
-                    secureTextEntry
+                    secureTextEntry={!showPassword}
                     textContentType={isLogin ? 'password' : 'newPassword'}
                     value={password}
                     onChangeText={setPassword}
                     returnKeyType="go"
                     onSubmitEditing={handleSubmit}
                   />
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                    onPress={() => setShowPassword(visible => !visible)}
+                    style={styles.passwordToggle}
+                  >
+                    <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={Colors.secondary} />
+                  </TouchableOpacity>
                 </View>
               </View>
 
@@ -193,7 +201,10 @@ export default function AuthScreen() {
               </TouchableOpacity>
 
               {/* Toggle */}
-              <TouchableOpacity onPress={() => setIsLogin(!isLogin)} style={styles.toggleRow}>
+              <TouchableOpacity onPress={() => {
+                setShowPassword(false);
+                setIsLogin(!isLogin);
+              }} style={styles.toggleRow}>
                 <Text style={styles.toggleTextLeft}>
                   {isLogin ? "Don't have an account?" : "Already have an account?"}
                 </Text>
@@ -206,11 +217,11 @@ export default function AuthScreen() {
             {/* Legal */}
             <View style={styles.footerSection}>
               <View style={styles.legalRow}>
-                <TouchableOpacity onPress={() => Linking.openURL(AppConstants.URLs.privacyPolicy)}>
+                <TouchableOpacity onPress={() => openLegalPage('privacyPolicy')}>
                   <Text style={styles.legalLink}>Privacy Policy</Text>
                 </TouchableOpacity>
                 <Text style={styles.legalDot}>•</Text>
-                <TouchableOpacity onPress={() => Linking.openURL(AppConstants.URLs.termsOfService)}>
+                <TouchableOpacity onPress={() => openLegalPage('termsOfService')}>
                   <Text style={styles.legalLink}>Terms of Service</Text>
                 </TouchableOpacity>
               </View>
@@ -333,6 +344,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
+  },
+  passwordToggle: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -10,
   },
   inputIcon: {
     marginRight: 10,

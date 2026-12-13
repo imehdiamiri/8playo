@@ -17,6 +17,7 @@ import {
   ReportReasonLabels,
 } from '../services/ModerationService';
 import { showToast } from './ToastOverlay';
+import { useFriendsStore } from '../store/useFriendsStore';
 import { Colors } from '../theme/Colors';
 
 interface Props {
@@ -49,14 +50,28 @@ export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoB
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [context, setContext] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reportSent, setReportSent] = useState(false);
 
   const submit = async () => {
     if (!reason || busy) return;
     setBusy(true);
     try {
-      await moderationService.reportUser(targetUid, reason, context);
+      if (!reportSent) {
+        await moderationService.reportUser(targetUid, reason, context);
+        setReportSent(true);
+      }
       if (alsoBlock) {
-        await moderationService.blockUser(targetUid).catch(() => {});
+        try {
+          await moderationService.blockUser(targetUid);
+        } catch {
+          Alert.alert('Report sent', 'We could not block this player. Please try again.');
+          return;
+        }
+        useFriendsStore.setState(state => ({
+          searchResults: state.searchResults.filter(user => user.id !== targetUid),
+          onlineFriends: state.onlineFriends.filter(user => user.id !== targetUid),
+          friendRequests: state.friendRequests.filter(request => request.fromUserId !== targetUid),
+        }));
       }
       showToast.success(alsoBlock ? 'Report sent and user blocked.' : 'Thanks — our team will review.');
       setReason(null);
@@ -69,8 +84,9 @@ export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoB
     }
   };
 
+  const submitLabel = reportSent ? 'Retry Block' : alsoBlock ? 'Report & Block' : 'Submit Report';
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={busy ? undefined : onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.handle} />
@@ -86,6 +102,7 @@ export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoB
                 <TouchableOpacity
                   key={r}
                   style={[styles.reasonRow, active && styles.reasonRowActive]}
+                  disabled={reportSent || busy}
                   onPress={() => setReason(r)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: active }}
@@ -103,6 +120,7 @@ export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoB
 
           <TextInput
             style={styles.input}
+            editable={!reportSent && !busy}
             value={context}
             onChangeText={setContext}
             placeholder="Add context (optional)"
@@ -120,7 +138,7 @@ export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoB
               onPress={submit}
               disabled={!reason || busy}
             >
-              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{alsoBlock ? 'Report & Block' : 'Submit Report'}</Text>}
+              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{submitLabel}</Text>}
             </TouchableOpacity>
           </View>
         </View>
