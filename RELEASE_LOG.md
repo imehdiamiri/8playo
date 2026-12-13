@@ -1,5 +1,11 @@
 # Release log
 
+### December 14, 2026 — Google Play trader declarations
+
+- Local recovery tag `checkpoint/2026-12-14-trader-receipts` at `f19d898`. Play Console Account details showed Trader already recorded, superseding the earlier phone verification note. No account contact changes made.
+- Verified https://8playo.com/terms is a public, app-specific Terms of Service page with the free release text. Confirmed Trader for 8Playo, saved this URL and submitted only the one trader declaration. [Publishing overview](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) showed Changes in review with automated checks running. Both apps on the account now have their separate declarations in review. This is not approval or a production rollout.
+- [Production access](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/app-dashboard) still under review. Console and release record only. No Hosting, backend, binary, OTA, or test track changes. A Git revert cannot revert store declarations.
+
 ### December 14, 2026 — free web release
 
 - Recovery tag `checkpoint/2026-12-14-before-free-web` at `da1bf85`. Merged [PR #2](https://github.com/imehdiamiri/8playo/pull/2) with expected head `acef160` into main as `5999b149b850a5b004bcbe0b5eb9207ff361a606`. The deployed tree matches the reviewed PR. Local main fast-forwarded after fetch. Use a reviewed revert and redeploy to roll back Hosting.
