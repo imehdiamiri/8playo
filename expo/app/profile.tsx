@@ -258,7 +258,7 @@ export default function ProfileScreen() {
 
     return (
       <View style={styles.sectionContainer}>
-        <SectionHeaderView title="Rewards" subtitle="Earn Stars from daily rewards and invites." />
+        <SectionHeaderView title="Rewards" subtitle="All games and tools are free. No Stars required." />
         
         <SurfaceCard style={styles.walletCardRow}>
           <View style={styles.walletIconContainer}>
