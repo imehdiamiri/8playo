@@ -1,5 +1,13 @@
 # Release log
 
+### December 13: Android Stars catalog and RevenueCat activation
+
+- Local recovery checkpoint `checkpoint/2026-12-13-android-stars` at `c7e1822`. Store configuration only. No application code, hosting, OTA, backend or binary release. A Git revert cannot undo store configuration.
+- Verified the existing Play developer identity and public 8Playo merchant profile after owner registration. The payments dashboard still requests a payout method. No payout account was added.
+- [Play Console](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/one-time-products) confirmed one active backwards-compatible Buy option (`buy`) for each of `stars_50`, `stars_200`, `stars_400` and `stars_1000` under `com.partybot`. Matched the iOS US prices of $0.99, $2.99, $4.99 and $9.99, with Play local pricing across 174 markets. Single quantity per transaction. This does not grant production access.
+- RevenueCat Android credentials showed Valid. All four products showed Published and Consumable. Reloaded the [default offering](https://app.revenuecat.com/projects/da5545b5/product-catalog/offerings/ofrngd82e1eec23) and verified matching Android and existing iOS IDs under all four custom packages. The app uses react-native-purchases 10.14.0. Stars are wallet credits, independent of the Premium entitlement.
+- Read-only Node smoke check of the existing syncRevenueCat handler with simulated subscriber responses and an in-memory wallet: 50, 200, 400, 1000 and a fresh 50 credited 1700 total. Replaying each receipt credited zero. No live purchase was made. Remaining verification requires a Play-installed Android build and a license tester using the Google test payment sheet. Check localized pricing, one credit, relaunch, and a second purchase of the same pack.
+
 ### December 13: Play production access and iOS 1.4.0 review preparation
 
 - Recovery tag `checkpoint/2026-12-13-store-access` at `0e103d8`. [PR 1](https://github.com/imehdiamiri/8playo/pull/1) merged at `b7ca911`. Source `8eb00cd` restored reporting from Friends, added a separate block retry, filtered blocked requests, provided password visibility controls and opened legal pages in-app on mobile.
