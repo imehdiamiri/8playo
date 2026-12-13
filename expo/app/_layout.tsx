@@ -19,7 +19,6 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthStore } from '@/src/store/useAuthStore';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { useEconomyStore } from '@/src/store/useEconomyStore';
-import { usePaywallStore } from '@/src/store/usePaywallStore';
 import { useAudioPreload } from '@/src/hooks/useAudioPreload';
 import { ToastOverlay } from '@/src/components/ToastOverlay';
 import { RootErrorBoundary } from '@/src/components/ErrorBoundary';
@@ -81,8 +80,7 @@ export default function RootLayout() {
     return unsubscribe;
   }, [initialize]);
 
-  // Bridge Firebase auth → economy listener + RevenueCat configure.
-  // Both stores key off the current uid; detach when signing out.
+  // Keep earned rewards attached to the signed-in account.
   useEffect(() => {
     if (isWeb) {
       useEconomyStore.getState().attach('guest_local');
@@ -92,11 +90,9 @@ export default function RootLayout() {
     const uid = currentUser?.uid;
     if (!uid) {
       useEconomyStore.getState().detach();
-      usePaywallStore.getState().logOut().catch(() => {});
       return;
     }
     useEconomyStore.getState().attach(uid);
-    usePaywallStore.getState().configure(uid);
   }, [currentUser?.uid]);
 
   // Track app foreground/background for presence + room lifecycle (Native only).

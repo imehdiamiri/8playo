@@ -478,12 +478,11 @@ describe('Game Catalogue Integrity & Route Architecture', () => {
     }
   });
 
-  test('free and premium games have clear unlock models', () => {
-    const gameList = Object.values(Games);
-    for (const game of gameList) {
-      if (game.isFreeForever) {
-        expect(game.unlockCostStars).toBe(0);
-      }
+  test('the launch catalog has no paid games or Star costs', () => {
+    for (const game of Object.values(Games)) {
+      expect(game.isPremium).toBe(false);
+      expect(game.isFreeForever).toBe(true);
+      expect(game.unlockCostStars).toBe(0);
     }
   });
 

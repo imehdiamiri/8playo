@@ -10,7 +10,6 @@ import {
   Platform,
   Alert,
   TextInput,
-  Linking,
   Switch,
 } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
@@ -22,7 +21,6 @@ import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { Colors } from '@/src/theme/Colors';
 import { useAuthStore } from '@/src/store/useAuthStore';
 import { useGameStore } from '@/src/store/useGameStore';
-import { usePaywallStore } from '@/src/store/usePaywallStore';
 import { useEconomyStore } from '@/src/store/useEconomyStore';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { openLegalPage } from '@/src/utils/openLegalPage';
@@ -56,20 +54,11 @@ export default function ProfileScreen() {
   const safeBack = () => { if (router.canGoBack()) { router.back(); } else { router.replace('/'); } };
   const isGuest = authAccount?.provider === 'guest';
   const { activeSession, exitActiveSession } = useGameStore();
-  const { restorePurchases, packages, getSubscriptionPackages, getLifetimePackage, getStarPackages } = usePaywallStore();
-  const { starsBalance: stars, isPremium } = useEconomyStore();
+  const stars = useEconomyStore(state => state.starsBalance);
   const { isSoundEnabled, setSoundEnabled, isVibrationEnabled, setVibrationEnabled } = useSettingsStore();
 
   const [username, setUsername] = useState(authAccount?.username || 'Guest');
 
-  const handleRestore = async () => {
-    const restored = await restorePurchases();
-    Alert.alert(
-      restored ? 'Purchases restored' : 'Could not restore purchases',
-      restored ? 'Your purchases have been checked with the store.' : usePaywallStore.getState().error || 'Please try again later.',
-    );
-  };
-  
   const handleLogout = () => {
     if (activeSession) {
       Alert.alert(
@@ -110,7 +99,7 @@ export default function ProfileScreen() {
             // Second confirmation — App Store reviewers expect a deliberate flow.
             Alert.alert(
               'Are you sure?',
-              'There is no recovery. Your username and stars will be removed. Deleting your account does not cancel a store subscription. Manage subscriptions in the App Store or Google Play.',
+              'There is no recovery. Your username and stars will be removed.',
               [
                 { text: 'Cancel', style: 'cancel' },
                 {
@@ -260,7 +249,7 @@ export default function ProfileScreen() {
 
           <SurfaceCard style={{ padding: 16 }}>
             <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 18 }}>
-              All party games and tools are completely free to play in local 1-Phone mode on the web. Online accounts, room multiplayer, and subscriptions are available in the iOS & Android mobile apps.
+              Play together on one device. All games and tools are free.
             </Text>
           </SurfaceCard>
         </View>
@@ -269,7 +258,7 @@ export default function ProfileScreen() {
 
     return (
       <View style={styles.sectionContainer}>
-        <SectionHeaderView title="Wallet" subtitle="Stars, membership, and unlocks." />
+        <SectionHeaderView title="Rewards" subtitle="Earn Stars from daily rewards and invites." />
         
         <SurfaceCard style={styles.walletCardRow}>
           <View style={styles.walletIconContainer}>
@@ -279,83 +268,7 @@ export default function ProfileScreen() {
             <Text style={styles.walletBalanceLabel}>Stars balance</Text>
             <Text style={styles.walletBalanceValue}>{stars.toLocaleString()}</Text>
           </View>
-          <Text style={styles.walletPublicRooms}>Public Rooms</Text>
         </SurfaceCard>
-
-        <SurfaceCard>
-          <View style={styles.walletCardRow}>
-            <View style={[styles.walletIconContainer, { backgroundColor: Colors.whiteOverlay6 }]}>
-              <Ionicons name={isPremium ? "star" : "lock-closed"} size={20} color={isPremium ? Colors.orange : Colors.secondary} />
-            </View>
-            <View style={styles.walletTextContainer}>
-              <Text style={styles.walletBalanceLabel}>Membership</Text>
-              <Text style={styles.walletMembershipValue}>
-                {isPremium ? 'Premium \u2022 Active' : 'Free plan'}
-              </Text>
-            </View>
-          </View>
-          
-          <View style={styles.plansContainer}>
-            {(() => {
-              const subs = getSubscriptionPackages();
-              const lifetime = getLifetimePackage();
-              const subColor: Record<string, string> = { WEEKLY: Colors.blue, MONTHLY: Colors.orange, ANNUAL: Colors.purple };
-              if (subs.length === 0 && !lifetime) {
-                return <Text style={styles.planSubtitle}>Plans appear here once the App Store finishes loading.</Text>;
-              }
-              return (
-                <>
-                  {subs.map((p) => (
-                    <PlanRow
-                      key={p.identifier}
-                      title={p.product?.title || p.packageType}
-                      price={p.product?.priceString || ''}
-                      color={subColor[p.packageType as string] || Colors.blue}
-                      badge={p.packageType === 'ANNUAL' ? 'BEST VALUE' : undefined}
-                      onPress={() => router.push({ pathname: '/purchase-detail', params: { identifier: p.identifier } })}
-                    />
-                  ))}
-                  {lifetime && (
-                    <PlanRow
-                      title={lifetime.product?.title || 'Lifetime'}
-                      subtitle="One-time • Forever"
-                      price={lifetime.product?.priceString || ''}
-                      color={Colors.red}
-                      onPress={() => router.push({ pathname: '/purchase-detail', params: { identifier: lifetime.identifier } })}
-                    />
-                  )}
-                </>
-              );
-            })()}
-          </View>
-        </SurfaceCard>
-
-        <SurfaceCard>
-          <SectionHeaderView title="Star Packs" subtitle="Tap to purchase." />
-          <View style={styles.plansContainer}>
-            {(() => {
-              const packs = getStarPackages();
-              if (packs.length === 0) {
-                return <Text style={styles.planSubtitle}>Star packs appear here once the store loads.</Text>;
-              }
-              const biggestPriceCents = Math.max(...packs.map((p) => Number(p.product?.price ?? 0)));
-              return packs.map((p) => (
-                <PackRow
-                  key={p.identifier}
-                  title={p.product?.title || p.identifier}
-                  price={p.product?.priceString || ''}
-                  isBest={Number(p.product?.price ?? 0) === biggestPriceCents}
-                  onPress={() => router.push({ pathname: '/purchase-detail', params: { identifier: p.identifier } })}
-                />
-              ));
-            })()}
-          </View>
-        </SurfaceCard>
-
-        <TouchableOpacity style={styles.restoreBtn} onPress={handleRestore}>
-          <Ionicons name="refresh" size={14} color={Colors.secondary} />
-          <Text style={styles.restoreBtnText}>Restore Purchases</Text>
-        </TouchableOpacity>
       </View>
     );
   };
@@ -431,34 +344,6 @@ export default function ProfileScreen() {
         </View>
         <Ionicons name="arrow-forward" size={14} color={Colors.secondary} />
       </TouchableOpacity>
-      
-      {Platform.OS === 'ios' && (
-        <TouchableOpacity style={styles.prefRow} onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')}>
-          <View style={styles.prefLeft}>
-            <Ionicons name="card" size={20} color={Colors.white} />
-            <Text style={styles.prefText}>Manage Subscription</Text>
-          </View>
-          <Ionicons name="arrow-forward" size={14} color={Colors.secondary} />
-        </TouchableOpacity>
-      )}
-      {Platform.OS === 'android' && (
-        <TouchableOpacity style={styles.prefRow} onPress={() => Linking.openURL('https://play.google.com/store/account/subscriptions')}>
-          <View style={styles.prefLeft}>
-            <Ionicons name="card" size={20} color={Colors.white} />
-            <Text style={styles.prefText}>Manage Subscription</Text>
-          </View>
-          <Ionicons name="arrow-forward" size={14} color={Colors.secondary} />
-        </TouchableOpacity>
-      )}
-
-      {!isWeb && (
-        <TouchableOpacity style={styles.prefRow} onPress={handleRestore}>
-          <View style={styles.prefLeft}>
-            <Ionicons name="refresh" size={20} color={Colors.white} />
-            <Text style={styles.prefText}>Restore Purchases</Text>
-          </View>
-        </TouchableOpacity>
-      )}
     </SurfaceCard>
   );
 
@@ -526,53 +411,6 @@ export default function ProfileScreen() {
     </View>
   );
 }
-
-const PlanRow = ({ title, subtitle, stars, price, color, badge, onPress }: any) => (
-  <TouchableOpacity style={styles.planRow} onPress={onPress}>
-    <View style={styles.planRowLeft}>
-      <View style={[styles.planDot, { backgroundColor: color, borderColor: color }]} />
-      <View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={styles.planTitle}>{title}</Text>
-          {badge && (
-            <View style={styles.planBadge}>
-              <Text style={styles.planBadgeText}>{badge}</Text>
-            </View>
-          )}
-        </View>
-        {subtitle && <Text style={styles.planSubtitle}>{subtitle}</Text>}
-        {stars && <Text style={styles.planSubtitle}>{stars}</Text>}
-      </View>
-    </View>
-    <View style={styles.planRowRight}>
-      <Text style={styles.planTitle}>{price}</Text>
-      <Ionicons name="chevron-forward" size={14} color={Colors.tertiary} />
-    </View>
-  </TouchableOpacity>
-);
-
-const PackRow = ({ title, subtitle, price, discount, isBest, onPress }: any) => (
-  <TouchableOpacity style={[styles.packRow, isBest && styles.packRowBest]} onPress={onPress}>
-    <View style={styles.packRowLeft}>
-      <View style={styles.packIconContainer}>
-        <Ionicons name="star" size={18} color={Colors.orange} />
-      </View>
-      <View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={styles.planTitle}>{title}</Text>
-          {isBest && (
-            <View style={styles.planBadge}>
-              <Text style={styles.planBadgeText}>BEST VALUE</Text>
-            </View>
-          )}
-        </View>
-        {discount && <Text style={styles.packDiscount}>{discount}</Text>}
-        {subtitle && <Text style={styles.planSubtitle}>{subtitle}</Text>}
-      </View>
-    </View>
-    <Text style={[styles.planTitle, { fontSize: 16 }]}>{price}</Text>
-  </TouchableOpacity>
-);
 
 const styles = StyleSheet.create({
   container: {
@@ -722,103 +560,6 @@ const styles = StyleSheet.create({
     color: Colors.white,
     fontSize: 15,
     fontWeight: 'bold',
-  },
-  walletPublicRooms: {
-    color: Colors.tertiary,
-    fontSize: 11,
-  },
-  plansContainer: {
-    gap: 8,
-  },
-  planRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
-  },
-  planRowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  planDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.5,
-  },
-  planTitle: {
-    color: Colors.white,
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
-  planSubtitle: {
-    color: Colors.secondary,
-    fontSize: 11,
-  },
-  planBadge: {
-    backgroundColor: Colors.green,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  planBadgeText: {
-    color: Colors.white,
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  planRowRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  packRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  packRowBest: {
-    borderColor: 'rgba(76, 175, 80, 0.4)',
-    borderWidth: 1.5,
-  },
-  packRowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  packIconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,165,0,0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  packDiscount: {
-    color: Colors.green,
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  restoreBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    gap: 8,
-  },
-  restoreBtnText: {
-    color: Colors.secondary,
-    fontSize: 13,
-    fontWeight: '500',
   },
   prefRow: {
     flexDirection: 'row',

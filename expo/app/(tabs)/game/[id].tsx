@@ -13,7 +13,6 @@ import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Games, GamesDefinitions, GameMode, GameModeDetails } from '@/src/models/AppModels';
 import { getGameInstructions } from '@/src/constants/GameLocalization';
-import { useEconomyStore } from '@/src/store/useEconomyStore';
 import { useGameStore } from '@/src/store/useGameStore';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { isWeb } from '@/src/utils/platform';
@@ -32,10 +31,8 @@ export default function GameDetailScreen() {
   const game = gameKey ? Games[gameKey] : null;
   const gameDef = id ? GamesDefinitions.find(def => def.id.id === id) : undefined;
 
-  const [showPaywall, setShowPaywall] = useState(false);
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [heroAspectRatio, setHeroAspectRatio] = useState(1672 / 941); // Natural ratio of the shared 2026-09 hero set, including SSR.
-  const { isPremium } = useEconomyStore();
 
   const onHeroLoad = useCallback(() => setHeroLoaded(true), []);
 
@@ -114,7 +111,6 @@ export default function GameDetailScreen() {
     }
   };
 
-  const isLocked = !isWeb && gameDef.id.isPremium && !isPremium;
   const supportsSolo = game.minPlayers === 1 && game.supportedModes.includes(GameMode.singleDevice);
   const accentColor = getAccentColor(gameDef.accentName);
 
@@ -194,110 +190,62 @@ export default function GameDetailScreen() {
           </View>
         </View>
 
-        {isLocked ? (
-          <View style={styles.card}>
-            <View style={styles.premiumHeader}>
-              <View style={styles.premiumIconContainer}>
-                <IconSymbol name="lock.fill" size={24} color="orange" />
-              </View>
-              <View style={styles.premiumTextContainer}>
-                <Text style={styles.premiumTitle}>Premium Game</Text>
-                <Text style={styles.premiumSubtitle}>
-                  Subscribe to 8Playo+ to unlock {game.name} and every other premium game.
-                </Text>
-              </View>
-            </View>
+        <View style={styles.section}>
+          {!supportsSolo && <Text style={styles.sectionTitle}>{isWeb ? 'Ready to play?' : 'Choose a Mode'}</Text>}
 
-            <View style={styles.premiumBullets}>
-              <View style={styles.bulletRow}>
-                <IconSymbol name="checkmark.circle.fill" size={16} color="orange" />
-                <Text style={styles.bulletText}>Unlock all premium games</Text>
-              </View>
-              <View style={styles.bulletRow}>
-                <IconSymbol name="sparkles" size={16} color="orange" />
-                <Text style={styles.bulletText}>Full party tools & game modes</Text>
-              </View>
-              <View style={styles.bulletRow}>
-                <IconSymbol name="star.fill" size={16} color="orange" />
-                <Text style={styles.bulletText}>Bonus Stars every billing period</Text>
-              </View>
-            </View>
+          <View style={styles.modesContainer}>
+            {supportsSolo && (
+              <TouchableOpacity testID="game-detail-play-solo" accessibilityRole="button"
+                style={[styles.modeCard, styles.soloCard]} activeOpacity={0.7} onPress={playSolo}>
+                <View style={styles.modeTextContainer}>
+                  <Text style={[styles.modeTitle, styles.soloTitle]}>Play Solo</Text>
+                </View>
+                <IconSymbol name="play.fill" size={28} color="white" />
+              </TouchableOpacity>
+            )}
+            {(isWeb ? [GameMode.singleDevice] : game.supportedModes).map(mode => {
+              const modeDetails = GameModeDetails[mode];
+              const modeAccent = modeDetails.accentColor;
+              const isSoloSetup = supportsSolo && mode === GameMode.singleDevice;
 
-            <TouchableOpacity 
-              style={styles.premiumButton} 
-              onPress={() => setShowPaywall(true)}
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={[Colors.orange, '#FF2D55']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={styles.premiumButtonContent}>
-                <IconSymbol name="crown.fill" size={16} color="white" />
-                <Text style={styles.premiumButtonText}>Unlock with 8Playo+</Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.section}>
-            {!supportsSolo && <Text style={styles.sectionTitle}>{isWeb ? 'Ready to play?' : 'Choose a Mode'}</Text>}
-            
-            <View style={styles.modesContainer}>
-              {supportsSolo && (
-                <TouchableOpacity testID="game-detail-play-solo" accessibilityRole="button"
-                  style={[styles.modeCard, styles.soloCard]} activeOpacity={0.7} onPress={playSolo}>
-                  <View style={styles.modeTextContainer}>
-                    <Text style={[styles.modeTitle, styles.soloTitle]}>Play Solo</Text>
+              return (
+                <TouchableOpacity
+                  key={mode}
+                  testID={`game-detail-mode-${mode}`}
+                  accessibilityRole="button"
+                  style={[styles.modeCard, isWeb && !isSoloSetup && { minHeight: 104, backgroundColor: '#2465DC', borderRadius: 20 }]}
+                  activeOpacity={0.7}
+                  onPress={() => handleModeSelect(mode)}
+                >
+                  <View style={[styles.modeCardBg, { backgroundColor: `${modeAccent}12` }]} />
+
+                  <View style={[styles.modeIconContainer, { backgroundColor: modeAccent }]}>
+                    {mode === GameMode.multiDevice ? (
+                      <View style={styles.multiPhoneContainer}>
+                        <IconSymbol name="iphone" size={18} color="rgba(255,255,255,0.9)" />
+                      </View>
+                    ) : (
+                      <IconSymbol name={modeDetails.icon as any} size={22} color="white" />
+                    )}
                   </View>
-                  <IconSymbol name="play.fill" size={28} color="white" />
+
+                  <View style={styles.modeTextContainer}>
+                    <Text style={[styles.modeTitle, isWeb && !isSoloSetup && styles.soloTitle]}>
+                      {isSoloSetup ? 'Game Setup' : isWeb ? 'Play Now' : modeDetails.title}
+                    </Text>
+                    <Text style={[styles.modeSubtitle, isWeb && !isSoloSetup && { color: '#EAF1FF' }]} numberOfLines={2}>
+                      {isSoloSetup ? 'Choose players and settings' : isWeb ? 'Play together on one device' : modeDetails.subtitle}
+                    </Text>
+                  </View>
+
+                  <View style={styles.modePlayIcon}>
+                    <IconSymbol name={isSoloSetup ? 'chevron.right' : 'play.fill'} size={isSoloSetup ? 20 : 28} color="white" />
+                  </View>
                 </TouchableOpacity>
-              )}
-              {(isWeb ? [GameMode.singleDevice] : game.supportedModes).map(mode => {
-                const modeDetails = GameModeDetails[mode];
-                const modeAccent = modeDetails.accentColor;
-                const isSoloSetup = supportsSolo && mode === GameMode.singleDevice;
-                
-                return (
-                  <TouchableOpacity 
-                    key={mode} 
-                    testID={`game-detail-mode-${mode}`}
-                    accessibilityRole="button"
-                    style={[styles.modeCard, isWeb && !isSoloSetup && { minHeight: 104, backgroundColor: '#2465DC', borderRadius: 20 }]}
-                    activeOpacity={0.7}
-                    onPress={() => handleModeSelect(mode)}
-                  >
-                    <View style={[styles.modeCardBg, { backgroundColor: `${modeAccent}12` }]} />
-                    
-                    <View style={[styles.modeIconContainer, { backgroundColor: modeAccent }]}>
-                      {mode === GameMode.multiDevice ? (
-                        <View style={styles.multiPhoneContainer}>
-                          <IconSymbol name="iphone" size={18} color="rgba(255,255,255,0.9)" />
-                        </View>
-                      ) : (
-                        <IconSymbol name={modeDetails.icon as any} size={22} color="white" />
-                      )}
-                    </View>
-                    
-                    <View style={styles.modeTextContainer}>
-                      <Text style={[styles.modeTitle, isWeb && !isSoloSetup && styles.soloTitle]}>
-                        {isSoloSetup ? 'Game Setup' : isWeb ? 'Play Now' : modeDetails.title}
-                      </Text>
-                      <Text style={[styles.modeSubtitle, isWeb && !isSoloSetup && { color: '#EAF1FF' }]} numberOfLines={2}>
-                        {isSoloSetup ? 'Choose players and settings' : isWeb ? 'Play together on one device' : modeDetails.subtitle}
-                      </Text>
-                    </View>
-                    
-                    <View style={styles.modePlayIcon}>
-                      <IconSymbol name={isSoloSetup ? 'chevron.right' : 'play.fill'} size={isSoloSetup ? 20 : 28} color="white" />
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+              );
+            })}
           </View>
-        )}
+        </View>
 
         <View testID="game-detail-instructions" style={styles.card}>
           <Text style={styles.sectionHeaderTitle}>How it works</Text>
@@ -496,61 +444,5 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
     fontSize: 14,
     lineHeight: 20,
-  },
-  premiumHeader: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 16,
-  },
-  premiumIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 149, 0, 0.16)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  premiumTextContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: 3,
-  },
-  premiumTitle: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  premiumSubtitle: {
-    color: 'rgba(255,255,255,0.6)',
-    fontSize: 12,
-  },
-  premiumBullets: {
-    gap: 8,
-    marginBottom: 20,
-  },
-  bulletRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  bulletText: {
-    color: 'rgba(255,255,255,0.6)',
-    fontSize: 13,
-  },
-  premiumButton: {
-    borderRadius: 14,
-    overflow: 'hidden',
-  },
-  premiumButtonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-  },
-  premiumButtonText: {
-    color: 'white',
-    fontSize: 15,
-    fontWeight: 'bold',
   },
 });
