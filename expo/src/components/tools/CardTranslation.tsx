@@ -46,7 +46,9 @@ export function CardTranslationText({ cardId, language, active = true, compact =
   </View>;
 }
 const styles = StyleSheet.create({
-  persian: Platform.OS === 'web' ? { fontFamily: 'Vazir', direction: 'rtl' } : {},
+  // Use the same face on the always-visible label, the front and the card underneath.
+  // Loading a different weight on the first swipe can change the number of lines.
+  persian: Platform.OS === 'web' ? { fontFamily: 'Vazir', fontWeight: '400', direction: 'rtl' } : {},
   languages: { zIndex: 3, flexDirection: 'row', paddingHorizontal: Platform.OS === 'web' ? 3 : 8, gap: Platform.OS === 'web' ? 2 : 3, paddingBottom: 8 },
   language: { flex: 1, minHeight: Platform.OS === 'web' ? WebDesign.touchSize : 44, justifyContent: 'center', alignItems: 'center', borderRadius: 10, backgroundColor: '#ECEEF2', paddingHorizontal: 2 },
   selected: { backgroundColor: '#1C293D' },

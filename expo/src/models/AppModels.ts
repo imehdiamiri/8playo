@@ -46,29 +46,28 @@ export interface GameType {
 // One shared phone. Keep these sessions out of native catalogs and room pickers
 // while the web version is being tried with real groups.
 const localParty = {
-  maxPlayers: 12, unlockCostStars: 0, isFreeForever: true, hasFreeTrial: false, isPremium: false,
+  unlockCostStars: 0, isFreeForever: true, hasFreeTrial: false, isPremium: false,
   supportedModes: [GameMode.singleDevice], roundDuration: 0, heroImageURL: null,
 };
-const partyGames: Record<string, GameType> = Platform.OS === 'web' ? {
+const webPartyGames: Record<string, GameType> = {
   mindSync: {
-    ...localParty, id: 'mind_sync', name: 'Mind Sync', minPlayers: 2,
+    ...localParty, id: 'mind_sync', name: 'Mind Sync', minPlayers: 2, maxPlayers: 12,
     symbolName: 'bubble.left.and.bubble.right.fill',
     shortDescription: 'Say your answers at the same time. How often can your group think alike?',
   },
   wrongAnswersOnly: {
-    ...localParty, id: 'wrong_answers_only', name: 'Wrong Answers Only', minPlayers: 2,
+    ...localParty, id: 'wrong_answers_only', name: 'Wrong Answers Only', minPlayers: 2, maxPlayers: 12,
     symbolName: 'questionmark.circle.fill',
     shortDescription: 'Answer obvious questions as fast as you can. Only wrong answers count!',
   },
   secretMission: {
-    ...localParty, id: 'secret_mission', name: 'Secret Mission', minPlayers: 3,
+    ...localParty, id: 'secret_mission', name: 'Secret Mission', minPlayers: 3, maxPlayers: 12,
     symbolName: 'lock.fill',
     shortDescription: 'Pull off a secret task during a group conversation without getting caught.',
   },
-} : {};
+};
 
-export const Games: Record<string, GameType> = {
-  ...partyGames,
+const sharedGames: Record<string, GameType> = {
   reverseSinging: {
     id: 'reverse_singing',
     name: 'Reverse Singing',
@@ -333,6 +332,10 @@ export const Games: Record<string, GameType> = {
     heroImageLocal: require('@/assets/images/heroes/sound-match.webp'),
   },
 };
+
+// The static guide builder reads the two literal catalogs without running native code.
+const partyGames: Record<string, GameType> = Platform.OS === 'web' ? webPartyGames : {};
+export const Games: Record<string, GameType> = { ...sharedGames, ...partyGames };
 
 const baseGameLibrary: GameType[] = [
   Games.reverseSinging,
