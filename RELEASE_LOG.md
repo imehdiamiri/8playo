@@ -7,6 +7,9 @@
 - Local web export, TypeScript, 23 focused Jest checks and 3 deployment scope checks passed. Tested countdown, judgement, timers, scores, replay and confirmed exits with an intercepted test identity. WebKit 26.5 in phone viewports, mobile Chromium and Puppeteer ran on Windows. A separate three-minute mission timeout completed. No real iPhone, hardware keyboard, live Firebase login or physical Safari test.
 - A fast drag off the reveal button could suppress Chromium's following click. Only a fresh stationary touch on the enabled pass control can supply a missing click. Let the original click finish first to prevent it from hitting Start timer on WebKit. Short portrait guides keep the action clear of navigation.
 - Web target https://8playo.com only. No backend, mobile build, OTA or store releases. The existing iOS ads configuration warning remains a native-release check.
+- [PR #9](https://github.com/imehdiamiri/8playo/pull/9) passed [CI](https://github.com/imehdiamiri/8playo/actions/runs/49902475096) including 450 tests in 65 app suites. Merged as `8d6d9e989c0d88b4fe1a06e0dc3832f6dd35a5a2`. The 8playo Cloud checkout confirmed this revision and CLOUD_HANDOFF.md.
+- [Hosting workflow](https://github.com/imehdiamiri/8playo/actions/runs/49903329132) succeeded. Verified https://8playo.com/ci-release.json and the public entry SHA-256 `564cea03a6ec2f1e917691d94bb1d283ed4a9bf085bf0535f567b62c79a74031` on December 16 at 21:04 UTC. Confirmed 24 HTML routes, 19 sitemap guide entries, the three new guides, their exported covers and both Vazir web fonts.
+- Replayed the three full games with the public entry and assets using the isolated test identity on WebKit 390×664 and Chromium 412×780. Both passed through results, replay and confirmed exit. Local coverage also included short portrait, landscape and 12-player groups. Physical iPhone Safari and live sign-in remain unverified.
 
 ### December 16, 2026 — Recurring cast on new web covers
 
