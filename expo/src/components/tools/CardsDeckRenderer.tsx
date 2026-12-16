@@ -12,6 +12,7 @@ import { CardTopicStrip } from './CardTopicStrip';
 import { WebDesign } from '@/src/theme/WebDesign';
 
 const deckPicker = new CardDeckPicker(AsyncStorage);
+const web = Platform.OS === 'web';
 
 // One-time index by category so we don't scan all 800+ cards on every filter change.
 const CARDS_BY_CATEGORY: Record<string, PartyCard[]> = (() => {
@@ -66,13 +67,14 @@ function createDeckGesture(position: Animated.ValueXY) {
 
 interface Props {
   categoryId: CardCategory;
+  renderHeader?: (onAdd?: () => void) => React.ReactNode;
 }
 
 function filterTitle(subtype: string) {
   return subtype.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^[a-z]/, letter => letter.toUpperCase());
 }
 
-export function CardsDeckRenderer({ categoryId }: Props) {
+export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
   const insets = useSafeAreaInsets();
   const category = CardCategoryInfo[categoryId];
   const [selectedSubtype, setSelectedSubtype] = useState<CardSubtype | null>(null);
@@ -168,7 +170,8 @@ export function CardsDeckRenderer({ categoryId }: Props) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const baseW = windowWidth > 0 ? windowWidth : 390;
   const baseH = windowHeight > 0 ? windowHeight : 844;
-  const maxCardHeight = Math.max(180, availableDeckHeight > 0 ? availableDeckHeight - 64 : baseH - 364);
+  const shortScreen = web && baseH < 510;
+  const maxCardHeight = Math.max(180, availableDeckHeight > 0 ? availableDeckHeight - (web ? 48 : 64) : baseH - 364);
   // Intentional bounded portrait card with aspect ratio ~ 1 : 1.38, max width 460px on desktop
   const cardWidth = Math.min(baseW - 64, 460);
   const cardHeight = Math.min(cardWidth * 1.38, maxCardHeight);
@@ -291,6 +294,10 @@ export function CardsDeckRenderer({ categoryId }: Props) {
     toggleCard(id);
   };
 
+  const openAdd = () => {
+    if (!transitionRef.current) setIsAddModalVisible(true);
+  };
+
   const handleDelete = () => {
     setDeleteId(null);
     if (!deleteId || transitionRef.current || localEdit.current || deck[currentIndex]?.id !== deleteId) return;
@@ -398,7 +405,8 @@ export function CardsDeckRenderer({ categoryId }: Props) {
           pointerEvents={active ? 'auto' : 'none'}
           {...(active ? panResponder.panHandlers : {})}
         >
-          <CardFace card={card} category={category} language={language} onLanguage={setLanguage} active={active} />
+          <CardFace card={card} category={category} language={language} onLanguage={setLanguage} active={active}
+            saved={isCardSaved(card.id)} onSave={handleSave} locked={isTransitioning} compact={web && cardHeight < 340} />
           {active && <Animated.View pointerEvents="none" style={[styles.stamp, styles.stampLike, { opacity: nextOpacity }]}>
             <Text style={styles.stampText}>NEXT</Text>
           </Animated.View>}
@@ -417,6 +425,31 @@ export function CardsDeckRenderer({ categoryId }: Props) {
     const isSaved = currentCard ? isCardSaved(currentCard.id) : false;
     const total = deck.length;
     const progress = (currentIndex + 1) / Math.max(total, 1);
+    const shortcuts = (
+      <View style={[styles.actionBar, isTransitioning && { opacity: 0.55 }]}>
+        <Pressable testID="deck-shuffle-button" disabled={isTransitioning} accessibilityRole="button" accessibilityLabel="Shuffle deck" style={styles.actionButton} onPress={handleShuffle}>
+          <IconSymbol name="shuffle" size={20} color="white" />
+        </Pressable>
+        {categoryId !== CardCategory.Favorites && (!web || !renderHeader) && (
+          <Pressable testID="deck-add-button" accessibilityRole="button" accessibilityLabel="Add custom card"
+            disabled={isTransitioning} style={styles.actionButton} onPress={openAdd}>
+            <IconSymbol name="plus" size={22} color="white" />
+          </Pressable>
+        )}
+        {!web && <Pressable testID="deck-save-button" accessibilityRole="button"
+          accessibilityLabel={isSaved ? 'Remove from favorites' : 'Save to favorites'}
+          accessibilityState={{ selected: isSaved }} disabled={isTransitioning}
+          style={styles.actionButton} onPress={handleSave}>
+          <IconSymbol name={isSaved ? 'star.fill' : 'star'} size={22} color={isSaved ? category.accentColor : 'white'} />
+        </Pressable>}
+        {customCards.some(card => card.id === currentCard.id) && (
+          <Pressable testID="deck-delete-button" accessibilityRole="button" accessibilityLabel="Delete custom card"
+            disabled={isTransitioning} style={styles.actionButton} onPress={() => setDeleteId(currentCard.id)}>
+            <IconSymbol name="trash" size={20} color="#FFBDB8" />
+          </Pressable>
+        )}
+      </View>
+    );
 
     return (
       <View style={[styles.actionWrap, { maxWidth: 460, paddingBottom: Math.max(12, insets.bottom) }]}>
@@ -425,14 +458,15 @@ export function CardsDeckRenderer({ categoryId }: Props) {
             <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: category.accentColor }]} />
           </View>
           <Text style={styles.progressText}>{currentIndex + 1} / {total}</Text>
+          {web && shortcuts}
         </View>
 
         <View style={styles.actionBar}>
           <Pressable accessibilityRole="button" accessibilityLabel="Previous card" testID="deck-previous-button"
             disabled={isTransitioning || total < 2}
-            style={[styles.nextButton, { flex: 1, opacity: total < 2 ? 0.3 : 1 }]}
+            style={[styles.nextButton, web && styles.previousWeb, { flex: 1, opacity: total < 2 ? 0.3 : 1 }]}
             onPress={() => forceSwipe('right')}>
-            <IconSymbol name="arrow.left" size={18} color="black" />
+            <IconSymbol name="arrow.left" size={18} color={web ? 'white' : 'black'} />
             <Text style={styles.nextButtonText} numberOfLines={1} adjustsFontSizeToFit>Previous</Text>
           </Pressable>
           {/* Center: Next */}
@@ -444,41 +478,21 @@ export function CardsDeckRenderer({ categoryId }: Props) {
             onPress={() => forceSwipe('left')}
           >
             <Text style={styles.nextButtonText}>Next</Text>
-            <IconSymbol name="arrow.right" size={18} color="black" />
+            <IconSymbol name="arrow.right" size={18} color={web ? 'white' : 'black'} />
           </Pressable>
         </View>
-          <View style={[styles.actionBar, isTransitioning && { opacity: 0.55 }]}>
-            <Pressable testID="deck-shuffle-button" disabled={isTransitioning} accessibilityRole="button" accessibilityLabel="Shuffle deck" style={styles.actionButton} onPress={handleShuffle}>
-              <IconSymbol name="shuffle" size={20} color="white" />
-            </Pressable>
-            {categoryId !== CardCategory.Favorites && (
-              <Pressable testID="deck-add-button" accessibilityRole="button" accessibilityLabel="Add custom card"
-                disabled={isTransitioning} style={styles.actionButton} onPress={() => setIsAddModalVisible(true)}>
-                <IconSymbol name="plus" size={22} color="white" />
-              </Pressable>
-            )}
-            <Pressable testID="deck-save-button" accessibilityRole="button"
-              accessibilityLabel={isSaved ? 'Remove from favorites' : 'Save to favorites'}
-              accessibilityState={{ selected: isSaved }} disabled={isTransitioning}
-              style={styles.actionButton} onPress={handleSave}>
-              <IconSymbol name={isSaved ? 'star.fill' : 'star'} size={22} color={isSaved ? category.accentColor : 'white'} />
-            </Pressable>
-            {customCards.some(card => card.id === currentCard.id) && (
-              <Pressable testID="deck-delete-button" accessibilityRole="button" accessibilityLabel="Delete custom card"
-                disabled={isTransitioning} style={styles.actionButton} onPress={() => setDeleteId(currentCard.id)}>
-                <IconSymbol name="trash" size={20} color="#FFBDB8" />
-              </Pressable>
-            )}
-          </View>
+        {!web && shortcuts}
       </View>
     );
   };
 
-  return (
-    <View style={styles.container}>
+  const DeckLayout = shortScreen ? ScrollView : View;
+  return <>
+    {renderHeader?.(web && categoryId !== CardCategory.Favorites ? openAdd : undefined)}
+    <DeckLayout style={styles.container}>
       <CardTopicStrip key={categoryId} topics={availableSubtypes} selected={selectedSubtype}
         disabled={isTransitioning} reducedMotion={reducedMotion} onSelect={chooseFilter} title={filterTitle} />
-      <View style={styles.deckContainer} onLayout={e => setAvailableDeckHeight(e.nativeEvent.layout.height)}>
+      <View style={[styles.deckContainer, shortScreen && { minHeight: 340 }]} onLayout={e => setAvailableDeckHeight(e.nativeEvent.layout.height)}>
         {renderCards()}
       </View>
       {renderActionBar()}
@@ -553,33 +567,46 @@ export function CardsDeckRenderer({ categoryId }: Props) {
           </KeyboardAvoidingView>
         </Pressable>
       </Modal>
-    </View>
-  );
+    </DeckLayout>
+  </>;
 }
 
-function CardFace({ card, category, language, onLanguage, active = false }: { card: PartyCard; category: any; language: CardLanguage | null; onLanguage: (language: CardLanguage | null) => void; active?: boolean }) {
+function CardFace({ card, category, language, onLanguage, active, saved, onSave, locked, compact }: {
+  card: PartyCard; category: typeof CardCategoryInfo[CardCategory]; language: CardLanguage | null;
+  onLanguage: (language: CardLanguage | null) => void; active: boolean; saved: boolean; onSave: () => void; locked: boolean; compact: boolean;
+}) {
+  const languages = <CardLanguageButtons selected={language} onSelect={onLanguage} active={active} />;
+  const illustrated = web && !compact && card.category === CardCategory.Act && card.text.length <= 100 && !language;
   return (
     <View style={styles.cardContainer} testID={`card-face-${card.id}`}>
       <View style={[styles.cardAccent, { backgroundColor: category.accentColor }]} />
       <View style={styles.cardCorner}>
         <View style={[styles.cornerDot, { backgroundColor: category.accentColor }]} />
-        <Text style={styles.cornerText}>{filterTitle(card.subtype).toUpperCase()}</Text>
+        <Text style={styles.cornerText} numberOfLines={web ? 1 : undefined}>{filterTitle(card.subtype).toUpperCase()}</Text>
+        {web && <Pressable testID={active ? 'deck-save-button' : undefined} accessibilityRole="button"
+          accessibilityLabel={saved ? 'Remove from favorites' : 'Save to favorites'}
+          accessibilityState={{ selected: saved }} disabled={!active || locked} tabIndex={active ? 0 : -1} focusable={active}
+          style={[styles.saveButton, saved && { backgroundColor: WebDesign.primary }]} onPress={onSave}>
+          <IconSymbol name={saved ? 'star.fill' : 'star'} size={22} color={saved ? 'white' : '#5D40A4'} />
+        </Pressable>}
       </View>
-      <ScrollView style={{ flex: 1, zIndex: 2 }} contentContainerStyle={styles.cardContent} nestedScrollEnabled>
-        <Text accessibilityLiveRegion={active ? 'polite' : 'none'} testID={active ? 'card-english-text' : `card-preview-text-${card.id}`} style={styles.cardText}>{card.text}</Text>
-        <CardTranslationText cardId={card.id} language={language} active={active} />
+      <ScrollView style={{ flex: 1, zIndex: 2 }} contentContainerStyle={[styles.cardContent, compact && { paddingVertical: 4, paddingHorizontal: 12 }]} nestedScrollEnabled>
+        {illustrated && <IconSymbol name={category.icon as any} size={44} color={WebDesign.primary} />}
+        <Text accessibilityLiveRegion={active ? 'polite' : 'none'} testID={active ? 'card-english-text' : `card-preview-text-${card.id}`} style={[styles.cardText, illustrated && styles.actPrompt, compact && { fontSize: 17, lineHeight: 21 }]}>{card.text}</Text>
+        <CardTranslationText cardId={card.id} language={language} active={active} compact={compact} />
       </ScrollView>
       {/* Keep the same content/controls mounted behind the front card: adding
           this row only on promotion would shrink the text area and snap it up. */}
-      <CardLanguageButtons selected={language} onSelect={onLanguage} active={active} />
-      <View style={styles.cardFooter} pointerEvents="none">
+      {!web && languages}
+      {!(compact && language) && <View style={styles.cardFooter} pointerEvents="none">
         <View style={styles.swipeHint}>
           <IconSymbol name="chevron.left" size={13} color="#535B6B" />
           <IconSymbol name="hand.point.up.left.fill" size={18} color="#535B6B" />
           <Text style={styles.cardFooterText}>Swipe to browse</Text>
           <IconSymbol name="chevron.right" size={13} color="#535B6B" />
         </View>
-      </View>
+      </View>}
+      {web && languages}
       <View pointerEvents="none" style={styles.watermark}>
         <IconSymbol name={category.icon as any} size={140} color={category.accentColor + '0E'} />
       </View>
@@ -660,7 +687,7 @@ const styles = StyleSheet.create({
   },
   cardContainer: {
     flex: 1,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: web ? '#FBFAFF' : '#FAFAFA',
     ...(Platform.OS === 'web' && WebDesign.deckOutline),
     borderRadius: 26,
     overflow: 'hidden',
@@ -671,7 +698,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   cardBack: {
-    backgroundColor: '#E8ECF2',
+    backgroundColor: web ? '#E5D9FF' : '#E8ECF2',
     borderWidth: Platform.OS === 'web' ? WebDesign.deckOutline.borderWidth : 1.5,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.18,
@@ -687,12 +714,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardAccent: {
-    height: 6,
+    height: web ? 0 : 6,
     width: '100%',
   },
   cardCorner: {
-    marginTop: 12,
-    marginHorizontal: 16,
+    marginTop: web ? 8 : 12,
+    marginHorizontal: web ? 12 : 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -708,7 +735,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 1.5,
     color: 'rgba(0,0,0,0.5)',
+    ...(web && { flex: 1, color: '#534482' }),
   },
+  saveButton: {
+    width: WebDesign.touchSize, height: WebDesign.touchSize, backgroundColor: '#FFF',
+    borderRadius: 24, borderWidth: 1, borderColor: '#D9CFF7', alignItems: 'center', justifyContent: 'center',
+  },
+  actPrompt: { fontSize: 25, lineHeight: 30, color: '#211B40', marginTop: 12 },
   cardContent: {
     flexGrow: 1,
     paddingHorizontal: 20,
@@ -729,7 +762,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: 12,
+    paddingBottom: web ? 4 : 12,
     zIndex: 3,
   },
   swipeHint: {
@@ -819,8 +852,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   actionButton: {
-    width: 44,
-    height: 44,
+    width: web ? WebDesign.touchSize : 44,
+    height: web ? WebDesign.touchSize : 44,
     borderRadius: 26,
     backgroundColor: 'rgba(255,255,255,0.08)',
     alignItems: 'center',
@@ -843,12 +876,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
+    ...(web && { ...WebDesign.action, minHeight: 56 }),
   },
+  previousWeb: { backgroundColor: WebDesign.panel.backgroundColor, ...WebDesign.rowOutline },
   nextButtonText: {
     flexShrink: 1,
     fontSize: 16,
     fontWeight: '600',
-    color: 'black',
+    color: web ? 'white' : 'black',
     letterSpacing: 0.2,
   },
   modalOverlay: {

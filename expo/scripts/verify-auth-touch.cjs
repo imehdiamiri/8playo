@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert/strict');
 const puppeteer = require('puppeteer');
-const root = path.resolve('dist');
+const root = path.resolve(process.env.EXPO_REVIEW_DIR || 'dist');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
   const browser = await puppeteer.launch({ headless: true });
@@ -45,7 +45,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     // Scroll the carousel directly: web has no native momentum-end callback.
     await page.$eval('[data-testid="onboarding-name"]', el => {
       let scroller = el.parentElement;
-      while(scroller && !(scroller.scrollWidth > scroller.clientWidth * 3)) scroller=scroller.parentElement;
+      while(scroller && !(scroller.scrollWidth >= scroller.clientWidth * 3 - 1 && scroller.clientWidth > 0)) scroller=scroller.parentElement;
       if(!scroller) throw new Error('Carousel not found');
       scroller.scrollLeft=scroller.clientWidth*2;
     });
@@ -58,13 +58,14 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const nameStyle=await page.$eval('[data-testid="onboarding-name"]',el=>({color:getComputedStyle(el).color,bg:getComputedStyle(el).backgroundColor}));
     assert.notEqual(nameStyle.color,nameStyle.bg);
     await page.screenshot({path:'.expo/review-name-touch.png'});
-    await page.click('[data-testid="onboarding-continue"]'); await wait(700);
     await page.click('[data-testid="onboarding-continue"]');
+    await page.waitForSelector('[data-testid="auth-username"], [data-testid="web-install-continue"]');
+    if (await page.$('[data-testid="web-install-continue"]')) await page.click('[data-testid="web-install-continue"]');
     await page.waitForSelector('[data-testid="auth-username"]');
     await page.screenshot({ path: '.expo/review-signup.png' });
     assert.equal(await page.$('[data-testid="tool-card-dice"]'), null);
-    // Follow the first-use signup without replacing the document while editing.
-    await page.evaluate(() => [...document.querySelectorAll('div')].find(el => el.children.length === 0 && el.textContent === 'Sign Up')?.click());
+    // Move from first-use signup to sign-in without replacing the document.
+    await page.click('[data-testid="auth-mode"]');
     await page.waitForSelector('[data-testid="auth-google"]');
     await typeByTouch('[data-testid="auth-username"]', 'ui-');
     await typeByTouch('[data-testid="auth-password"]', 'test-password-only');

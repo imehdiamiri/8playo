@@ -11,6 +11,7 @@ import { GameType } from '@/src/models/AppModels';
 import { FriendSuggestions } from '@/src/components/FriendSuggestions';
 
 interface SetupPlayersSectionProps {
+  compact?: boolean;
   playerCount: number;
   playerNames: string[];
   minPlayers: number;
@@ -22,6 +23,7 @@ interface SetupPlayersSectionProps {
 }
 
 export function SetupPlayersSection({
+  compact = false,
   playerCount,
   playerNames,
   minPlayers,
@@ -31,63 +33,67 @@ export function SetupPlayersSection({
   onRemovePlayer,
   onShufflePlayers
 }: SetupPlayersSectionProps) {
+  const tint = compact ? '#F4F7FC' : Colors.green;
+  const control = compact ? styles.compactStepper : { backgroundColor: 'rgba(52, 199, 89, 0.12)' };
   return (
-    <View testID="setup-players-card" style={styles.card}>
-      <View style={styles.headerRow}>
+    <View testID="setup-players-card" style={[styles.card, compact && { paddingVertical: 12 }]}>
+      <View style={[styles.headerRow, compact && { gap: 4 }]}>
         <View style={styles.titleContainer}>
-          <IconSymbol name="person.2.fill" size={16} color={Colors.green} />
-          <Text style={[styles.title, { color: Colors.green }]}>Players</Text>
+          {!compact && <IconSymbol name="person.2.fill" size={16} color={tint} />}
+          <Text style={[styles.title, { color: tint }]}>Players</Text>
         </View>
         
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 4 : 12 }}>
           {onShufflePlayers && playerCount >= 2 && (
             <TouchableOpacity 
-              style={[styles.stepperButton, { backgroundColor: 'rgba(52, 199, 89, 0.12)' }]}
+              style={[styles.stepperButton, !compact && control]}
+              accessibilityRole="button" accessibilityLabel="Shuffle players"
               onPress={onShufflePlayers}
               activeOpacity={0.7}
             >
-              <IconSymbol name="shuffle" size={14} color={Colors.green} />
+              <IconSymbol name="shuffle" size={compact ? 19 : 14} color={tint} />
             </TouchableOpacity>
           )}
           
-          <View style={styles.stepperContainer}>
+          <View style={[styles.stepperContainer, compact && { gap: 4 }]}>
             <Pressable 
-              style={[styles.stepperButton, { backgroundColor: 'rgba(52, 199, 89, 0.12)', opacity: playerCount <= minPlayers ? 0.3 : 1 }]}
+              style={[styles.stepperButton, control, { opacity: playerCount <= minPlayers ? 0.3 : 1 }]}
               testID="setup-player-minus" accessibilityRole="button" accessibilityLabel="Remove a player"
               onPress={() => onUpdateCount(Math.max(minPlayers, playerCount - 1))}
               disabled={playerCount <= minPlayers}
             >
-              <IconSymbol name="minus" size={14} color={Colors.green} />
+              <IconSymbol name="minus" size={compact ? 19 : 14} color={tint} />
             </Pressable>
             
-            <Text style={[styles.stepperValue, { color: Colors.green }]}>{playerCount}</Text>
+            <Text style={[styles.stepperValue, { color: tint }]}>{playerCount}</Text>
             
             <Pressable 
-              style={[styles.stepperButton, { backgroundColor: 'rgba(52, 199, 89, 0.12)', opacity: playerCount >= maxPlayers ? 0.3 : 1 }]}
+              style={[styles.stepperButton, control, { opacity: playerCount >= maxPlayers ? 0.3 : 1 }]}
               testID="setup-player-plus" accessibilityRole="button" accessibilityLabel="Add a player"
               onPress={() => onUpdateCount(Math.min(maxPlayers, playerCount + 1))}
               disabled={playerCount >= maxPlayers}
             >
-              <IconSymbol name="plus" size={14} color={Colors.green} />
+              <IconSymbol name="plus" size={compact ? 19 : 14} color={tint} />
             </Pressable>
           </View>
         </View>
       </View>
  
-      <View style={styles.playersList}>
+      <View style={[styles.playersList, compact && { marginTop: 8 }]}>
         {Array.from({ length: playerCount }).map((_, index) => (
-          <View key={index} style={styles.playerInputRow}>
-            <View style={[styles.playerBadge, { backgroundColor: GamePlayerColor.color(index) + '22' }]}>
-              <Text style={[styles.playerBadgeText, { color: GamePlayerColor.color(index) }]}>
+          <View key={index} style={[styles.playerInputRow, compact && styles.compactRow]}>
+            <View style={[styles.playerBadge, { backgroundColor: compact ? '#30264D' : GamePlayerColor.color(index) + '22' }]}>
+              <Text style={[styles.playerBadgeText, { color: compact ? '#DDCCFF' : GamePlayerColor.color(index) }]}>
                 {index + 1}
               </Text>
             </View>
             <TextInput
-              style={styles.playerInput}
+              style={[styles.playerInput, compact && { minHeight: WebDesign.touchSize }]}
+              accessibilityLabel={`Player ${index + 1} name`}
               value={playerNames[index] || ''}
               onChangeText={(text) => onUpdateName(index, text)}
               placeholder={`Player ${index + 1}`}
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={compact ? '#AAB8CD' : 'rgba(255,255,255,0.3)'}
             />
             <TouchableOpacity
               style={styles.clearPlayerBtn}
@@ -216,6 +222,8 @@ export function SetupStartButton({
 }
 
 const styles = StyleSheet.create({
+  compactStepper: { borderRadius: 14, backgroundColor: '#262739', borderWidth: 1, borderColor: WebDesign.panel.borderColor },
+  compactRow: { backgroundColor: '#10111D', paddingVertical: 0, paddingRight: 0 },
   card: {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 20,

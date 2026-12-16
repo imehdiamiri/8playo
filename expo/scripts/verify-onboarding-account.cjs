@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert/strict');
 const puppeteer = require('puppeteer');
-const root = path.resolve('dist');
+const root = path.resolve(process.env.EXPO_REVIEW_DIR || 'dist');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
   const browser = await puppeteer.launch({ headless: true });
@@ -54,8 +54,9 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.equal(await page.$('[data-testid="setup-start-button"]'), null, 'deep links cannot bypass onboarding');
     for (let i = 0; i < 2; i++) { await page.click('[data-testid="onboarding-continue"]'); await wait(700); }
     await page.type('input', 'UI Reviewer');
-    await page.click('[data-testid="onboarding-continue"]'); await wait(700);
     await page.click('[data-testid="onboarding-continue"]');
+    await page.waitForSelector('[data-testid="auth-username"], [data-testid="web-install-continue"]');
+    if (await page.$('[data-testid="web-install-continue"]')) await page.click('[data-testid="web-install-continue"]');
     await page.waitForSelector('[data-testid="auth-username"]');
     await page.screenshot({ path: '.expo/review-signup.png' });
     // The name/slides alone must not unlock tools or games, even after reload.
@@ -63,7 +64,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     await page.waitForSelector('[data-testid="auth-submit"]');
     assert.equal(await page.$('[data-testid="tool-card-dice"]'), null);
     // Select signup after testing the returning signed-out user's login view.
-    await page.evaluate(() => [...document.querySelectorAll('div')].find(el => el.children.length === 0 && el.textContent === 'Sign Up').click());
+    await page.click('[data-testid="auth-mode"]');
     await page.type('[data-testid="auth-username"]', 'ui-review');
     await page.type('[data-testid="auth-password"]', 'test-password-only');
     await page.click('[data-testid="auth-submit"]');

@@ -9,7 +9,9 @@ import {
   ScrollView,
   useWindowDimensions,
   Keyboard,
+  Platform,
 } from 'react-native';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/preferredHaptics';
@@ -31,10 +33,28 @@ import { useFocusEffect } from 'expo-router';
 import { FriendSuggestions } from '@/src/components/FriendSuggestions';
 import { HorizontalStrip } from '@/src/components/HorizontalStrip';
 
+const web = Platform.OS === 'web';
+
+// Fit the full rotating bottle (including its corners) inside the name ring.
+// The chord between neighbors must also clear the diagonal of a label.
+function bottleRing(size: number, count: number) {
+  const sin = Math.sin(Math.PI / Math.max(2, count));
+  const numbered = (size - 72) * sin < 84;
+  const dots = numbered && (size - 32) * sin < 48;
+  const width = dots ? 10 : numbered ? 32 : Math.min(96, Math.floor(size * 0.24));
+  const height = dots ? 10 : 32;
+  const radius = (size - width) / 2;
+  const clearRadius = radius - Math.hypot(width, height) / 2 - 8;
+  // BeerBottleView's aspect ratio is 1:2.4.
+  const bottleWidth = Math.min(size * 0.23, 2 * clearRadius / Math.hypot(1, 2.4));
+  return { numbered, dots, width, height, radius, bottleWidth };
+}
+
 export default function BottleToolScreen() {
   const toolAudio = useToolAudio('bottle');
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth, height } = useWindowDimensions();
+  const compact = web && height < 700;
   const [names, setNames] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
@@ -115,24 +135,31 @@ export default function BottleToolScreen() {
     }, finished => { if (finished) runOnJS(onSpinDone)(target, hasNames, generation); }));
   }, [names.length, bottleAngle, onSpinDone, toolAudio]);
 
-  const bottleSize = Math.min((screenWidth > 0 ? screenWidth : 390) * 0.85, 360);
-  const radius = bottleSize / 2 - 44;
+  const viewport = screenWidth > 0 ? screenWidth : 390;
+  const bottleSize = web ? Math.min(viewport - 16, compact ? Math.max(292, height - 300) : 448) : Math.min(viewport * 0.85, 360);
+  const ring = bottleRing(bottleSize, names.length);
+  const radius = web ? ring.radius : bottleSize / 2 - 44;
 
   const bottleAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${bottleAngle.value}deg` }],
   }));
+  const suggestions = (
+    <View style={web && { paddingHorizontal: 16 }} pointerEvents={isSpinning ? 'none' : 'auto'}>
+      <FriendSuggestions existingNames={names} onSelectFriend={addName} />
+    </View>
+  );
 
   return (
     <View style={styles.container}>
       <AppBackgroundView />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* Input Row */}
-      <View style={styles.inputContainer}>
+      <View style={[styles.inputContainer, compact && { paddingTop: 8 }]}>
         <TextInput
           testID="bottle-name-input"
           style={styles.input}
           placeholder="Add a name"
-          placeholderTextColor="rgba(255,255,255,0.3)"
+          placeholderTextColor={web ? '#AAB8CD' : 'rgba(255,255,255,0.3)'}
           value={draft}
           editable={!isSpinning}
           accessibilityLabel="Player name"
@@ -155,13 +182,11 @@ export default function BottleToolScreen() {
       </View>
 
       <EntryError message={error} />
-      <View pointerEvents={isSpinning ? 'none' : 'auto'}>
-        <FriendSuggestions existingNames={names} onSelectFriend={addName} />
-      </View>
+      {!compact && suggestions}
 
       {/* Name Chips */}
       {names.length > 0 && (
-        <View style={styles.chipsContainer}>
+        <View style={[styles.chipsContainer, compact && { marginTop: 8 }]}>
           <HorizontalStrip id="bottle-names" label="players" contentContainerStyle={styles.chipsScroll}>
             {names.map((name, i) => (
               <View key={`${name}-${i}`} testID={`bottle-name-chip-${i}`} style={[
@@ -171,7 +196,7 @@ export default function BottleToolScreen() {
                 <Text style={[
                   styles.chipText,
                   selectedIndex === i && styles.chipTextSelected,
-                ]}>{name}</Text>
+                ]}>{web && ring.numbered ? `${i + 1} · ${name}` : name}</Text>
                 <RemoveEntry name={name} disabled={isSpinning} onRemove={() => removeName(name)}
                   testID={`bottle-remove-${i}`} selected={selectedIndex === i} />
               </View>
@@ -181,8 +206,9 @@ export default function BottleToolScreen() {
       )}
 
       {/* Spin Area */}
-      <View style={[styles.spinArea, { minHeight: bottleSize + 24 }]}>
+      <View style={[styles.spinArea, { minHeight: bottleSize + (compact ? 12 : 24) }]}>
         <View testID="bottle-stage" style={[styles.wheelContainer, { width: bottleSize, height: bottleSize }]}>
+          {web && names.length > 0 && <View pointerEvents="none" style={[styles.webRing, { width: radius * 2, height: radius * 2 }]} />}
           {/* Name Ring */}
           {names.length > 0 && names.map((name, index) => {
             const angle = (360 / names.length) * index - 90;
@@ -199,7 +225,14 @@ export default function BottleToolScreen() {
                   { transform: [{ translateX: x }, { translateY: y }] },
                 ]}
               >
-                {isSelected ? (
+                {web ? (
+                  <View testID={`bottle-label-${index}`} accessibilityLabel={name}
+                    style={[styles.webLabel, { width: ring.width, height: ring.height }, isSelected && styles.webSelected]}>
+                    {!ring.dots && <Text numberOfLines={1} style={[styles.webName, isSelected && styles.chipTextSelected]}>
+                      {ring.numbered ? index + 1 : name}
+                    </Text>}
+                  </View>
+                ) : isSelected ? (
                   <View testID="bottle-selected-pill">
                     <CurrentTurnPill playerName={name} accent={Colors.green} />
                   </View>
@@ -212,7 +245,7 @@ export default function BottleToolScreen() {
 
           {/* Bottle */}
           <Animated.View style={[styles.bottleWrapper, bottleAnimatedStyle]}>
-            <BeerBottleView width={bottleSize * 0.45} />
+            <BeerBottleView width={!web ? bottleSize * 0.45 : names.length ? ring.bottleWidth : bottleSize * 0.35} />
           </Animated.View>
         </View>
       </View>
@@ -221,9 +254,15 @@ export default function BottleToolScreen() {
       {names.length === 0 && (
         <Text style={styles.emptyText}>Add names to spin the bottle</Text>
       )}
+      {web && names.length > 0 && (!compact || selectedIndex !== null) && (
+        <Text testID={selectedIndex === null ? 'bottle-player-count' : 'bottle-selected-pill'} accessibilityLiveRegion="polite"
+          style={[styles.playerCount, selectedIndex !== null && { color: WebDesign.success }]}>
+          {selectedIndex === null ? `${names.length} ${names.length === 1 ? 'player' : 'players'}` : `Selected · ${names[selectedIndex]}`}
+        </Text>
+      )}
 
       {/* Spin Button */}
-      <View style={[styles.bottomArea, { paddingBottom: Math.max(28, insets.bottom + 12) }]}>
+      <View style={[styles.bottomArea, { paddingBottom: compact ? insets.bottom + 8 : Math.max(28, insets.bottom + 12) }]}>
         <TouchableOpacity
           testID="bottle-spin-btn"
           accessibilityRole="button"
@@ -233,7 +272,7 @@ export default function BottleToolScreen() {
           style={[styles.spinButtonWrapper, isSpinning && { opacity: 0.6 }]}
         >
           <LinearGradient
-            colors={['#FF2D55', '#AF52DE']}
+            colors={web ? [WebDesign.primary, '#6035C6'] : ['#FF2D55', '#AF52DE']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.spinButton}
@@ -245,6 +284,7 @@ export default function BottleToolScreen() {
           </LinearGradient>
         </TouchableOpacity>
       </View>
+      {compact && suggestions}
       </ScrollView>
     </View>
   );
@@ -278,12 +318,13 @@ const styles = StyleSheet.create({
     color: '#fff',
     paddingHorizontal: 16,
     paddingVertical: 14,
+    ...(web && { height: WebDesign.touchSize, paddingVertical: 10 }),
     fontSize: 16,
   },
   addButton: {
     width: 48,
     height: 48,
-    backgroundColor: '#FF2D55',
+    backgroundColor: web ? WebDesign.primary : '#FF2D55',
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -326,6 +367,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  webRing: {
+    position: 'absolute', backgroundColor: '#18122D', borderColor: '#7050AC',
+    borderWidth: 1, borderStyle: 'dashed', borderRadius: 999,
+  },
+  webLabel: {
+    ...WebDesign.rowOutline, alignItems: 'center', justifyContent: 'center', borderRadius: 18,
+    backgroundColor: '#232537', paddingHorizontal: 4, overflow: 'hidden',
+  },
+  webName: { fontSize: 13, fontWeight: '700', color: 'white', maxWidth: '100%' },
+  webSelected: { backgroundColor: WebDesign.success, borderColor: WebDesign.success },
+  playerCount: { textAlign: 'center', color: '#C2CDE0', fontSize: 16, fontWeight: '600', paddingHorizontal: 16, marginBottom: 16 },
   glow: {
     position: 'absolute',
     borderRadius: 999,
@@ -339,7 +391,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
-    width: 110,
+    width: web ? undefined : 110,
   },
   nameText: {
     color: 'rgba(255,255,255,0.85)',
@@ -373,9 +425,10 @@ const styles = StyleSheet.create({
   },
   spinButtonWrapper: {
     width: '100%',
-    shadowColor: '#FF2D55',
+    ...(web && { borderRadius: 16 }),
+    shadowColor: web ? WebDesign.primary : '#FF2D55',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
+    shadowOpacity: web ? 0 : 0.45,
     shadowRadius: 16,
     elevation: 8,
   },
@@ -385,7 +438,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     paddingVertical: 16,
-    borderRadius: 30,
+    borderRadius: web ? 16 : 30,
   },
   spinButtonText: {
     color: '#fff',

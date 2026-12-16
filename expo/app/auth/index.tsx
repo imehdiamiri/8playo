@@ -11,6 +11,7 @@ import {
   Keyboard,
   ActivityIndicator,
   ScrollView,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -22,6 +23,10 @@ import { AppBackgroundView } from '../../src/components/AppBackgroundView';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { openLegalPage } from '@/src/utils/openLegalPage';
 import { clearPendingGoogleRedirect } from '../../src/services/webGoogleAuth';
+import { AccountSparkles } from '@/src/components/WebAccountArt';
+import { BrandWordmark } from '@/src/components/BrandWordmark';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 
 // Platform-safe BlurView (conditional require, iOS only)
 let BlurView: any = null;
@@ -31,6 +36,7 @@ if (Platform.OS === 'ios') {
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
+  const compact = useWindowDimensions().height < 660 && isWeb;
   const router = useRouter();
   
   const { mode } = useLocalSearchParams<{ mode?: string }>();
@@ -38,6 +44,7 @@ export default function AuthScreen() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const passwordRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   
   const {
     isBusy,
@@ -68,6 +75,21 @@ export default function AuthScreen() {
     }
   };
 
+  const disabled = !(isWeb ? username.trim() : username) || !password || isBusy;
+  const modeToggle = (
+    <TouchableOpacity onPress={() => {
+      setShowPassword(false);
+      setIsLogin(!isLogin);
+    }} testID={isWeb ? 'auth-mode' : undefined} accessibilityRole="button" style={styles.toggleRow}>
+      <Text style={styles.toggleTextLeft}>
+        {isLogin ? (isWeb ? 'New to 8Playo?' : "Don't have an account?") : 'Already have an account?'}
+      </Text>
+      <Text style={styles.toggleTextRight}>
+        {isWeb ? (isLogin ? 'Create an account' : 'Sign in') : (isLogin ? 'Sign Up' : 'Sign In')}
+      </Text>
+    </TouchableOpacity>
+  );
+
   return (
     <KeyboardAvoidingView 
       style={styles.container} 
@@ -79,20 +101,28 @@ export default function AuthScreen() {
           <ScrollView
             contentContainerStyle={[
               styles.scrollContent,
-              { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 },
+              { paddingTop: insets.top + (compact ? 4 : 16), paddingBottom: insets.bottom + (compact ? 8 : 24) },
             ]}
             keyboardShouldPersistTaps="always"
             showsVerticalScrollIndicator={false}
           >
             {/* Hero Section */}
-            <View style={styles.heroSection}>
+            <View style={[styles.heroSection, compact && { marginBottom: 12, marginTop: 0 }]}>
+              {isWeb ? <>
+                <View style={[styles.webLogo, compact && { height: 52 }]}>
+                  <AccountSparkles />
+                  <BrandWordmark height={compact ? 32 : 44} />
+                </View>
+                <Text style={[styles.webTitle, compact && { marginTop: 4, fontSize: 24 }]}>{isLogin ? 'Sign in to play' : 'Create your account'}</Text>
+              </> : <>
               <Image source={require('@/assets/images/8playo-logo.png')} style={{ width: 220, height: 52 }} resizeMode="contain" />
               <Text style={styles.appSubtitle}>
                 {Platform.OS === 'ios' ? 'Sign in for online play and friends.' : 'Sign in or create a free account to play.'}
               </Text>
+              </>}
             </View>
 
-            <View style={styles.socialBlock}>
+            <View style={[styles.socialBlock, compact && { marginBottom: 12 }]}>
               {Platform.OS === 'ios' && (
                 <View pointerEvents={isBusy ? 'none' : 'auto'} style={isBusy && styles.primaryBtnDisabled}>
                   <AppleAuthentication.AppleAuthenticationButton
@@ -126,53 +156,58 @@ export default function AuthScreen() {
             )}
 
             {/* Divider */}
-            <View style={styles.dividerRow}>
+            <View style={[styles.dividerRow, compact && { marginBottom: 12 }]}>
               <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with email</Text>
+              <Text style={styles.dividerText}>{isWeb && isLogin ? 'or sign in with email' : 'or continue with email'}</Text>
               <View style={styles.dividerLine} />
             </View>
 
             {/* Form Card */}
-            <View style={styles.formCard}>
-              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 24, overflow: 'hidden' }]}>
+            <View style={!isWeb && styles.formCard}>
+              {!isWeb && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 24, overflow: 'hidden' }]}>
                 {Platform.OS === 'ios' && BlurView ? (
                   <BlurView tint="dark" intensity={40} style={StyleSheet.absoluteFill} />
                 ) : (
                   <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.surface2 }]} />
                 )}
-              </View>
+              </View>}
 
               {/* Inputs */}
-              <View style={styles.inputGroup}>
-                <View style={styles.inputRow}>
-                  <Ionicons name="person-outline" size={18} color="rgba(255,255,255,0.4)" style={styles.inputIcon} />
+              <View style={isWeb ? styles.webInputs : styles.inputGroup}>
+                {isWeb && <Text style={styles.webLabel}>Username or email</Text>}
+                <View testID={isWeb ? 'account-input-username' : undefined} style={styles.inputRow}>
+                  <Ionicons name="person-outline" size={18} color={isWeb ? '#B8BED3' : 'rgba(255,255,255,0.4)'} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
                     testID="auth-username"
                     accessibilityLabel="Username or email"
                     selectionColor={Colors.blue}
-                    placeholder="Username or email"
+                    placeholder={isWeb ? 'Username or email address' : 'Username or email'}
                     placeholderTextColor="#BDC2D2"
                     autoCapitalize="none"
                     autoCorrect={false}
                     textContentType="username"
+                    autoComplete={isWeb ? 'username' : undefined}
+                    onSubmitEditing={isWeb ? () => passwordRef.current?.focus() : undefined}
                     value={username}
                     onChangeText={setUsername}
                     returnKeyType="next"
                   />
                 </View>
-                <View style={styles.inputDivider} />
-                <View style={styles.inputRow}>
-                  <Ionicons name="lock-closed-outline" size={18} color="rgba(255,255,255,0.4)" style={styles.inputIcon} />
+                {isWeb ? <Text style={[styles.webLabel, { marginTop: 12 }]}>Password</Text> : <View style={styles.inputDivider} />}
+                <View testID={isWeb ? 'account-input-password' : undefined} style={styles.inputRow}>
+                  <Ionicons name="lock-closed-outline" size={18} color={isWeb ? '#B8BED3' : 'rgba(255,255,255,0.4)'} style={styles.inputIcon} />
                   <TextInput
+                    ref={passwordRef}
                     style={styles.input}
                     testID="auth-password"
                     accessibilityLabel="Password"
                     selectionColor={Colors.blue}
-                    placeholder="Password"
+                    placeholder={isWeb ? (isLogin ? 'Enter your password' : 'At least 6 characters') : 'Password'}
                     placeholderTextColor="#BDC2D2"
                     secureTextEntry={!showPassword}
                     textContentType={isLogin ? 'password' : 'newPassword'}
+                    autoComplete={isWeb ? (isLogin ? 'current-password' : 'new-password') : undefined}
                     value={password}
                     onChangeText={setPassword}
                     returnKeyType="go"
@@ -191,36 +226,29 @@ export default function AuthScreen() {
 
               {/* Primary Action */}
               <TouchableOpacity
-                style={[styles.primaryBtn, (!username || !password || isBusy) && styles.primaryBtnDisabled]}
-                disabled={!username || !password || isBusy}
+                style={[styles.primaryBtn, disabled && styles.primaryBtnDisabled]}
+                disabled={disabled}
+                accessibilityRole="button"
                 testID="auth-submit"
                 onPress={handleSubmit}
                 activeOpacity={0.85}
               >
-                <LinearGradient
+                {!isWeb && <LinearGradient
                   colors={['#0A84FF', '#0066CC']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={StyleSheet.absoluteFill}
-                />
+                />}
                 <Text style={styles.primaryBtnText}>
-                  {isLogin ? 'Sign In' : 'Create Account'}
+                  {isWeb ? (isLogin ? 'Sign in' : 'Create account') : (isLogin ? 'Sign In' : 'Create Account')}
                 </Text>
+                {isWeb && <Ionicons name="arrow-forward" size={20} color="white" />}
               </TouchableOpacity>
 
               {/* Toggle */}
-              <TouchableOpacity onPress={() => {
-                setShowPassword(false);
-                setIsLogin(!isLogin);
-              }} style={styles.toggleRow}>
-                <Text style={styles.toggleTextLeft}>
-                  {isLogin ? "Don't have an account?" : "Already have an account?"}
-                </Text>
-                <Text style={styles.toggleTextRight}>
-                  {isLogin ? 'Sign Up' : 'Sign In'}
-                </Text>
-              </TouchableOpacity>
+              {!isWeb && modeToggle}
             </View>
+            {isWeb && modeToggle}
 
             {Platform.OS === 'ios' && (
               <TouchableOpacity accessibilityRole="button" testID="play-as-guest"
@@ -234,11 +262,11 @@ export default function AuthScreen() {
             {/* Legal */}
             <View style={styles.footerSection}>
               <View style={styles.legalRow}>
-                <TouchableOpacity onPress={() => openLegalPage('privacyPolicy')}>
+                <TouchableOpacity style={isWeb && styles.webLegalTarget} accessibilityRole="link" onPress={() => openLegalPage('privacyPolicy')}>
                   <Text style={styles.legalLink}>Privacy Policy</Text>
                 </TouchableOpacity>
                 <Text style={styles.legalDot}>•</Text>
-                <TouchableOpacity onPress={() => openLegalPage('termsOfService')}>
+                <TouchableOpacity style={isWeb && styles.webLegalTarget} accessibilityRole="link" onPress={() => openLegalPage('termsOfService')}>
                   <Text style={styles.legalLink}>Terms of Service</Text>
                 </TouchableOpacity>
               </View>
@@ -255,7 +283,7 @@ export default function AuthScreen() {
               )}
               <View style={styles.progressContainer}>
                 <ActivityIndicator size="large" color={Colors.white} />
-                <Text style={styles.busyText}>Signing in…</Text>
+                <Text style={styles.busyText}>{isWeb && !isLogin ? 'Connecting…' : 'Signing in…'}</Text>
                 {Platform.OS === 'web' && (
                   <TouchableOpacity
                     testID="auth-cancel"
@@ -283,10 +311,10 @@ export default function AuthScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.black,
+    backgroundColor: isWeb ? '#08080F' : Colors.black,
   },
   scrollContent: {
-    paddingHorizontal: 24,
+    paddingHorizontal: isWeb ? 16 : 24,
     flexGrow: 1,
     ...(Platform.OS === 'web' ? { width: '100%' as const, maxWidth: 520, alignSelf: 'center' as const } : {}),
   },
@@ -310,8 +338,13 @@ const styles = StyleSheet.create({
   heroSection: {
     alignItems: 'center',
     marginBottom: 20,
-    marginTop: 12,
+    marginTop: isWeb ? 8 : 12,
   },
+  webLogo: { width: 240, height: 72, alignItems: 'center', justifyContent: 'center' },
+  webTitle: { color: 'white', fontFamily: 'Viral-Black', fontSize: 28, marginTop: 16, textAlign: 'center' },
+  webInputs: { gap: 8, marginBottom: WebDesign.actionGap },
+  webLabel: { color: 'white', fontSize: 14, fontWeight: '600', marginHorizontal: 4 },
+  webLegalTarget: { minHeight: WebDesign.touchSize, justifyContent: 'center' },
   appIconWrapper: {
     width: 80,
     height: 80,
@@ -366,10 +399,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
+    ...(isWeb && { ...WebDesign.panel, borderRadius: 16, minHeight: 56 }),
   },
   passwordToggle: {
-    width: 44,
-    height: 44,
+    width: isWeb ? WebDesign.touchSize : 44,
+    height: isWeb ? WebDesign.touchSize : 44,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: -10,
@@ -409,10 +443,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     overflow: 'hidden',
-    marginBottom: 16,
+    marginBottom: isWeb ? 8 : 16,
+    ...(isWeb && { ...WebDesign.action, minHeight: 56, gap: 10, flexDirection: 'row', justifyContent: 'center' }),
   },
   primaryBtnDisabled: {
-    opacity: 0.45,
+    opacity: isWeb ? 0.77 : 0.45,
   },
   primaryBtnText: {
     color: Colors.white,
@@ -425,13 +460,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 4,
+    ...(isWeb && { minHeight: WebDesign.touchSize, flexWrap: 'wrap' }),
   },
   toggleTextLeft: {
     color: '#B8BECE',
     fontSize: 14,
   },
   toggleTextRight: {
-    color: Colors.blue,
+    color: isWeb ? WebDesign.accent : Colors.blue,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -490,6 +526,7 @@ const styles = StyleSheet.create({
   },
   legalRow: {
     flexDirection: 'row',
+    ...(isWeb && { alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }),
     gap: 12,
     marginTop: 4,
   },

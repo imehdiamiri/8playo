@@ -9,6 +9,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Platform, 
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { ChartNoAxesColumn, Eye, SlidersHorizontal } from 'lucide-react-native';
 
 
 import { AppBackgroundView } from '@/src/components/AppBackgroundView';
@@ -23,6 +24,11 @@ import { showToast } from '@/src/components/ToastOverlay';
 
 // Reserve the exact library crop before the browser downloads or decodes it.
 const WEB_COVER_RATIO = 378 / 250;
+const colorSteps = [
+  { label: 'Look', icon: Eye, color: WebDesign.accent },
+  { label: 'Mix', icon: SlidersHorizontal, color: '#71CFFF' },
+  { label: 'Compare', icon: ChartNoAxesColumn, color: WebDesign.success },
+];
 
 export function generateStaticParams(): { id: string }[] {
   return GamesDefinitions.map(game => ({ id: game.id.id }));
@@ -32,6 +38,7 @@ export default function GameDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   
   const gameKey = id ? Object.keys(Games).find(key => Games[key].id === id) : null;
   const game = gameKey ? Games[gameKey] : null;
@@ -119,6 +126,13 @@ export default function GameDetailScreen() {
   const accentColor = getAccentColor(gameDef.accentName);
   const heroSource = isWeb ? gameDef.cover : game.heroImageLocal || (game.heroImageURL ? { uri: game.heroImageURL } : null);
   const showHero = isWeb || heroLoaded;
+  const colorIntro = isWeb && game.id === 'color_match';
+  const splitIntro = colorIntro && (width >= 680 || (width >= 540 && width > height));
+  const available = height - insets.top - tabContentBottom(insets.bottom) - 74;
+  // Reserve the action area before deciding how much width the artwork gets.
+  const shortIntro = colorIntro && available < (splitIntro ? 330 : 404 + (width - 34) / WEB_COVER_RATIO);
+  const sideBadges = shortIntro && !splitIntro && available < 326 + (width - 34) / WEB_COVER_RATIO;
+  const landscape = splitIntro && available < 288;
 
   const playSolo = () => {
     const { playerName, lastGameConfigs } = useSettingsStore.getState();
@@ -139,11 +153,56 @@ export default function GameDetailScreen() {
     }
   };
 
+  const artwork = (
+    <View testID="game-detail-hero" style={[styles.heroCard, isWeb && WebDesign.tileOutline, sideBadges && styles.introArt]}>
+      <View style={[styles.heroContainer, { aspectRatio: isWeb ? WEB_COVER_RATIO : heroAspectRatio }]}>
+        {heroSource ? (
+          <>
+            {!showHero && (
+              <View style={styles.heroLoadingContainer}>
+                <ActivityIndicator size="large" color="rgba(255,255,255,0.5)" />
+              </View>
+            )}
+            <Image
+              key={game.id}
+              testID="game-detail-hero-img"
+              source={heroSource}
+              defaultSource={isWeb ? gameDef.cover : undefined}
+              style={[
+                { width: '100%', height: '100%' },
+                !showHero && { opacity: 0 },
+              ]}
+              resizeMode="cover"
+              onLoad={isWeb ? undefined : onHeroLoad}
+            />
+            {showHero && !colorIntro && (
+              <>
+                <LinearGradient
+                  colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']}
+                  start={{ x: 0.5, y: 0.5 }}
+                  end={{ x: 0.5, y: 1 }}
+                  style={StyleSheet.absoluteFill}
+                  pointerEvents="none"
+                />
+                <View style={styles.heroBadge}>
+                  <IconSymbol name="iphone" size={16} color="white" />
+                  <Text style={styles.heroBadgeText} numberOfLines={1}>{getPlayerCountText(game.minPlayers, game.maxPlayers)} · 1 phone</Text>
+                </View>
+              </>
+            )}
+          </>
+        ) : (
+          <IconSymbol name={game.symbolName as any} size={72} color="white" />
+        )}
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.container}>
       <AppBackgroundView />
       
-      <ScreenHeader title={game.name} leftLabel="Back" leftIcon="chevron.left"
+      <ScreenHeader title={game.name} leftLabel={colorIntro ? undefined : 'Back'} leftIcon="chevron.left"
         leftTestID="game-detail-back-btn" onLeftPress={() => {
           if (Platform.OS !== 'web' && router.canGoBack()) router.back();
           else router.replace('/(tabs)' as any);
@@ -151,124 +210,135 @@ export default function GameDetailScreen() {
 
       <ScrollView
         testID="game-detail-scroll"
-        contentContainerStyle={[styles.scrollContent, isWeb && { paddingBottom: tabContentBottom(insets.bottom) }]}
+        contentContainerStyle={[styles.scrollContent, isWeb && { paddingBottom: tabContentBottom(insets.bottom) },
+          colorIntro && { gap: shortIntro ? 8 : 12 }]}
         contentInsetAdjustmentBehavior="automatic"
       >
         
-        {/* Hero Card */}
-        <View testID="game-detail-hero" style={[styles.heroCard, isWeb && WebDesign.tileOutline]}>
-          <View style={[styles.heroContainer, { aspectRatio: isWeb ? WEB_COVER_RATIO : heroAspectRatio }]}>
-            {heroSource ? (
-              <>
-                {!showHero && (
-                  <View style={styles.heroLoadingContainer}>
-                    <ActivityIndicator size="large" color="rgba(255,255,255,0.5)" />
-                  </View>
-                )}
-                <Image
-                  key={game.id}
-                  testID="game-detail-hero-img"
-                  source={heroSource}
-                  defaultSource={isWeb ? gameDef.cover : undefined}
-                  style={[
-                    { width: '100%', height: '100%' },
-                    !showHero && { opacity: 0 },
-                  ]}
-                  resizeMode="cover"
-                  onLoad={isWeb ? undefined : onHeroLoad}
-                />
-                {showHero && (
-                  <>
-                    <LinearGradient
-                      colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']}
-                      start={{ x: 0.5, y: 0.5 }}
-                      end={{ x: 0.5, y: 1 }}
-                      style={StyleSheet.absoluteFill}
-                      pointerEvents="none"
-                    />
-                    <View style={styles.heroBadge}>
-                      <IconSymbol name="iphone" size={16} color="white" />
-                      <Text style={styles.heroBadgeText} numberOfLines={1}>{getPlayerCountText(game.minPlayers, game.maxPlayers)} · 1 phone</Text>
-                    </View>
-                  </>
-                )}
-              </>
-            ) : (
-              <IconSymbol name={game.symbolName as any} size={72} color="white" />
-            )}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          {!supportsSolo && <Text style={styles.sectionTitle}>{isWeb ? 'Ready to play?' : 'Choose a Mode'}</Text>}
-
-          <View style={styles.modesContainer}>
-            {supportsSolo && (
-              <TouchableOpacity testID="game-detail-play-solo" accessibilityRole="button"
-                style={[styles.modeCard, styles.soloCard]} activeOpacity={0.7} onPress={playSolo}>
-                <View style={styles.modeTextContainer}>
-                  <Text style={[styles.modeTitle, styles.soloTitle]}>Play Solo</Text>
+        {colorIntro ? (
+          <View style={splitIntro && styles.introColumns}>
+            <View style={[splitIntro && styles.introArt, sideBadges && styles.shortArt,
+              landscape && { maxWidth: Math.max(144, (available - 36) * WEB_COVER_RATIO) }]}>
+              {artwork}
+              <View style={[styles.badges, sideBadges && styles.shortBadges, landscape && { gap: 4, marginTop: 4 }]}>
+                <View style={[styles.badge, landscape && { paddingHorizontal: 4 }]}>
+                  {!landscape && <IconSymbol name="person.2.fill" size={15} color="white" />}
+                  <Text style={styles.badgeText}>{getPlayerCountText(game.minPlayers, game.maxPlayers)}</Text>
                 </View>
-                <IconSymbol name="play.fill" size={28} color="white" />
-              </TouchableOpacity>
-            )}
-            {(isWeb ? [GameMode.singleDevice] : game.supportedModes).map(mode => {
-              const modeDetails = GameModeDetails[mode];
-              const modeAccent = modeDetails.accentColor;
-              const isSoloSetup = supportsSolo && mode === GameMode.singleDevice;
-
-              return (
-                <TouchableOpacity
-                  key={mode}
-                  testID={`game-detail-mode-${mode}`}
-                  accessibilityRole="button"
-                  style={[styles.modeCard, isWeb && !isSoloSetup && { minHeight: 104, backgroundColor: WebDesign.primary, borderRadius: 20 }]}
-                  activeOpacity={0.7}
-                  onPress={() => handleModeSelect(mode)}
-                >
-                  <View style={[styles.modeCardBg, { backgroundColor: `${modeAccent}12` }]} />
-
-                  <View style={[styles.modeIconContainer, { backgroundColor: modeAccent }]}>
-                    {mode === GameMode.multiDevice ? (
-                      <View style={styles.multiPhoneContainer}>
-                        <IconSymbol name="iphone" size={18} color="rgba(255,255,255,0.9)" />
-                      </View>
-                    ) : (
-                      <IconSymbol name={modeDetails.icon as any} size={22} color="white" />
-                    )}
-                  </View>
-
-                  <View style={styles.modeTextContainer}>
-                    <Text style={[styles.modeTitle, isWeb && !isSoloSetup && styles.soloTitle]}>
-                      {isSoloSetup ? 'Game Setup' : isWeb ? 'Play Now' : modeDetails.title}
-                    </Text>
-                    <Text style={[styles.modeSubtitle, isWeb && !isSoloSetup && { color: '#EAF1FF' }]} numberOfLines={2}>
-                      {isSoloSetup ? 'Choose players and settings' : isWeb ? 'Play together on one device' : modeDetails.subtitle}
-                    </Text>
-                  </View>
-
-                  <View style={isSoloSetup ? { padding: 8 } : styles.modePlayIcon}>
-                    <IconSymbol name={isSoloSetup ? 'chevron.right' : 'play.fill'} size={isSoloSetup ? 20 : 28} color={isSoloSetup ? '#C3CDE0' : 'white'} />
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-
-        <View testID="game-detail-instructions" style={styles.card}>
-          <Text style={styles.sectionHeaderTitle}>How it works</Text>
-          <View style={styles.instructionsContainer}>
-            {getGameInstructions(id!).map((step, i) => (
-              <View key={i} style={styles.instructionRow}>
-                <View testID={`instruction-step-${i + 1}`} style={[styles.stepBadge, { backgroundColor: accentColor + '22' }]}>
-                  <Text style={styles.stepBadgeText}>{i + 1}</Text>
+                <View style={[styles.badge, landscape && { paddingHorizontal: 4 }]}>
+                  {!landscape && <IconSymbol name="iphone" size={15} color="white" />}
+                  <Text style={styles.badgeText}>1 phone</Text>
                 </View>
-                <Text style={styles.instructionText}>{step}</Text>
               </View>
-            ))}
+            </View>
+            <View style={[styles.introPanel, splitIntro && { flex: 1, marginTop: 0 }, shortIntro && { gap: 8 }]}>
+              <View testID="game-detail-instructions" style={{ gap: 4 }}>
+                {!landscape && <Text style={styles.introHeading}>How close can you get?</Text>}
+                {landscape
+                  ? available >= 196 && <Text style={styles.introBody}>Recreate the color from memory.</Text>
+                  : <Text style={styles.introBody}>Memorize the color. Mix it from memory, then see how close you came.</Text>}
+              </View>
+              <View testID="color-intro-steps" style={styles.stepsRow}>
+                {colorSteps.map(({ label, icon: Icon, color }, index) => (
+                  <View key={label} testID={`instruction-step-${index + 1}`}
+                    style={[styles.colorStep, shortIntro && { minHeight: 56, gap: 4 }]}>
+                    <Icon color={color} size={shortIntro ? 18 : 22} />
+                    <Text style={styles.stepLabel}>{index + 1} · {label}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={[{ gap: 12, marginTop: 8 }, shortIntro && { gap: 8, marginTop: 12 }, landscape && { flexDirection: 'row' }]}>
+                <TouchableOpacity testID="game-detail-play-solo" accessibilityRole="button" onPress={playSolo}
+                  style={[styles.colorSolo, shortIntro && { minHeight: 48 }, landscape && { flex: 1 }]}>
+                  <IconSymbol name="play.fill" size={24} color="white" />
+                  <Text style={[styles.soloLabel, landscape && { fontSize: 17 }]}>Play Solo</Text>
+                </TouchableOpacity>
+                <TouchableOpacity testID="game-detail-mode-singleDevice" accessibilityRole="button"
+                  onPress={() => handleModeSelect(GameMode.singleDevice)}
+                  style={[styles.colorGroup, shortIntro && { minHeight: 56 }, landscape && styles.sideBySide]}>
+                  <IconSymbol name="person.2.fill" size={22} color="white" />
+                  <View style={landscape ? { flexShrink: 1 } : { flex: 1 }}>
+                    <Text style={styles.groupLabel}>Play together</Text>
+                    {!landscape && <Text style={styles.groupHint}>Choose players and settings</Text>}
+                  </View>
+                  {!landscape && <IconSymbol name="chevron.right" size={20} color="white" />}
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
-        </View>
+        ) : <>
+          {artwork}
+          <View style={styles.section}>
+            {!supportsSolo && <Text style={styles.sectionTitle}>{isWeb ? 'Ready to play?' : 'Choose a Mode'}</Text>}
+
+            <View style={styles.modesContainer}>
+              {supportsSolo && (
+                <TouchableOpacity testID="game-detail-play-solo" accessibilityRole="button"
+                  style={[styles.modeCard, styles.soloCard]} activeOpacity={0.7} onPress={playSolo}>
+                  <View style={styles.modeTextContainer}>
+                    <Text style={[styles.modeTitle, styles.soloTitle]}>Play Solo</Text>
+                  </View>
+                  <IconSymbol name="play.fill" size={28} color="white" />
+                </TouchableOpacity>
+              )}
+              {(isWeb ? [GameMode.singleDevice] : game.supportedModes).map(mode => {
+                const modeDetails = GameModeDetails[mode];
+                const modeAccent = modeDetails.accentColor;
+                const isSoloSetup = supportsSolo && mode === GameMode.singleDevice;
+
+                return (
+                  <TouchableOpacity
+                    key={mode}
+                    testID={`game-detail-mode-${mode}`}
+                    accessibilityRole="button"
+                    style={[styles.modeCard, isWeb && !isSoloSetup && { minHeight: 104, backgroundColor: WebDesign.primary, borderRadius: 20 }]}
+                    activeOpacity={0.7}
+                    onPress={() => handleModeSelect(mode)}
+                  >
+                    <View style={[styles.modeCardBg, { backgroundColor: `${modeAccent}12` }]} />
+
+                    <View style={[styles.modeIconContainer, { backgroundColor: modeAccent }]}>
+                      {mode === GameMode.multiDevice ? (
+                        <View style={styles.multiPhoneContainer}>
+                          <IconSymbol name="iphone" size={18} color="rgba(255,255,255,0.9)" />
+                        </View>
+                      ) : (
+                        <IconSymbol name={modeDetails.icon as any} size={22} color="white" />
+                      )}
+                    </View>
+
+                    <View style={styles.modeTextContainer}>
+                      <Text style={[styles.modeTitle, isWeb && !isSoloSetup && styles.soloTitle]}>
+                        {isSoloSetup ? 'Game Setup' : isWeb ? 'Play Now' : modeDetails.title}
+                      </Text>
+                      <Text style={[styles.modeSubtitle, isWeb && !isSoloSetup && { color: '#EAF1FF' }]} numberOfLines={2}>
+                        {isSoloSetup ? 'Choose players and settings' : isWeb ? 'Play together on one device' : modeDetails.subtitle}
+                      </Text>
+                    </View>
+
+                    <View style={isSoloSetup ? { padding: 8 } : styles.modePlayIcon}>
+                      <IconSymbol name={isSoloSetup ? 'chevron.right' : 'play.fill'} size={isSoloSetup ? 20 : 28} color={isSoloSetup ? '#C3CDE0' : 'white'} />
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          <View testID="game-detail-instructions" style={styles.card}>
+            <Text style={styles.sectionHeaderTitle}>How it works</Text>
+            <View style={styles.instructionsContainer}>
+              {getGameInstructions(id!).map((step, i) => (
+                <View key={i} style={styles.instructionRow}>
+                  <View testID={`instruction-step-${i + 1}`} style={[styles.stepBadge, { backgroundColor: accentColor + '22' }]}>
+                    <Text style={styles.stepBadgeText}>{i + 1}</Text>
+                  </View>
+                  <Text style={styles.instructionText}>{step}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </>}
         {/* Keep ads with the game's instructions, away from navigation/results. */}
         <AdBanner />
       </ScrollView>
@@ -277,6 +347,25 @@ export default function GameDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  introColumns: { flexDirection: 'row', gap: 24, alignItems: 'center', justifyContent: 'center' },
+  introArt: { flex: 1, minWidth: 0 },
+  shortArt: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  shortBadges: { flexDirection: 'column', alignItems: 'flex-start', marginTop: 0 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1E1F30', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16 },
+  badgeText: { ...WebDesign.numbers, fontSize: 12, fontWeight: '600', color: '#F4F7FC' },
+  introPanel: { marginTop: 12, gap: 12, minWidth: 0 },
+  introHeading: { fontFamily: 'Viral-Black', color: 'white', fontSize: 22, lineHeight: 28 },
+  introBody: { fontSize: 15, lineHeight: 21, color: '#C7D0E2' },
+  stepsRow: { flexDirection: 'row', gap: 8 },
+  colorStep: { flex: 1, borderRadius: 16, gap: 8, minHeight: 76, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: WebDesign.panel.backgroundColor },
+  stepLabel: { color: 'white', textAlign: 'center', fontSize: 14, fontFamily: 'Viral-Bold' },
+  colorSolo: { ...WebDesign.action, minHeight: 56, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  sideBySide: { flex: 1, minHeight: 48, gap: 8, paddingHorizontal: 4, justifyContent: 'center' },
+  soloLabel: { color: 'white', fontFamily: 'Viral-Black', fontSize: 20 },
+  colorGroup: { ...WebDesign.panel, borderRadius: 16, minHeight: 68, flexDirection: 'row', gap: 12, alignItems: 'center', paddingHorizontal: 16 },
+  groupLabel: { fontFamily: 'Viral-Bold', fontSize: 17, color: 'white' },
+  groupHint: { color: '#C7D0E2', fontSize: 13, lineHeight: 18 },
   soloCard: { minHeight: 80, backgroundColor: isWeb ? WebDesign.primary : '#2465DC', borderRadius: 20 },
   soloTitle: { fontSize: 22, fontWeight: '700' },
   container: {

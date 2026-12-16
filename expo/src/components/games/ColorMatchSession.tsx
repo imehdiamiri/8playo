@@ -35,6 +35,55 @@ import { hsvToHsl, calculateColorMatchScore } from '@/src/utils/colorMatchMath';
 
 const calculateScore = calculateColorMatchScore;
 
+// The web result stays still so the two swatches can be compared immediately.
+function WebColorComparison({ result, compact }: { result: PlayerRoundResult; compact: boolean }) {
+  const { height } = useWindowDimensions();
+  const gradient = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const meterHeight = Math.min(216, Math.max(108, (height - 350) * 0.47));
+  const swatchHeight = Math.min(156, Math.max(72, (height - 350) * 0.30));
+  const feedback = matchFeedback(result.score);
+  const arc = 'M 56 145 A 76 76 0 1 1 164 145';
+  return <>
+    <View style={[web.meter, {height: meterHeight}]} testID="color-match-score">
+      <svg aria-hidden="true" viewBox="0 0 220 160" width="100%" height="100%">
+        <defs>
+          <linearGradient id={gradient} x1="0%" y1="70%" x2="100%" y2="10%">
+            <stop stopColor="#8A62FC" /><stop offset="60%" stopColor="#BCA7FF" />
+            <stop offset="100%" stopColor={WebDesign.success} />
+          </linearGradient>
+        </defs>
+        <g strokeWidth="9" fill="none" strokeLinecap="round">
+          <path d={arc} stroke="#2A2D43"/>
+          {result.score > 0 && <path d={arc} pathLength="100" strokeDasharray={`${result.score * 10} 100`} stroke={`url(#${gradient})`}/>}
+        </g>
+        <path fill="#BCA7FF" d="M12 48q0 9 8 9 -8 0 -8 9 0 -9 -8 -9 8 0 8 -9" />
+        <path fill={WebDesign.success} d="M208 72q0 11 10 11 -10 0 -10 11 0 -11 -10 -11 10 0 10 -11" />
+      </svg>
+      <View style={web.meterText}>
+        <Text style={[web.score, {fontSize: meterHeight * .26}]}>{result.score.toFixed(2)}</Text>
+        <Text style={web.outOf}>out of 10</Text>
+        <Text style={[web.verdict, {color: feedback.color}]}>{feedback.text}</Text>
+      </View>
+    </View>
+    <View style={[web.compare, compact && { padding: 10, gap: 8 }]} testID="color-match-comparison">
+      <View style={web.pair}>
+        {[result.target, result.guess].map(({h,s,b}, i) => (
+          <View key={i} style={web.swatch}>
+            <View testID={i ? 'color-match-result-guess' : 'color-match-result-target'}
+              style={[web.sample, {height: swatchHeight, backgroundColor: hsvToHsl(h,s,b)}]} />
+            <Text style={web.name}>{i ? 'Your Guess' : 'Target'}</Text>
+            <Text style={web.values}>{`H ${Math.round(h)}° · S ${Math.round(s)}% · B ${Math.round(b)}%`}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={web.tip}>
+        <IconSymbol name="lightbulb.fill" size={16} color={WebDesign.accent} />
+        <Text style={web.tipText} testID="color-match-tip">{colorTip(result.target, result.guess)}</Text>
+      </View>
+    </View>
+  </>;
+}
+
 export function ColorMatchSession({ session }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const { height: viewportHeight } = useWindowDimensions();
@@ -67,7 +116,7 @@ export function ColorMatchSession({ session }: Props) {
   const feedbackConfig = lastResult && matchFeedback(lastResult.score);
 
   useEffect(() => {
-    if (phase === 'roundResult' && lastResult) {
+    if (!isWeb && phase === 'roundResult' && lastResult) {
       const s = lastResult.score;
       badgeScale.value = 0;
       badgeShake.value = 0;
@@ -294,7 +343,7 @@ export function ColorMatchSession({ session }: Props) {
     return (
       <MatchStudio kind="color" step={0} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
         <View style={st.card}>
-          <Text style={st.sectionTitle}>Memorize this Color</Text>
+          {!isWeb && <Text style={st.sectionTitle}>Memorize this Color</Text>}
           <Text style={st.countdownLabel}>Closing in {memorizeTimeLeft}s...</Text>
           
           <View style={[st.colorSwatch, { height: Math.max(260, swatchHeight), backgroundColor: targetHsl, shadowColor: targetHsl }]} />
@@ -393,8 +442,9 @@ export function ColorMatchSession({ session }: Props) {
 
     return (
       <MatchStudio kind="color" step={2} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-        <View style={[st.roundResultCard, compact && compactResult.card]}>
+        <View style={[st.roundResultCard, compact && compactResult.card, isWeb && web.result]}>
           {players.length > 1 && <Text style={st.roundResultPlayer}>{activePlayer?.displayName} · Result</Text>}
+          {isWeb ? <WebColorComparison result={lastResult} compact={compact}/> : <>
           
           <View style={[st.scoreBubbleContainer, compact && compactResult.scoreRow]}>
             <View style={[st.scoreBubble, compact && compactResult.bubble, { borderColor: isGoodScore ? Colors.green : Colors.orange }]}>
@@ -430,7 +480,8 @@ export function ColorMatchSession({ session }: Props) {
           </View>
 
           <Text style={{ color: '#DCE3F0', fontSize: 14, textAlign: 'center' }}>{colorTip(activeTargetColor, lastResult.guess)}</Text>
-          <TouchableOpacity testID="color-match-continue-button" style={[st.continueButton, compact && compactResult.action]} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8} accessibilityRole="button">
+          </>}
+          <TouchableOpacity testID="color-match-continue-button" style={[st.continueButton, compact && compactResult.action, isWeb && web.action]} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8} accessibilityRole="button">
             <LinearGradient
               colors={isWeb ? [WebDesign.primary, '#633FC5'] : [Colors.blue, '#1D62CD']}
               start={{ x: 0, y: 0 }}
@@ -438,10 +489,11 @@ export function ColorMatchSession({ session }: Props) {
               style={StyleSheet.absoluteFill}
             />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={st.continueButtonText}>
+              {isWeb && soloFinal && <IconSymbol name="arrow.counterclockwise" size={20} color="white" />}
+              <Text style={isWeb ? web.actionText : st.continueButtonText}>
                 {soloFinal ? 'Play Again' : playerIdx + 1 < players.length ? 'Pass to Next Player' : roundIdx + 1 < maxRounds ? 'Next Round' : 'View Final Standings'}
               </Text>
-              <IconSymbol name="arrow.right" size={18} color="white" />
+              {(!isWeb || !soloFinal) && <IconSymbol name="arrow.right" size={18} color="white" />}
             </View>
           </TouchableOpacity>
           {soloFinal && <MatchShare game="Color Match" score={lastResult.score} total={maxRounds > 1 ? scoreboardEntries[0]?.primary : undefined} />}
@@ -462,7 +514,25 @@ export function ColorMatchSession({ session }: Props) {
   );
 }
 
-// Custom interactive Slider using standard React Native responder system
+const web = StyleSheet.create({
+  result: { padding: 0, gap: 8 },
+  meter: { width: '100%', alignItems: 'center', justifyContent: 'center' },
+  meterText: { position: 'absolute', top: '16%', bottom: 0, justifyContent: 'center', alignItems: 'center', gap: 2 },
+  score: { color: '#F4F7FC', fontFamily: 'Viral-Black', ...WebDesign.numbers },
+  outOf: { color: '#C0C4DF', fontSize: 12 },
+  verdict: { fontWeight: '700', fontSize: 12 },
+  compare: { ...WebDesign.panel, width: '100%', padding: 16, gap: 12 },
+  pair: { flexDirection: 'row', gap: 10 },
+  swatch: { flex: 1, gap: 6, alignItems: 'center' },
+  sample: { width: '100%', borderRadius: 16, borderWidth: 1, borderColor: '#FFFFFF33' },
+  name: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  values: { color: '#C0C4DF', fontSize: 11, ...WebDesign.numbers, textAlign: 'center' },
+  tip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderTopWidth: 1, borderColor: '#393D54', paddingTop: 10 },
+  tipText: { color: '#F4F7FC', fontSize: 13, textAlign: 'center', flexShrink: 1, ...WebDesign.numbers },
+  action: { marginTop: WebDesign.actionGap - 8, borderRadius: 16 },
+  actionText: { color: '#fff', fontFamily: 'Viral-Black', fontSize: 18 },
+});
+
 export const st = StyleSheet.create({
   container: {
     flex: 1,

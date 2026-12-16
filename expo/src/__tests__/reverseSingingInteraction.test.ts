@@ -106,13 +106,15 @@ test('only source Record locks; reverse, slow play, mimic Result, replay and Ret
   expect(mockSources.at(-1).buffer).toMatchObject({ take: 3, reversed: true });
 });
 
-test('the mimic step places the two large pads side by side and switches to Result after capture', async () => {
+test('the web mimic step stacks full-width reverse and record pads and switches to Result after capture', async () => {
   await record(1);
   const reverse = button('p1-play-reverse');
-  expect(reverse.parent.props.style.flexDirection).toBe('row');
+  expect(reverse.parent.props.style.flexDirection).toBe('column');
   expect(button('p2-record').parent).toBe(reverse.parent);
+  expect(reverse.parent.children).toEqual([reverse, button('p2-record')]);
   for (const pad of [reverse, button('p2-record')]) {
-    expect(Object.assign({}, ...pad.props.style).minHeight).toBeGreaterThanOrEqual(146);
+    expect(pad.props.style({pressed: false})[0].width).toBe('100%');
+    expect(Object.assign({}, ...pad.findByType('Gradient').props.style).minHeight).toBeGreaterThanOrEqual(96);
   }
   await record(2);
   expect(button('p2-result').parent).toBe(button('p2-record').parent);

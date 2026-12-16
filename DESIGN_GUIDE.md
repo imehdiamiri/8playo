@@ -1,10 +1,10 @@
 # 8Playo design guide
 
-**Web baseline · v1 · 2026-12-16**
+**Web baseline · v1.1 · 2026-12-16**
 
 Use this guide when adding a game, deck, tool or shared screen. The web library
-and its artwork are the visual reference. The alternative setup, handoff and
-results designs are proposals until the owner selects one. Do not publish a
+and its artwork are the visual reference. Apply the S4–S18 decisions below.
+The separate Arcade, Pop and Focus explorations remain proposals. Do not publish a
 mobile build or Expo update while web review is in progress.
 
 ## Start with the shared parts
@@ -74,7 +74,7 @@ outlines do not replace keyboard focus, text labels or clear selection states.
    reference it once via `GameDefinition.cover`. Use the 378 × 250 crop
    ratio on the web hero from first paint and reserve space before decoding.
    Avoid title text baked into images, busy overlays, spoilers and alternate
-   artwork during loading. Keep the player badge below the main subject.
+   artwork during loading. Keep player and device information clear of the subject.
    Show instructions here once, with a direct solo action where supported.
 3. **Setup.** Use a 680 px form. Prioritize players and rules. Keep a single
    Start action in a reserved footer clear of scrollable fields. Preserve
@@ -92,6 +92,22 @@ outlines do not replace keyboard focus, text labels or clear selection states.
    scroll horizontally with a visible overflow cue. Keep selected topics in
    view, preserve vertical reading of long prompts and support both swipe
    directions without changing the text or position mid-transition.
+
+## Approved web patterns
+
+| Screen | Guidance for future features |
+| --- | --- |
+| S4 · Introduction | Show the game loop with three short, illustrated verbs. Offer direct solo play when supported. Keep group setup a distinct action. On short screens move metadata beside the art. |
+| S5 · Setup | Keep related options in one panel. Show what the selected mode changes. Above Start, summarize players, grid dimensions and moves the player must make. Exclude an already revealed starting tile. Preserve custom settings when reopening. |
+| S6 · Recording | In the mimic step, stack two full-width pads for reverse playback and recording. Put original and half-speed playback below. Keep playback, stop and retry state explicit. Never imply a demo recording is a real one. |
+| S7–S8 · Color | Keep the large swatch in view. Give each setting an icon, value and an independent drag target. Put the two result swatches side by side with one actionable difference. |
+| S9–S10 · Sound | Make listening the primary interaction. Label pitch directions Lower and Higher. Do not expose the target frequency. Present two independently playable clips after submission. Stop one when the other starts. |
+| S11–S12 · Tools and cards | Keep six tools in two rows of three. Compact the category rows. Put Add in the header, Favorite on the active card, and five translations in a single row. Highlight Next. Do not promote a hidden control into the tab order. |
+| S13–S14 · Time and spin | Link a progress ring to remaining time, and mark the selected duration in the picker. Keep labels outside the entire bottle rotation. For crowded groups use stable positions and show the selected full name separately. |
+| S15 · Friends | Put Add next to the input. Explain where names are saved. The player's own identity should not obscure the empty state. |
+| S16 · Profile | Group game preferences, invitations, privacy and support. Provide clear sign-out and deletion guidance. Preserve confirmation and provider-specific flows. |
+| S17 · Sign-in | Keep Google above email, persistent field labels, and a distinct account creation action. A presentation change must preserve the sign-in policy. |
+| S18 · Onboarding | Preview the optional nickname on a player card as it is typed. Show limits, validation, a clear action and Skip. Keep the input focusable after clearing. |
 
 ## Interaction and release checklist
 
@@ -117,6 +133,9 @@ node scripts/verify-color-controls.cjs
 node scripts/verify-web-game-cues.cjs
 node scripts/verify-timing-games.cjs
 node scripts/verify-party-actions.cjs
+node scripts/verify-web-studios.cjs
+node scripts/verify-web-tools.cjs
+node scripts/verify-web-account-screens.cjs
 ```
 
 When adding or retiring games, update the expected catalog and artwork checks

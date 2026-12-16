@@ -19,6 +19,11 @@ const id = key => '[data-testid="' + key + '"]';
     for (const [width, height] of [[320,568],[360,640],[390,844],[768,1024],[1440,900]]) {
       await page.setViewport({width, height, deviceScaleFactor: 2});
       await page.evaluate(() => document.fonts.ready);
+      // The RN layout callback can trail a viewport resize on busy machines.
+      await page.waitForFunction((selector, h) => {
+        const button = document.querySelector(selector).getBoundingClientRect();
+        return innerHeight === h && button.height >= 48 && button.bottom <= h + 1;
+      }, {timeout: 5000}, id(submit), height);
       await new Promise(resolve => setTimeout(resolve, 350));
       const { tracks, button, preview } = await page.evaluate(() => {
         const rect = key => document.querySelector('[data-testid="' + key + '"]').getBoundingClientRect().toJSON();

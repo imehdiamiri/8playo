@@ -7,6 +7,7 @@ import {
   Keyboard,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -34,6 +35,10 @@ import { LiquidGlass } from '@/src/components/LiquidGlass';
 import { Colors } from '@/src/theme/Colors';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { stagePlayerName } from '@/src/store/profileStorage';
+import { Ionicons } from '@expo/vector-icons';
+import { BrandWordmark } from '@/src/components/BrandWordmark';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 
 const PAGES = [0, 1, 2] as const;
 type PageIndex = 0 | 1 | 2;
@@ -192,8 +197,8 @@ export default function OnboardingScreen() {
     if (currentPage > 0) goToPage((currentPage - 1) as PageIndex);
   }, [currentPage, goToPage]);
 
-  const complete = useCallback(() => {
-    const trimmed = name.trim() || 'Player 1';
+  const complete = useCallback((skipName = false) => {
+    const trimmed = skipName ? 'Player 1' : name.trim() || 'Player 1';
     if (trimmed.length < 2) { goToPage(2); return; }
     Keyboard.dismiss();
     stagePlayerName(trimmed);
@@ -204,6 +209,7 @@ export default function OnboardingScreen() {
   const isNameValid = !name.trim() || name.trim().length >= 2;
   const onLastPage = currentPage === 2;
   const activeAccent = THEMES[currentPage].accent;
+  const webNameStep = isWeb && onLastPage;
 
   return (
     <View style={styles.container}>
@@ -217,11 +223,18 @@ export default function OnboardingScreen() {
           showsHorizontalScrollIndicator={false}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
-          keyboardDismissMode="on-drag"
+          // RN Web also fires the drag handler on the final scroll-snap event.
+          // Keep focus if the player starts typing as the name page settles.
+          keyboardDismissMode={isWeb ? 'none' : 'on-drag'}
           keyboardShouldPersistTaps="always"
           onMomentumScrollEnd={(event) => setCurrentPage(Math.round(event.nativeEvent.contentOffset.x / width) as PageIndex)}
         >
-          {THEMES.map((theme, i) => (
+          {THEMES.map((theme, i) => isWeb && i === 2 ? (
+            <View key={i} style={{ width, paddingTop: insets.top + 8 }} aria-hidden={!onLastPage}>
+              <WebNameStep active={onLastPage} name={name} setName={setName}
+                onBack={goBack} onSkip={() => complete(true)} onSubmit={() => complete()} />
+            </View>
+          ) : (
             <View key={i} style={[styles.page, { width, paddingTop: insets.top + 16 }]}>
               <View style={styles.brandRow}>
                   <Image source={require('@/assets/images/8playo-logo.png')} style={styles.brandLogo} resizeMode="contain" />
@@ -246,13 +259,13 @@ export default function OnboardingScreen() {
           ))}
         </Animated.ScrollView>
 
-        <View style={[styles.bottomControls, { paddingBottom: insets.bottom + 24 }]}>
-          <View style={styles.indicators}>
+        <View style={[styles.bottomControls, isWeb && styles.webFooter, { paddingBottom: insets.bottom + (isWeb ? 16 : 24) }]}>
+          {!webNameStep && <View style={styles.indicators}>
             {PAGES.map((i) => <IndicatorBar key={i} index={i} scrollX={scrollX} accent={THEMES[i].accent} width={width} />)}
-          </View>
+          </View>}
 
           <View style={styles.navRow}>
-            {currentPage > 0 && (
+            {currentPage > 0 && !webNameStep && (
               <Pressable
                 accessibilityRole="button" accessibilityLabel="Back"
                 onPress={goBack}
@@ -271,31 +284,98 @@ export default function OnboardingScreen() {
               accessibilityRole="button"
               disabled={currentPage === 2 && !isNameValid}
               testID="onboarding-continue"
-              onPress={onLastPage ? complete : goNext}
+              onPress={onLastPage ? () => complete() : goNext}
               style={({ pressed }) => [
                 styles.cta,
+                isWeb && WebDesign.action,
                 pressed && styles.ctaPressed,
                 currentPage === 2 && !isNameValid && styles.ctaDisabled,
                 { flex: 1 }
               ]}
             >
-              <LinearGradient
+              {!isWeb && <LinearGradient
                 colors={[activeAccent, THEMES[Math.min(PAGES.length - 1, currentPage + 1)].accent]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
-              />
+              />}
               <View style={styles.ctaInner}>
                 <Text style={styles.ctaText}>
-                  {onLastPage ? (isNameValid ? (name.trim() ? "Let’s play" : "Skip for now") : "Use at least 2 letters") : "Continue"}
+                  {onLastPage && !isWeb ? (isNameValid ? (name.trim() ? "Let’s play" : "Skip for now") : "Use at least 2 letters") : "Continue"}
                 </Text>
-                <IconSymbol name={onLastPage ? 'gamecontroller.fill' : 'chevron.right'} size={18} color="#fff" />
+                <IconSymbol name={webNameStep ? 'arrow.right' : onLastPage ? 'gamecontroller.fill' : 'chevron.right'} size={18} color="#fff" />
               </View>
             </Pressable>
           </View>
         </View>
       </View>
     </View>
+  );
+}
+
+function WebNameStep({ active, name, setName, onBack, onSkip, onSubmit }: {
+  active: boolean; name: string; setName: (value: string) => void;
+  onBack: () => void; onSkip: () => void; onSubmit: () => void;
+}) {
+  const input = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const { height } = useWindowDimensions();
+  const compact = height < 680;
+  const label = name.trim();
+  const invalid = label.length === 1;
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.webNamePage}>
+      <View style={styles.webBar}>
+        <Pressable disabled={!active} accessibilityRole="button" accessibilityLabel="Back" style={styles.webBack} onPress={onBack}>
+          <Ionicons name="chevron-back" size={21} color="white" />
+        </Pressable>
+        <BrandWordmark height={30} />
+        <Pressable disabled={!active} accessibilityRole="button" accessibilityLabel="Skip nickname" testID="onboarding-skip-name"
+          style={styles.webSkip} onPress={onSkip}>
+          <Text style={styles.webLabel}>Skip</Text>
+        </Pressable>
+      </View>
+      <View style={[styles.indicators, { marginVertical: compact ? 8 : 16 }]} aria-hidden>
+        {PAGES.map(i => <View key={i} style={[styles.indicator, { width: i === 2 ? 28 : 8, backgroundColor: i === 2 ? WebDesign.accent : '#5F577C' }]} />)}
+      </View>
+      <Text style={[styles.title, { fontSize: compact ? 24 : 28, marginTop: compact ? 0 : 20 }]}>What’s your name?</Text>
+      <Text style={styles.webSubtitle}>Choose a nickname for games you play on this device.</Text>
+      <View style={[styles.webDeck, { marginVertical: compact ? 20 : 44, maxWidth: compact ? 180 : 256 }]} pointerEvents="none">
+        <View style={[styles.webUnderCard, { backgroundColor: '#64E1D0', transform: [{ rotate: '8deg' }] }]} />
+        <View style={[styles.webUnderCard, { backgroundColor: '#FF87A5', transform: [{ rotate: '-8deg' }] }]} />
+        <LinearGradient colors={['#8658EB','#5432BA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.webCard}>
+          <View style={styles.webInlay}>
+            <Text style={[styles.webStar, { left: 12, top: 8 }]}>✦</Text>
+            <Text style={styles.webCardCaption}>PLAYER</Text>
+            <Text testID="onboarding-preview" style={[styles.webCardName, { fontSize: Math.min(compact ? 34 : 46, Math.max(17, (compact ? 175 : 254) / (label.length || 8))) }]}>
+              {label || 'Player 1'}
+            </Text>
+            <Text style={[styles.webStar, { right: 12, bottom: 8 }]}>✦</Text>
+          </View>
+        </LinearGradient>
+      </View>
+      <View style={styles.webBar}>
+        <Text style={styles.webLabel}>Nickname</Text>
+        <Text style={styles.webNote}>Optional</Text>
+      </View>
+      <View testID="account-input-name" style={[styles.webInputRow, invalid && { borderColor: WebDesign.error }]}>
+        <Ionicons name="person-outline" size={18} color={WebDesign.accent} />
+        <TextInput ref={input} value={name} onChangeText={setName} editable={active}
+          testID="onboarding-name" accessibilityLabel="Optional nickname, 2 to 14 characters"
+          placeholder="Enter a nickname" placeholderTextColor="#B8BED3" autoCorrect={false}
+          autoCapitalize="words" maxLength={14} returnKeyType="done" style={styles.webField}
+          onSubmitEditing={() => { if (!invalid) onSubmit(); }} />
+        {name.length > 0 && <Pressable accessibilityRole="button" disabled={!active} style={styles.webSkip}
+          accessibilityLabel="Clear nickname" onPress={() => { setName(''); input.current?.focus(); }}>
+          <Ionicons name="close-circle-outline" size={22} color="#B8BED3" />
+        </Pressable>}
+      </View>
+      <View style={styles.webBar}>
+        <Text style={[styles.webNote, invalid && { color: '#FF98AB' }]} accessibilityLiveRegion="polite">
+          {invalid ? 'Enter at least 2 characters.' : 'Use 2–14 characters.'}
+        </Text>
+        <Text style={[styles.webNote, WebDesign.numbers]}>{name.length} / 14</Text>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -364,7 +444,7 @@ function NameSticker({ active, name, setName, inputRef, accent }: { active: bool
 
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'black' },
+  container: { flex: 1, backgroundColor: isWeb ? '#08080F' : 'black' },
   page: { flex: 1, paddingHorizontal: 24, paddingBottom: 16, alignItems: 'center', justifyContent: 'flex-start' },
 
   brandRow: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
@@ -426,6 +506,23 @@ const styles = StyleSheet.create({
   subtitle: { color: 'rgba(255,255,255,0.6)', fontSize: 15, lineHeight: 22, textAlign: 'center', fontWeight: '500', paddingHorizontal: 12 },
 
   bottomControls: { paddingHorizontal: 24, paddingTop: 8, gap: 18 },
+  webFooter: { alignSelf: 'center', width: '100%', maxWidth: 520, paddingHorizontal: 16 },
+  webNamePage: { alignSelf: 'center', width: '100%', maxWidth: 520, paddingHorizontal: 16, paddingBottom: 20 },
+  webBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
+  webSkip: { height: WebDesign.touchSize, width: WebDesign.touchSize, alignItems: 'center', justifyContent: 'center' },
+  webBack: { ...WebDesign.panel, height: WebDesign.touchSize, width: WebDesign.touchSize, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  webSubtitle: { color: '#D4D8EB', maxWidth: 292, fontSize: 15, lineHeight: 22, textAlign: 'center', alignSelf: 'center' },
+  webDeck: { width: '86%', aspectRatio: 1.66, alignSelf: 'center' },
+  webUnderCard: { position: 'absolute', left: '5%', width: '90%', top: '2%', height: '96%', borderRadius: 22 },
+  webCard: { flex: 1, borderColor: '#D4C6FF', borderWidth: 2, borderRadius: 24, padding: 8 },
+  webInlay: { borderWidth: 1, borderRadius: 16, borderColor: '#FFFFFF45', alignItems: 'center', justifyContent: 'center', flex: 1 },
+  webStar: { position: 'absolute', color: 'white', fontSize: 16 },
+  webCardCaption: { color: 'white', fontFamily: 'Viral-Bold', fontSize: 12, letterSpacing: 2 },
+  webCardName: { color: 'white', fontFamily: 'Viral-Black', textAlign: 'center', maxWidth: '92%' },
+  webLabel: { color: 'white', fontWeight: '600', fontSize: 15 },
+  webNote: { color: '#CFD4E8', fontSize: 13 },
+  webInputRow: { ...WebDesign.panel, borderRadius: 16, borderColor: WebDesign.accent, marginVertical: 8, paddingLeft: 16, gap: 12, flexDirection: 'row', alignItems: 'center' },
+  webField: { minWidth: 0, flex: 1, minHeight: 56, color: 'white', fontSize: 17 },
   indicators: { flexDirection: 'row', justifyContent: 'center', gap: 6, height: 8, alignItems: 'center' },
   indicator: { height: 8, borderRadius: 999 },
 

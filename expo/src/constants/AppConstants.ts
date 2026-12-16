@@ -5,6 +5,7 @@ export const AppConstants = {
   URLs: {
     support: 'https://8playo.com/support/',
     privacyPolicy: 'https://8playo.com/privacy',
+    accountDeletion: 'https://8playo.com/delete-account/',
     termsOfService: 'https://8playo.com/terms',
     marketingSite: 'https://8playo.com',
   },

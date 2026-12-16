@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from 'react-native';
+import { WebDesign } from '@/src/theme/WebDesign';
 import translations from '@/src/content/cardTranslations.json';
 
 export const CARD_LANGUAGES = [
@@ -16,6 +17,8 @@ export function translatedCard(cardId: string, language: CardLanguage): string |
 }
 
 export function CardLanguageButtons({ selected, onSelect, active = true }: { selected: CardLanguage | null; onSelect: (language: CardLanguage | null) => void; active?: boolean }) {
+  const { width } = useWindowDimensions();
+  const narrow = Platform.OS === 'web' && width < 360;
   return <View style={styles.languages}>
     {CARD_LANGUAGES.map(language => <Pressable key={language.code}
       testID={active ? `card-language-${language.code}` : undefined} accessibilityRole="radio"
@@ -23,25 +26,27 @@ export function CardLanguageButtons({ selected, onSelect, active = true }: { sel
       accessibilityLabel={`Translate to ${language.label}`} accessibilityState={{ checked: selected === language.code }}
       onPress={() => onSelect(selected === language.code ? null : language.code)}
       style={[styles.language, selected === language.code && styles.selected]}>
-      <Text style={[styles.label, selected === language.code && styles.selectedLabel]}>{language.label}</Text>
+      <Text style={[styles.label, selected === language.code && styles.selectedLabel]}>
+        {narrow && !language.rtl ? language.code.toUpperCase() : language.label}
+      </Text>
     </Pressable>)}
   </View>;
 }
-export function CardTranslationText({ cardId, language, active = true }: { cardId: string; language: CardLanguage | null; active?: boolean }) {
+export function CardTranslationText({ cardId, language, active = true, compact = false }: { cardId: string; language: CardLanguage | null; active?: boolean; compact?: boolean }) {
   if (!language) return null;
   const text = translatedCard(cardId, language);
   const rtl = CARD_LANGUAGES.find(l => l.code === language)?.rtl;
-  return <View style={styles.translation}>
-    {text && <Text style={styles.note}>Translation · preview</Text>}
+  return <View style={[styles.translation, compact && { marginTop: 8, paddingTop: 8 }]}>
+    {text && !compact && <Text style={styles.note}>Translation · preview</Text>}
     <Text testID={active ? 'card-translation-text' : undefined} accessibilityLiveRegion={active ? 'polite' : 'none'}
-      style={[styles.text, { writingDirection: rtl ? 'rtl' : 'ltr' }]}>
+      style={[styles.text, compact && { fontSize: 16, lineHeight: 22 }, { writingDirection: rtl ? 'rtl' : 'ltr' }]}>
       {text || 'Offline translations are available for built-in cards only.'}
     </Text>
   </View>;
 }
 const styles = StyleSheet.create({
-  languages: { zIndex: 3, flexDirection: 'row', paddingHorizontal: 8, gap: 3, paddingBottom: 8 },
-  language: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 10, backgroundColor: '#ECEEF2', paddingHorizontal: 2 },
+  languages: { zIndex: 3, flexDirection: 'row', paddingHorizontal: Platform.OS === 'web' ? 3 : 8, gap: Platform.OS === 'web' ? 2 : 3, paddingBottom: 8 },
+  language: { flex: 1, minHeight: Platform.OS === 'web' ? WebDesign.touchSize : 44, justifyContent: 'center', alignItems: 'center', borderRadius: 10, backgroundColor: '#ECEEF2', paddingHorizontal: 2 },
   selected: { backgroundColor: '#1C293D' },
   label: { color: '#354052', fontSize: 11, fontWeight: '600', textAlign: 'center' },
   selectedLabel: { color: 'white' },

@@ -1,4 +1,4 @@
-import { useGameActivity } from './GameActivity';
+import { SecondaryPlayerLabel, useGameActivity } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, Platform, Alert, AppState, AppStateStatus } from 'react-native';
@@ -6,7 +6,8 @@ import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrowserRecordingPlayback } from '@/src/utils/browserRecordingPlayback';
 import { LinearGradient } from 'expo-linear-gradient';
-import { AudioStudio, studio } from './AudioStudio';
+import { AudioStudio, studio, StudioWave } from './AudioStudio';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { shareRecording } from '@/src/utils/shareRecording';
 import { isWeb } from '@/src/utils/platform';
 import { WebAudioRecorder, isWebMediaRecorderSupported, revokeWebAudioUrl } from '@/src/utils/browserMediaAdapter';
@@ -698,16 +699,34 @@ export function ReverseSingingSession({ session }: Props) {
 
   const [height, setHeight] = useState(620);
   const step = p2Uri ? 2 : p1Locked ? 1 : 0;
-  const compact = height < 530;
+  const compact = height < (isWeb ? 620 : 530);
   const padHeight = Math.max(146, Math.min(270, height - (step === 2 ? 412 : 356)));
   const iconSize = padHeight < 180 ? 60 : 90;
   const processing = p1Reversing || p2Reversing;
   const duration = p2Uri || p2Recording ? p2Duration : p1Duration;
   const recordPlayer = p1Locked ? 2 : 1;
   const recordDisabled = captureBusy || processing || (p1Locked && !p2Ready);
+  const webPadHeight = step === 0 ? (compact ? 116 : 152) :
+    Math.max(74, Math.min(136, Math.floor((height - (compact ? 334 : 420) - (step === 2 ? 38 : 0)) / 2)));
 
   function pad(id: string, title: string, hint: string, icon: React.ComponentProps<typeof IconSymbol>['name'],
     disabled: boolean, onPress: () => void, record = false) {
+    if (isWeb) {
+      const disc = compact ? 42 : 60;
+      return <Pressable testID={'reverse-singing-' + id} accessibilityRole="button" accessibilityLabel={title + ', ' + hint}
+        disabled={disabled} onPress={onPress} style={({pressed}) => [styles.webPad, (pressed || disabled) && studio.disabled]}>
+        <LinearGradient colors={record ? ['#F64162', '#BE1C48'] : ['#8B62F6', '#6240C8']}
+          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.webFace, { minHeight: webPadHeight }]}>
+          <View style={[styles.webDisc, { height: disc, width: disc }]}>
+            <IconSymbol name={icon} color="#FFF" size={disc * .52} />
+          </View>
+          <View style={styles.webPadCopy}>
+            <Text style={[styles.webTitle, compact && {fontSize: 20}]}>{title}</Text>
+            <Text style={styles.webHint}>{hint}</Text>
+          </View>
+        </LinearGradient>
+      </Pressable>;
+    }
     return <Pressable testID={'reverse-singing-' + id} accessibilityRole="button" accessibilityLabel={title + ', ' + hint}
       disabled={disabled} onPress={onPress} style={[styles.pad, { minHeight: padHeight }, disabled && studio.disabled]}>
       {({ pressed }) => <LinearGradient colors={record ? ['#FC536D', '#BF1E4E'] : ['#9977FF', '#6440D8']}
@@ -741,17 +760,22 @@ export function ReverseSingingSession({ session }: Props) {
     </View>
     <View style={studio.between}>
       <View style={{ flex: 1, gap: 4 }}>
+        {isWeb && step !== 2 && <SecondaryPlayerLabel name={step === 0 ? p1Name : p2Name}>
+          <Text numberOfLines={1} style={[studio.hint, { color: WebDesign.success }]}>{step === 0 ? p1Name : p2Name}</Text>
+        </SecondaryPlayerLabel>}
         <Text style={[studio.title, compact && { fontSize: 21 }]}>
           {step === 0 ? 'Sing a short line' : step === 1 ? 'Sing it backwards' : 'How close was it?'}
         </Text>
-        <Text style={studio.hint}>
-          {step === 0 ? p1Name + ' · Record a sound for your friend.' :
+        <Text style={studio.hint} numberOfLines={isWeb ? 2 : undefined}>
+          {isWeb ? (step === 2 ? 'Compare both takes.' :
+            step === 0 ? 'Record a sound for your friend.' : 'Listen, then copy the sound.') :
+            step === 0 ? p1Name + ' · Record a sound for your friend.' :
             step === 1 ? (compact ? 'Listen, then imitate the sound.' : p2Name + ' · Listen, then imitate the sound.') :
               compact ? 'Compare result and original.' : 'Play the result and compare it with the original.'}
         </Text>
       </View>
       {p1Locked && <Pressable testID="reverse-singing-retry" accessibilityRole="button" accessibilityLabel="Restart round"
-        disabled={controlsBusy} onPress={retryRound} style={[styles.retry, controlsBusy && studio.disabled]}>
+        disabled={controlsBusy} onPress={retryRound} style={[styles.retry, isWeb && styles.webTarget, controlsBusy && studio.disabled]}>
         <IconSymbol name="arrow.counterclockwise" size={21} color="#FFF" />
       </Pressable>}
     </View>
@@ -759,36 +783,39 @@ export function ReverseSingingSession({ session }: Props) {
         <View testID="reverse-singing-mic-error" style={styles.errorBanner}>
           <IconSymbol name="exclamationmark.triangle.fill" size={20} color={Colors.yellow} />
           <Text style={styles.errorBannerText}>{micError}</Text>
-          <Pressable testID="reverse-singing-dismiss-error" accessibilityRole="button" accessibilityLabel="Dismiss error" onPress={() => setMicError(null)}>
+          <Pressable testID="reverse-singing-dismiss-error" accessibilityRole="button" accessibilityLabel="Dismiss error" onPress={() => setMicError(null)} style={isWeb && styles.webTarget}>
             <IconSymbol name="xmark" size={16} color="rgba(255,255,255,0.7)" />
           </Pressable>
         </View>
       )}
-    <View style={[studio.panel, compact && { padding: 10, gap: 4 }]}>
-      <View style={[studio.between, { minHeight: 32 }]}>
+    <View style={[studio.panel, isWeb && WebDesign.panel, compact && { padding: 10, gap: 4 },
+      isWeb && compact && {paddingVertical: step === 2 ? 0 : 6}]}>
+      <View style={[studio.between, { minHeight: isWeb ? WebDesign.touchSize : 32 }]}>
         <Text style={studio.label}>{p2Recording || p2Uri ? 'Mimic' : 'Original'}</Text>
         {isPlaying ? <Pressable testID="reverse-singing-stop-playback" accessibilityRole="button"
-          accessibilityLabel="Stop playback" onPress={stopPlayback} hitSlop={6} style={styles.stop}>
+          accessibilityLabel="Stop playback" onPress={stopPlayback} hitSlop={6} style={[styles.stop, isWeb && {minHeight: WebDesign.touchSize}]}>
           <IconSymbol name="stop.fill" size={14} color="#FFF" />
           <Text style={studio.label}>Stop</Text>
         </Pressable> : <Text accessibilityLiveRegion="polite" style={studio.hint}>
           {recordingNow ? 'Recording · ' + duration + 's' : processing ? 'Reversing…' : p1Uri ? 'Saved · ' + duration + 's' : 'Ready'}
         </Text>}
       </View>
+      {isWeb ? !(compact && step === 2) && <StudioWave height={compact ? 22 : 48} idle={!p1Locked && !recordingNow}
+        color={recordingNow ? '#FF7287' : isPlaying ? '#6DE7CE' : '#BB9BFF'} /> :
       <View accessible={false} style={[styles.wave, { height: compact ? 28 : 46 }]}>
         {WAVEFORM_BARS.map((size, i) => <View key={i} style={{
           width: 5, borderRadius: 4, height: (p1Locked || recordingNow ? size : 5) * (compact ? 0.6 : 1),
           backgroundColor: recordingNow ? '#FF7287' : isPlaying ? '#6DE7CE' : '#BB9BFF',
         }} />)}
-      </View>
+      </View>}
     </View>
-    <View style={studio.row}>
-      {step === 1 && pad('p1-play-reverse', 'Reverse', 'Tap to listen', 'backward.fill',
+    <View style={isWeb ? styles.webPads : studio.row}>
+      {step === 1 && pad('p1-play-reverse', isWeb ? 'Play reverse' : 'Reverse', isWeb ? 'Listen as often as you like' : 'Tap to listen', 'backward.fill',
         !p1ReversedUri || playbackBlocked, () => playSound(p1ReversedUri))}
-      {step === 2 && pad('p2-result', 'Result', 'Reversed mimic', 'play.fill',
+      {step === 2 && pad('p2-result', isWeb ? 'Play result' : 'Result', 'Reversed mimic', 'play.fill',
         !p2ReversedUri || playbackBlocked, () => playSound(p2ReversedUri))}
-      {pad(p1Locked ? 'p2-record' : 'p1-record', recordingNow ? 'Stop' : p2Uri ? 'Re-record' : 'Record',
-        recordingNow ? 'Save this take' : p1Locked ? 'Your mimic' : 'Tap again to stop',
+      {pad(p1Locked ? 'p2-record' : 'p1-record', recordingNow ? 'Stop' : p2Uri ? 'Re-record' : isWeb && p1Locked ? 'Record mimic' : 'Record',
+        recordingNow ? 'Save this take' : !isWeb && p1Locked ? 'Your mimic' : 'Tap again to stop',
         recordingNow ? 'stop.fill' : 'mic.fill', recordDisabled,
         () => recordingNow ? stopRecording(recordPlayer) : startRecording(recordPlayer), true)}
     </View>
@@ -812,6 +839,14 @@ export function ReverseSingingSession({ session }: Props) {
 }
 
 const styles = StyleSheet.create({
+  webTarget: { width: WebDesign.touchSize, height: WebDesign.touchSize, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
+  webPads: { width: '100%', flexDirection: 'column', gap: 12 },
+  webPad: { width: '100%', borderRadius: 20, overflow: 'hidden' },
+  webFace: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 10 },
+  webDisc: { borderRadius: 40, backgroundColor: '#FFFFFF2B', alignItems: 'center', justifyContent: 'center' },
+  webPadCopy: { flex: 1, gap: 4 },
+  webTitle: { color: '#FFF', fontFamily: 'Viral-Black', fontSize: 24 },
+  webHint: { color: '#FFF', fontSize: 13, fontWeight: '600' },
   step: { flex: 1, borderBottomWidth: 3, paddingBottom: 9 },
   stepText: { fontSize: 13, fontWeight: '700' },
   pad: { flex: 1, borderRadius: 24, overflow: 'hidden' },

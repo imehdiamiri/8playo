@@ -43,6 +43,7 @@ export function ScreenHeader({
   const { width } = useWindowDimensions();
   const narrowNative = Platform.OS !== 'web' && width < 400;
   const slotWidth = narrowNative ? 64 : SCREEN_LAYOUT.headerSlot;
+  const roundBack = Platform.OS === 'web' && leftIcon === 'chevron.left' && !leftLabel;
 
   return (
     <View style={{ paddingTop: (includeTopInset ? insets.top : 0) + 8, paddingBottom: 10, backgroundColor: '#08080F' }}>
@@ -57,7 +58,11 @@ export function ScreenHeader({
       {/* Left button slot */}
       {onLeftPress ? (
         <TouchableOpacity testID={leftTestID} onPress={onLeftPress} style={[styles.leftButton, { width: slotWidth }]} accessibilityRole="button" accessibilityLabel={leftLabel || "Back"}>
-          {leftIcon ? <IconSymbol name={leftIcon as any} size={18} color={leftColor} /> : null}
+          {roundBack ? (
+            <View style={styles.roundBack}>
+              <IconSymbol name="chevron.left" size={22} color="white" />
+            </View>
+          ) : leftIcon ? <IconSymbol name={leftIcon as any} size={18} color={leftColor} /> : null}
           {leftLabel ? (
             <Text style={[styles.leftButtonText, { color: leftColor }, leftIcon ? { marginLeft: 2 } : null]} numberOfLines={1}>
               {leftLabel}
@@ -95,6 +100,10 @@ export function ScreenHeader({
 }
 
 const styles = StyleSheet.create({
+  roundBack: {
+    width: 44, height: 44, borderRadius: 22, backgroundColor: '#1E1F30',
+    borderWidth: 1, borderColor: '#393D54', alignItems: 'center', justifyContent: 'center',
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

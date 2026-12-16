@@ -7,6 +7,39 @@ const id = key => `[data-testid="${key}"]`;
 const widths = [[390, 844], [320, 568], [844, 390], [1440, 900]];
 const settle = () => new Promise(resolve => setTimeout(resolve, 450));
 
+async function verifyColorIntro(page, click) {
+  await page.goto('https://layout.invalid/game/color_match', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector(id('color-intro-steps'));
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [...widths, [360, 740], [568, 320], [768, 1024]]) {
+    await page.setViewport({ width, height });
+    await settle();
+    const boxes = await page.evaluate(() => {
+      const box = key => document.querySelector('[data-testid="' + key + '"]').getBoundingClientRect().toJSON();
+      return ['game-detail-hero-img', 'instruction-step-1', 'instruction-step-2', 'instruction-step-3',
+        'game-detail-play-solo', 'game-detail-mode-singleDevice', 'bottom-tab-bar'].map(box);
+    });
+    const [cover, look, mix, compare, solo, group, menu] = boxes;
+    console.log('Color intro', width, 'cover', Math.round(cover.width), 'group clearance', Math.round(menu.top - group.bottom));
+    assert(cover.width > 100 && Math.abs(cover.width * 250 / 378 - cover.height) < 1);
+    assert(look.right < mix.left && mix.right < compare.left && look.top === compare.top);
+    assert(solo.height >= 48 && group.height >= 48 && (solo.bottom < group.top || solo.right < group.left));
+    assert(boxes.every(rect => rect.left >= -1 && rect.right <= width + 1));
+    await page.screenshot({ path: '.expo/color-intro-' + width + '.png' });
+    assert(group.bottom <= menu.top + 1, 'group action above tab bar');
+  }
+  await click('game-detail-mode-singleDevice');
+  await page.waitForSelector(id('setup-start-button'));
+  assert.equal(new URL(page.url()).pathname, '/game/color_match/setup');
+  await click('setup-back-btn');
+  await click('game-detail-play-solo');
+  await page.waitForSelector(id('color-match-guess-swatch'));
+  assert.equal(new URL(page.url()).pathname, '/game/color_match/session');
+  await click('session-exit-button');
+  await click('action-confirm');
+  await page.waitForSelector(id('games-grid'));
+}
+
 async function verifyMemoryPath(page, click) {
   await page.goto('https://layout.invalid/game/memory_path/setup', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector(id('memory-path-settings'));
@@ -19,6 +52,11 @@ async function verifyMemoryPath(page, click) {
   await expectSteps(9);
   await click('memory-path-more');
   await expectSteps(10);
+  const summary = () => page.$eval(id('memory-path-summary'), el => el.textContent);
+  await click('setup-player-plus');
+  assert.equal(await summary(), '3 players · 6×6 · 10 steps');
+  await click('setup-player-minus');
+  assert.equal(await summary(), '2 players · 6×6 · 10 steps');
   for (const [width, height] of widths) {
     await page.setViewport({ width, height });
     await settle();
@@ -33,7 +71,16 @@ async function verifyMemoryPath(page, click) {
     }), 'Memory Path summary and controls at ' + width);
     await page.screenshot({ path: '.expo/memory-path-settings-' + width + '.png' });
   }
-  console.log('memory_path: board size, playable step count and Start summary PASS');
+  await click('memory-path-mode-turnBased');
+  await click('setup-start-button');
+  await click('session-exit-button');
+  await click('action-confirm');
+  await page.waitForSelector(id('games-grid'));
+  await click('game-card-touch-memory_path');
+  await click('game-detail-mode-singleDevice');
+  await expectSteps(10);
+  assert.match(await page.$eval(id('memory-path-mode-hint'), el => el.textContent), /3 tries/);
+  console.log('memory_path: size, mode, step count, players, Start summary and saved settings PASS');
 }
 
 async function verifyTapOrder(page, click) {
@@ -118,6 +165,7 @@ async function verifyColorTrap(page, click) {
   const browser = await puppeteer.launch({ headless: true });
   try {
     const { page, errors, click } = await openReviewLibrary(browser);
+    await verifyColorIntro(page, click);
     await verifyMemoryPath(page, click);
     for (const [game, verify] of [['tap_in_order', verifyTapOrder], ['color_trap', verifyColorTrap]]) {
       await page.setViewport({ width: 390, height: 844 });

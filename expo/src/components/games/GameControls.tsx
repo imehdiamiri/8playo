@@ -41,6 +41,7 @@ export function GameSlider({ label, icon, value, min, max, onChange, onComplete,
         <Text style={[s.label, compact && { fontSize: 12 }]}>{label}</Text>
       </View> : <Text style={s.label}>{label}</Text>}
       {!compact && formatValue && <Text style={s.value}>{formatValue(value)}</Text>}
+      {isWeb && !formatValue && <IconSymbol name="slider.horizontal.3" size={18} color={D.muted} />}
     </View>
     <View style={{ flex: compact ? 1 : undefined, marginHorizontal: 16 }}>
       <View testID={testID} onLayout={e => setWidth(e.nativeEvent.layout.width)} {...responders}
@@ -77,8 +78,14 @@ export function MatchPreview({ color }: { color: string }) {
   const compact = useCompactGame();
   const height = useContext(MatchHeightContext);
   // Reserve the three drag targets, their labels, the submit gap and footer.
-  const controlsHeight = isWeb ? (compact ? 324 : 500) : (compact ? 292 : 472);
+  const controlsHeight = isWeb ? (compact ? 286 : 456) : (compact ? 292 : 472);
   const swatchHeight = Math.max(76, Math.min(compact ? 200 : 300, height - controlsHeight));
+  if (isWeb) return <View testID="color-match-guess-swatch" style={[s.webSwatch, { height: swatchHeight, backgroundColor: color }]}>
+    <View style={s.swatchTag}>
+      <IconSymbol name="paintpalette.fill" color="#fff" size={16} />
+      <Text style={s.swatchTagText}>Your color</Text>
+    </View>
+  </View>;
   return <View style={[s.preview, { flexDirection: 'column', alignItems: 'stretch', padding: compact ? 8 : 12, gap: 8 }]}>
     <View testID="color-match-guess-swatch" style={{ width: '100%', height: swatchHeight, borderRadius: 14, backgroundColor: color, borderWidth: 1, borderColor: '#FFFFFF33' }} />
     <Text style={[s.previewLabel, { fontSize: compact ? 13 : 14 }]}>Your color</Text>
@@ -99,24 +106,30 @@ export function MatchShare({ game, score, total }: { game: string; score: number
   return <View style={{ alignItems: 'center' }}>
     {!!total && <Text style={{ color: D.text }}>Total · {total}</Text>}
     <Pressable onPress={share} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 24 }}>
-      <Text style={{ color: D.text, fontWeight: '600' }}>{copied ? 'Copied' : 'Share result'}</Text>
+      <View style={s.iconLabel}>
+        {isWeb && <IconSymbol name={copied ? 'checkmark' : 'square.and.arrow.up'} color={D.text} size={17} />}
+        <Text style={{ color: D.text, fontWeight: '600' }}>{copied ? 'Copied' : 'Share result'}</Text>
+      </View>
     </Pressable>
   </View>;
 }
 
 const s = StyleSheet.create({
+  webSwatch: { width: '100%', borderRadius: D.radius, borderWidth: 1, borderColor: '#FFFFFF33', justifyContent: 'flex-end', alignItems: 'flex-start', padding: 14 },
+  swatchTag: { flexDirection: 'row', gap: 6, alignItems: 'center', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#081326AA', borderColor: '#FFFFFF33', borderWidth: 1 },
+  swatchTagText: { color: '#FFF', fontSize: 13, fontWeight: '600' },
   card: { borderRadius: D.radius, backgroundColor: D.surface, borderWidth: 1, borderColor: D.border },
   preview: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: D.radius, backgroundColor: '#20283A', borderWidth: 1, borderColor: '#3A4862' },
   previewLabel: { color: D.text, fontSize: 16, fontWeight: '700' },
   action: { backgroundColor: D.primary, borderRadius: D.buttonRadius, paddingHorizontal: 20, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center' },
-  actionText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  actionText: isWeb ? { color: '#FFF', fontSize: 18, fontFamily: 'Viral-Black' } : { color: '#FFF', fontSize: 16, fontWeight: '700' },
   slider: { width: '100%', paddingVertical: 0 },
   sliderCompact: { flexDirection: 'row', alignItems: 'center', paddingVertical: 0 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
   labelCompact: { width: 72, paddingHorizontal: 0 },
   iconLabel: { flexDirection: 'row', gap: 4, alignItems: 'center' },
-  label: { color: D.text, fontSize: 13, fontWeight: '600' },
-  value: { color: D.muted, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  label: { color: D.text, fontSize: isWeb ? 14 : 13, fontWeight: '600' },
+  value: { color: isWeb ? D.text : D.muted, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   trackTouch: { height: D.touchSize, justifyContent: 'center', ...webSliderGestureStyle },
   thumb: { position: 'absolute', top: (D.touchSize - 32) / 2, width: 32, height: 32, marginLeft: -16, borderRadius: 16, backgroundColor: '#FFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D6DDE8' },
 });

@@ -42,6 +42,13 @@ const MP_MODES = [
   { id: 'timeRace', title: 'Time Race', icon: 'timer' },
   { id: 'turnBased', title: 'Turn-Based', icon: 'arrow.trianglehead.2.clockwise.rotate.90' },
 ];
+const MP_DEFAULTS: Record<string, number> = { easy: 6, medium: 10, hard: 14, expert: 18 };
+
+function pathLengthFor(difficulty: string, saved?: number) {
+  const size = MP_DIFFICULTIES.find(d => d.id === difficulty)?.gridSize ?? 5;
+  const length = typeof saved === 'number' && Number.isInteger(saved) ? saved : MP_DEFAULTS[difficulty] ?? 6;
+  return Math.min(Math.max(length, size - 1), Math.floor(size * size / 2));
+}
 
 const TIO_GRID_SIZES = [4, 5, 6, 7];
 const TIO_TILE_OPTIONS: Record<number, number[]> = {
@@ -142,7 +149,12 @@ export default function GameSetupScreen() {
     if (!saved) return;
     if (id === 'eye_sight' && DIFFICULTIES.some(d => d.id === saved.difficulty)) setEyeDifficulty(saved.difficulty);
     if (id === 'memory_grid' && saved.gridSize) setMgGridSize(saved.gridSize);
-    if (id === 'memory_path') {
+    if (id === 'memory_path' && isWeb) {
+      const difficulty = MP_DIFFICULTIES.find(d => d.id === saved.gridSize)?.id ?? 'easy';
+      setMpDifficulty(difficulty);
+      setMpGameMode(saved.gameMode === 'turnBased' ? 'turnBased' : 'timeRace');
+      setMpSteps(pathLengthFor(difficulty, saved.pathLength));
+    } else if (id === 'memory_path') {
       if (saved.gameMode) setMpGameMode(saved.gameMode);
       if (saved.gridSize) setMpDifficulty(saved.gridSize);
       if (saved.pathLength) setMpSteps(saved.pathLength);
@@ -168,15 +180,9 @@ export default function GameSetupScreen() {
     if (!opts.includes(tioTileCount)) setTioTileCount(opts[1] || opts[0]);
   }, [tioGridSize]);
 
-  // Clamp MP steps when difficulty changes
+  // Web changes the size and length together, preserving a restored custom length.
   useEffect(() => {
-    const diff = MP_DIFFICULTIES.find(d => d.id === mpDifficulty);
-    if (!diff) return;
-    const sz = diff.gridSize;
-    const minSteps = Math.max(3, sz - 1);
-    const maxSteps = Math.floor(sz * sz / 2);
-    const defaults: Record<string, number> = { easy: 6, medium: 10, hard: 14, expert: 18 };
-    setMpSteps(Math.min(Math.max(defaults[mpDifficulty] || 6, minSteps), maxSteps));
+    if (!isWeb) setMpSteps(pathLengthFor(mpDifficulty));
   }, [mpDifficulty]);
 
   if (!game) {
@@ -273,6 +279,7 @@ export default function GameSetupScreen() {
       }
       case 'memory_path': {
         const diff = MP_DIFFICULTIES.find(d => d.id === mpDifficulty);
+        if (isWeb) return `${playerCount} players · ${diff?.gridSize}×${diff?.gridSize} · ${stepsToFind} steps`;
         const mode = MP_MODES.find(m => m.id === mpGameMode);
         return `${diff?.gridSize}×${diff?.gridSize} · ${stepsToFind} steps · ${mode?.title}`;
       }
@@ -307,8 +314,8 @@ export default function GameSetupScreen() {
       <AppBackgroundView />
       
       <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader title={game.name} subtitle="Setup" maxWidth={SCREEN_LAYOUT.form}
-        leftLabel="Back" leftIcon="chevron.left" leftTestID="setup-back-btn"
+      <ScreenHeader title={game.name} subtitle={webPath ? undefined : 'Setup'} maxWidth={SCREEN_LAYOUT.form}
+        leftLabel={webPath ? undefined : 'Back'} leftIcon="chevron.left" leftTestID="setup-back-btn"
         onLeftPress={() => {
           if (Platform.OS !== 'web' && router.canGoBack()) router.back();
           else router.dismissTo(`/game/${id}` as any);
@@ -316,12 +323,13 @@ export default function GameSetupScreen() {
 
       <ScrollView 
         testID="setup-scroll" style={st.scrollView}
-        contentContainerStyle={[st.scrollContent, { paddingTop: 12 }]}
+        contentContainerStyle={[st.scrollContent, webPath ? { paddingTop: 4, gap: 12 } : { paddingTop: 12 }]}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
       >
         
         <SetupPlayersSection
+          compact={webPath}
           playerCount={playerCount}
           playerNames={playerNames}
           minPlayers={game.minPlayers}
@@ -435,34 +443,41 @@ export default function GameSetupScreen() {
           <>
             <View style={st.card}>
               <View style={st.cardHeader}>
-                <IconSymbol name="gamecontroller.fill" size={16} color="#00C7BE" />
-                <Text style={[st.cardTitle, { color: '#00C7BE' }]}>Game Mode</Text>
+                {!webPath && <IconSymbol name="gamecontroller.fill" size={16} color="#00C7BE" />}
+                <Text style={[st.cardTitle, { color: webPath ? 'white' : '#00C7BE' }]}>{webPath ? 'Game mode' : 'Game Mode'}</Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
                 {MP_MODES.map(gm => {
                   const sel = mpGameMode === gm.id;
                   return (
                     <TouchableOpacity key={gm.id} onPress={() => setMpGameMode(gm.id)}
-                      style={[st.modeChip, sel && { borderColor: 'rgba(0,199,190,0.5)', backgroundColor: 'rgba(0,199,190,0.2)' }]}>
-                      <IconSymbol name={gm.icon as any} size={22} color={sel ? '#00C7BE' : 'rgba(255,255,255,0.4)'} />
-                      <Text style={[st.modeChipTx, sel && { color: '#fff' }]}>{gm.title}</Text>
+                      testID={`memory-path-mode-${gm.id}`} accessibilityRole="button" accessibilityState={{ selected: sel }}
+                      style={[st.modeChip, webPath && st.pathMode, sel && (webPath ? st.selectedPath : { borderColor: 'rgba(0,199,190,0.5)', backgroundColor: 'rgba(0,199,190,0.2)' })]}>
+                      <IconSymbol name={gm.icon as any} size={webPath ? 18 : 22} color={webPath ? (sel ? '#DDD1FF' : '#C5CCDC') : (sel ? '#00C7BE' : 'rgba(255,255,255,0.4)')} />
+                      <Text style={[st.modeChipTx, webPath && st.pathModeText, sel && { color: '#fff' }]}>{gm.title}</Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
+              {webPath && <Text testID="memory-path-mode-hint" accessibilityLiveRegion="polite" style={[st.pathHint, { marginTop: 8 }]}>
+                {mpGameMode === 'timeRace' ? 'Finish the path in the shortest time.' : 'Each player gets 3 tries to finish the path.'}
+              </Text>}
             </View>
 
             {/* Keep the grid and its dependent step range together on web. */}
             <View style={st.card} testID="memory-path-settings">
               <View style={st.cardHeader}>
-                <IconSymbol name="square.grid.3x3" size={16} color="#00C7BE" />
-                <Text style={[st.cardTitle, { color: '#00C7BE' }]}>Grid Size</Text>
+                {!webPath && <IconSymbol name="square.grid.3x3" size={16} color="#00C7BE" />}
+                <Text style={[st.cardTitle, { color: webPath ? 'white' : '#00C7BE' }]}>{webPath ? 'Grid size' : 'Grid Size'}</Text>
               </View>
               <View style={st.memoryChoices}>
                 {MP_DIFFICULTIES.map(diff => {
                   const sel = mpDifficulty === diff.id;
                   return (
-                    <TouchableOpacity key={diff.id} testID={`memory-path-size-${diff.gridSize}`} onPress={() => setMpDifficulty(diff.id)}
+                    <TouchableOpacity key={diff.id} testID={`memory-path-size-${diff.gridSize}`} onPress={() => {
+                      if (webPath && !sel) setMpSteps(pathLengthFor(diff.id));
+                      setMpDifficulty(diff.id);
+                    }}
                       accessibilityRole="button" accessibilityState={{ selected: sel }}
                       accessibilityLabel={`${diff.gridSize} by ${diff.gridSize}`}
                       style={[st.optionChip, st.memoryChoice, sel && (isWeb ? st.selectedPath : { borderColor: diff.color + '80', backgroundColor: diff.color + '33' })]}>
@@ -472,7 +487,10 @@ export default function GameSetupScreen() {
                 })}
               </View>
               {isWeb && <View style={st.pathControls}>
-                <Text style={[st.cardTitle, { color: '#F4F7FC' }]}>Path length</Text>
+                <View>
+                  <Text style={[st.cardTitle, { color: '#F4F7FC' }]}>Path length</Text>
+                  <Text style={st.pathHint}>Steps to remember</Text>
+                </View>
                 <View style={st.pathAdjust}>
                   <TouchableOpacity testID="memory-path-less" accessibilityRole="button" accessibilityLabel="Shorter path"
                     disabled={mpSteps <= mpMinSteps} onPress={() => setMpSteps(s => Math.max(mpMinSteps, s - 1))}
@@ -728,9 +746,12 @@ const st = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 15, fontWeight: '600', ...(isWeb && { fontFamily: 'Viral-Bold', fontSize: 17 }) },
 
-  selectedPath: { borderColor: WebDesign.accent, backgroundColor: '#443176' },
+  selectedPath: { borderColor: WebDesign.accent, backgroundColor: '#36265F' },
+  pathHint: { fontSize: 13, lineHeight: 18, color: '#C7D0E2' },
+  pathMode: { flexDirection: 'row', justifyContent: 'center', minHeight: WebDesign.touchSize, gap: 6, paddingHorizontal: 4 },
+  pathModeText: { flexShrink: 1, textAlign: 'center', color: '#E3E4EE', fontSize: 14 },
   pathControls: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderColor: WebDesign.panel.borderColor },
-  pathAdjust: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pathAdjust: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 'auto' },
   pathValue: { ...WebDesign.numbers, color: 'white', fontWeight: '600', textAlign: 'center', minWidth: 60 },
   pathSummary: { ...WebDesign.numbers, color: '#CED0E4', fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: 12 },
   memoryChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: isWeb ? 12 : 10 },

@@ -1,5 +1,12 @@
 # Release log
 
+### December 16, 2026 — S4–S18 web review
+
+- Checkpoint `checkpoint/web-screens-cf74d0a`. Implemented the selected introduction, setup, recording, color, sound, Tools, card, timer, bottle, friends, profile, sign-in and nickname patterns. See DESIGN_GUIDE.md v1.1. The separate shared-screen experiments remain proposals. Preserved all 16 selected covers and G/R behavior. Fixed the Memory Path restore override and a late web timer scroll event after preset selection.
+- Reproduced input focus loss during the last onboarding scroll-snap event and disabled drag-based keyboard dismissal on web. Immediate typing retained the complete nickname in three browser widths. The 57 setup viewport cases passed across six widths.
+- Local `npm run typecheck`, `npm test -- --runInBand` (423 tests), and one-off Expo web exports passed. Checked Color Match entry at seven dimensions, both start paths, Memory Path mode, player count and length after re-entry, timing of card promotions (36), 48 artwork pairs, game cues, a synthetic microphone, sound playback, color controls, 8/16/30-player bottle geometry and timer controls. Rechecked account entry, optional name and authenticated UI with intercepted local fixtures.
+- Target is https://8playo.com/ via main CI, Hosting only. No backend or mobile publication. No real user records, external sign-in, physical microphones or native devices used for the local browser checks. Safari and physical-device review remain open.
+
 ### December 16, 2026 — web artwork, game feedback and shared controls
 
 - Checkpoint `checkpoint/web-design-3794862`. Use the selected cover on all 16 web details, a single 1 px stroke on tiles, topics and ready cards, and the R1–R6 web baseline in DESIGN_GUIDE.md. Prevent duplicate libraries after retired purchase links. Alternate screen designs stay in local review.

@@ -62,6 +62,12 @@ export default function Root({ children }: PropsWithChildren) {
           outline-offset: 3px;
         }
         [role="slider"]:focus-visible { outline-offset: -2px; border-radius: 12px; }
+        [data-testid^="account-input-"]:focus-within,
+        [data-testid="friends-name"]:focus-visible {
+          outline: 2px solid #BCA7FF;
+          outline-offset: 2px;
+        }
+        [data-testid^="account-input-"]:focus-within input:focus { outline: none; }
         input, textarea, select { font-size: max(16px, 1em) !important; }
       ` }} />
     </head>

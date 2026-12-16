@@ -18,6 +18,8 @@ import { useAuthStore } from '@/src/store/useAuthStore';
 import { showToast } from '@/src/components/ToastOverlay';
 import { ReportUserSheet } from '@/src/components/ReportUserSheet';
 import { isWeb } from '@/src/utils/platform';
+import { FriendsIllustration } from '@/src/components/WebAccountArt';
+import { WebDesign } from '@/src/theme/WebDesign';
 
 // Platform-safe BlurView
 let BlurViewComponent: any = null;
@@ -28,7 +30,7 @@ const SurfaceBlur = ({ style, children, intensity = 25 }: any) => {
   if (Platform.OS === 'ios' && BlurViewComponent) {
     return <BlurViewComponent intensity={intensity} tint="dark" style={style}>{children}</BlurViewComponent>;
   }
-  return <View style={[style, { backgroundColor: 'rgba(20,20,30,0.92)' }]}>{children}</View>;
+  return <View style={[style, isWeb ? WebDesign.panel : { backgroundColor: 'rgba(20,20,30,0.92)' }]}>{children}</View>;
 };
 
 type TabKey = 'offline' | 'online' | 'rooms';
@@ -49,6 +51,8 @@ export default function FriendsScreen() {
   const [activeTab, setActiveTab] = useState<TabKey>('offline');
 
   const [draftFriendName, setDraftFriendName] = useState<string>('');
+  // Onboarding also stores the local player. Only friends count toward this empty state.
+  const hasLocalFriends = isWeb ? offlineFriends.some(friend => friend.id !== 'me') : offlineFriends.length > 0;
   const [editingOfflineFriendID, setEditingOfflineFriendID] = useState<string | null>(null);
   const [editingOfflineFriendName, setEditingOfflineFriendName] = useState<string>('');
 
@@ -186,9 +190,9 @@ export default function FriendsScreen() {
           <ProfileButton testID="friends-profile-btn" onPress={() => router.push('/profile')} />
         </View>
 
-        <Text style={styles.intro}>{activeTab === 'offline' ? 'Save names for games you play on this device.'
+        {!isWeb && <Text style={styles.intro}>{activeTab === 'offline' ? 'Save names for games you play on this device.'
           : activeTab === 'online' ? 'Find friends by username and manage requests.'
-          : 'Join a private room or pick a game to host.'}</Text>
+          : 'Join a private room or pick a game to host.'}</Text>}
         {!currentUserId && (
           <TouchableOpacity accessibilityRole="button" style={styles.loginCard} onPress={() => router.push('/auth')}>
             <IconSymbol name="person.crop.circle" size={22} color={Colors.blue} />
@@ -235,31 +239,40 @@ export default function FriendsScreen() {
         {activeTab === 'offline' && (
           <View style={styles.tabContent}>
             <SurfaceBlur style={styles.surfaceCard}>
+              {isWeb && <>
+                <View style={styles.webTitleRow}>
+                  <IconSymbol name="person.2.fill" size={22} color="#FF87A5" />
+                  <Text style={styles.webHeading}>Local players</Text>
+                </View>
+                <Text style={styles.webHint}>Save names on this device to add friends to a game in one tap.</Text>
+              </>}
               <View style={styles.addFriendRow}>
                 <TextInput 
                   style={styles.inputField}
-                  placeholder="Add a name"
+                  testID={isWeb ? 'friends-name' : undefined}
+                  placeholder={isWeb ? 'Enter a name' : 'Add a name'}
                   accessibilityLabel="New local player name"
                   maxLength={32}
-                  placeholderTextColor="rgba(255,255,255,0.4)"
+                  placeholderTextColor={isWeb ? '#B8BDD0' : 'rgba(255,255,255,0.4)'}
                   autoCapitalize="words"
                   value={draftFriendName}
                   onChangeText={setDraftFriendName}
                   onSubmitEditing={handleAddOfflineFriend}
                   returnKeyType="done"
                 />
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add local player" style={styles.addBtn} onPress={handleAddOfflineFriend}>
-                  <IconSymbol name="plus" size={18} color="white" />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add local player" testID={isWeb ? 'friends-add' : undefined} style={[styles.addBtn, isWeb && styles.webAdd]} onPress={handleAddOfflineFriend}>
+                  <IconSymbol name="plus" size={18} color={isWeb ? '#220D19' : 'white'} />
+                  {isWeb && <Text style={styles.webAddText}>Add</Text>}
                 </TouchableOpacity>
               </View>
 
-              {offlineFriends.length === 0 ? (
-                <View style={styles.emptyStateContainer}>
+              {!hasLocalFriends ? (
+                !isWeb && <View style={styles.emptyStateContainer}>
                   <IconSymbol name="person.crop.circle.badge.plus" size={28} color="rgba(255,255,255,0.35)" />
                   <Text style={styles.emptyStateText}>No names yet</Text>
                 </View>
               ) : (
-                <View style={styles.listContainer}>
+                <View style={[styles.listContainer, isWeb && { marginTop: 12 }]}>
                   {offlineFriends.map((friend: any, index: number) => (
                     <View key={friend.id}>
                       {editingOfflineFriendID === friend.id ? (
@@ -288,7 +301,7 @@ export default function FriendsScreen() {
                               <Text style={styles.meBadgeText}>me</Text>
                             </View>
                           )}
-                          <View style={{ flex: 1 }} />
+                          {!isWeb && <View style={{ flex: 1 }} />}
                           {friend.id !== 'me' && (
                             <View style={styles.friendActions}>
                               <TouchableOpacity 
@@ -299,14 +312,14 @@ export default function FriendsScreen() {
                                   setEditingOfflineFriendName(friend.name);
                                 }}
                               >
-                                <IconSymbol name="pencil" size={13} color="rgba(255,255,255,0.7)" />
+                                <IconSymbol name="pencil" size={isWeb ? 18 : 13} color="rgba(255,255,255,0.7)" />
                               </TouchableOpacity>
                               <TouchableOpacity 
                                 style={styles.iconBtn}
                                 accessibilityRole="button" accessibilityLabel={`Remove ${friend.name}`}
                                 onPress={() => removeOfflineFriend(friend.id)}
                               >
-                                <IconSymbol name="trash" size={13} color="rgba(255, 69, 58, 0.85)" />
+                                <IconSymbol name="trash" size={isWeb ? 18 : 13} color={isWeb ? WebDesign.error : 'rgba(255, 69, 58, 0.85)'} />
                               </TouchableOpacity>
                             </View>
                           )}
@@ -318,6 +331,13 @@ export default function FriendsScreen() {
                 </View>
               )}
             </SurfaceBlur>
+            {isWeb && !hasLocalFriends && (
+              <View testID="friends-empty" style={[styles.emptyStateContainer, { paddingTop: 16, paddingBottom: 0 }]}>
+                <FriendsIllustration />
+                <Text style={[styles.webHeading, { fontSize: 24 }]}>Who’s playing?</Text>
+                <Text style={[styles.webHint, { maxWidth: 252, textAlign: 'center', marginVertical: 0 }]}>Enter a friend’s name above to start your player list.</Text>
+              </View>
+            )}
           </View>
         )}
 
@@ -635,7 +655,7 @@ const styles = StyleSheet.create({
   // Cards
   surfaceCard: {
     borderRadius: 16,
-    padding: 12,
+    padding: isWeb ? 16 : 12,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.06)',
     overflow: 'hidden',
@@ -661,8 +681,13 @@ const styles = StyleSheet.create({
   addFriendRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 12,
+    marginBottom: isWeb ? 0 : 12,
   },
+  webTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  webHeading: { fontFamily: 'Viral-Black', fontSize: 20, color: 'white' },
+  webHint: { color: '#CFD4E8', fontSize: 15, lineHeight: 22, marginTop: 8, marginBottom: 16 },
+  webAdd: { width: 84, flexDirection: 'row', gap: 4, backgroundColor: '#FF698A', borderRadius: 14 },
+  webAddText: { color: '#220D19', fontSize: 16, fontWeight: '700' },
   inputField: {
     flex: 1,
     minWidth: 0,
@@ -672,10 +697,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     color: 'white',
     fontSize: 16,
+    ...(isWeb && { ...WebDesign.rowOutline, minHeight: 52, borderRadius: 14, backgroundColor: '#0F111F' }),
   },
   addBtn: {
-    width: 44,
-    height: 44,
+    width: SCREEN_LAYOUT.touchTarget,
+    height: isWeb ? 52 : 44,
     backgroundColor: Colors.blue,
     borderRadius: 11,
     justifyContent: 'center',
@@ -737,8 +763,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   iconBtn: {
-    width: 44,
-    height: 44,
+    width: SCREEN_LAYOUT.touchTarget,
+    height: SCREEN_LAYOUT.touchTarget,
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 8,
     justifyContent: 'center',

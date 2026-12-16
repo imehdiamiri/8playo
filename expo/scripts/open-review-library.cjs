@@ -4,7 +4,7 @@ const path = require('path');
 const root = path.resolve(process.env.EXPO_REVIEW_DIR || '.expo/layout-review');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function openReviewLibrary(browser) {
+async function openReviewPage(browser) {
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844 });
   const errors = [], warnings = [], authRequests = [];
@@ -33,6 +33,11 @@ async function openReviewLibrary(browser) {
   });
 
   const click=async id=>{await page.waitForSelector('[data-testid="'+id+'"]');await page.click('[data-testid="'+id+'"]');};
+  return { page, errors, warnings, authRequests, click };
+}
+
+async function openReviewLibrary(browser) {
+  const { page, errors, click } = await openReviewPage(browser);
   await page.goto('https://layout.invalid/onboarding',{waitUntil:'networkidle0'});
   for(let i=0;i<2;i++){await click('onboarding-continue');await wait(500);}
   await page.type('[data-testid="onboarding-name"]','UI Reviewer');
@@ -46,4 +51,4 @@ async function openReviewLibrary(browser) {
   return { page, errors, click };
 }
 
-module.exports = { openReviewLibrary };
+module.exports = { openReviewLibrary, openReviewPage };

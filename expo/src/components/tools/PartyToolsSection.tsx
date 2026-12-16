@@ -1,6 +1,7 @@
 import { Colors } from '@/src/theme/Colors';
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { ToolIllustration } from './ToolIllustration';
 import { useRouter } from 'expo-router';
 
@@ -61,7 +62,8 @@ export function PartyToolsSection({ showsHeader = true }: PartyToolsSectionProps
                 style={({ pressed }) => [styles.cardContainer, pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] }]}
                 onPress={() => handlePress(tool.id)}
               >
-                <LiquidGlass variant="low" radius={22} shadow={false} style={styles.card}>
+                <LiquidGlass variant="low" radius={22} shadow={false} style={styles.card}
+                  tintColor={Platform.OS === 'web' ? tool.tint + '10' : undefined}>
                   <ToolIllustration tool={tool.id} />
                   <View style={styles.labelSlot}>
                     <Text adjustsFontSizeToFit numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.title}>{tool.title}</Text>
@@ -78,7 +80,7 @@ export function PartyToolsSection({ showsHeader = true }: PartyToolsSectionProps
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 20,
+    marginBottom: Platform.OS === 'web' ? 0 : 20,
   },
   header: {
     flexDirection: 'row',
@@ -122,6 +124,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
+    ...(Platform.OS === 'web' && { backgroundColor: WebDesign.panel.backgroundColor, borderWidth: 0 }),
     borderRadius: 22,
   },
   labelSlot: {
@@ -135,6 +138,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     color: 'white',
     fontSize: 14,
+    ...(Platform.OS === 'web' && { fontFamily: 'Viral-Black' }),
     textAlign: 'center',
     fontWeight: '700',
   },

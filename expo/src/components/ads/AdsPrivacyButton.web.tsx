@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { loadConsentTag } from '@/src/services/webAdsConsent';
+import { WebProfileAction } from '../WebProfileAction';
 
 export function AdsPrivacyButton() {
   const [loading, setLoading] = useState(false);
@@ -29,11 +30,10 @@ export function AdsPrivacyButton() {
       script.removeEventListener('error', unavailable);
     };
   }, [loading]);
-  return <div style={{ textAlign: 'center', color: '#BFD7F5' }}>
-    <button type="button" disabled={loading} style={{ minHeight: 48, padding: 16, color: 'inherit', background: 'transparent', border: 0 }}
-      onClick={() => { setMessage(''); setLoading(true); }}>
-      {loading ? 'Opening privacy choices…' : 'Advertising privacy choices'}
-    </button>
-    {message && <div role="status">{message}</div>}
-  </div>;
+  return <>
+    <WebProfileAction testID="profile-ad-choices" disabled={loading} button icon="options-outline"
+      label={loading ? 'Opening privacy choices…' : 'Ad privacy choices'}
+      onPress={() => { setMessage(''); setLoading(true); }} />
+    {message && <div role="status" style={{ color: '#BFD7F5' }}>{message}</div>}
+  </>;
 }

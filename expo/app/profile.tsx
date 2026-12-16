@@ -26,6 +26,8 @@ import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { openLegalPage } from '@/src/utils/openLegalPage';
 import { isWeb } from '@/src/utils/platform';
 import { AdsPrivacyButton } from '@/src/components/ads/AdsPrivacyButton';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { WebProfileAction } from '@/src/components/WebProfileAction';
 
 // Platform-safe BlurView
 let BlurViewComponent: any = null;
@@ -36,7 +38,7 @@ const SurfaceCard = ({ children, style, testID }: { children: React.ReactNode; s
   if (Platform.OS === 'ios' && BlurViewComponent) {
     return <BlurViewComponent tint="dark" intensity={40} style={[styles.surfaceCard, style]} testID={testID}>{children}</BlurViewComponent>;
   }
-  return <View style={[styles.surfaceCard, style, { backgroundColor: 'rgba(20,20,30,0.92)' }]} testID={testID}>{children}</View>;
+  return <View style={[styles.surfaceCard, isWeb ? WebDesign.panel : { backgroundColor: 'rgba(20,20,30,0.92)' }, style]} testID={testID}>{children}</View>;
 };
 
 const SectionHeaderView = ({ title, subtitle }: { title: string; subtitle?: string }) => (
@@ -172,7 +174,7 @@ export default function ProfileScreen() {
 
   // Compact Identity Card
   const renderIdentityCard = () => (
-    <SurfaceCard testID="profile-identity-card">
+    <SurfaceCard testID="profile-identity-card" style={isWeb && styles.webIdentity}>
       <View style={styles.identityRow}>
         <View style={styles.avatarContainer}>
           <View style={styles.avatarPlaceholder}>
@@ -188,7 +190,7 @@ export default function ProfileScreen() {
           <View style={styles.identityStatusRow}>
             <View style={[styles.statusDot, { backgroundColor: isGuest ? Colors.orange : Colors.green }]} />
             <Text style={styles.identityStatusText}>
-              {isGuest ? 'Playing on this device' : authAccount?.provider === 'apple' ? 'Apple account'
+              {isGuest ? 'Playing on this device' : isWeb ? 'Signed in' : authAccount?.provider === 'apple' ? 'Apple account'
                 : authAccount?.provider === 'google' ? 'Google account' : 'Username or email'}
             </Text>
           </View>
@@ -196,6 +198,7 @@ export default function ProfileScreen() {
             <Text style={styles.identityIdText}>ID #{authAccount.id.substring(0, 8)}</Text>
           )}
         </View>
+        {isWeb && <Ionicons name="sparkles" size={32} color={WebDesign.accent} accessible={false} />}
       </View>
     </SurfaceCard>
   );
@@ -242,19 +245,17 @@ export default function ProfileScreen() {
   );
 
   // Preferences Card
-  const renderPreferences = () => (
-    <SurfaceCard testID="profile-preferences-card">
-      <SectionHeaderView title="Preferences" subtitle="Sound and feedback settings." />
-      
-      <View style={styles.prefRow}>
+  const renderGameControls = () => (
+    <>
+      <View style={[styles.prefRow, isWeb && styles.webLine]}>
         <View style={styles.prefLeft}>
-          <Ionicons name="volume-high" size={20} color={Colors.white} />
+          <Ionicons name="volume-high" size={20} color={isWeb ? WebDesign.accent : Colors.white} />
           <Text style={styles.prefText}>Sound</Text>
         </View>
         <Switch 
           value={isSoundEnabled} 
           onValueChange={setSoundEnabled}
-          trackColor={{ false: Colors.whiteOverlay8, true: Colors.green }}
+          trackColor={{ false: Colors.whiteOverlay8, true: isWeb ? WebDesign.success : Colors.green }}
           thumbColor={Colors.white}
           testID="profile-sound-switch"
           accessibilityLabel="Sound"
@@ -263,19 +264,49 @@ export default function ProfileScreen() {
 
       <View style={styles.prefRow}>
         <View style={styles.prefLeft}>
-          <Ionicons name="phone-portrait-outline" size={20} color={Colors.white} />
+          <Ionicons name="phone-portrait-outline" size={20} color={isWeb ? WebDesign.accent : Colors.white} />
           <Text style={styles.prefText}>Vibration</Text>
         </View>
         <Switch 
           value={isVibrationEnabled} 
           onValueChange={setVibrationEnabled}
-          trackColor={{ false: Colors.whiteOverlay8, true: Colors.green }}
+          trackColor={{ false: Colors.whiteOverlay8, true: isWeb ? WebDesign.success : Colors.green }}
           thumbColor={Colors.white}
           testID="profile-vibration-switch"
           accessibilityLabel="Vibration"
         />
       </View>
 
+    </>
+  );
+
+  const renderPreferences = () => isWeb ? (
+    <>
+      <View style={styles.sectionContainer}>
+        <Text style={styles.webHeading}>Game preferences</Text>
+        <SurfaceCard testID="profile-preferences-card" style={styles.webGroup}>{renderGameControls()}</SurfaceCard>
+      </View>
+      {!isGuest && <WebProfileAction testID="profile-invite" icon="person-add-outline" label="Invite friends" invite
+        onPress={() => router.push('/invite')} />}
+      <View style={styles.sectionContainer}>
+        <Text style={styles.webHeading}>Privacy &amp; support</Text>
+        <SurfaceCard testID="profile-support-card" style={styles.webGroup}>
+          <WebProfileAction testID="profile-support" icon="help-buoy-outline" label="Help & safety"
+            onPress={() => openLegalPage('support')} />
+          <WebProfileAction testID="profile-privacy" icon="shield-checkmark-outline" label="Privacy policy"
+            onPress={() => openLegalPage('privacyPolicy')} />
+          <AdsPrivacyButton />
+          <WebProfileAction testID="profile-terms" icon="document-text-outline" label="Terms of service"
+            onPress={() => openLegalPage('termsOfService')} />
+          <WebProfileAction testID="profile-account-deletion" icon="trash-outline" label="Account deletion instructions"
+            onPress={() => openLegalPage('accountDeletion')} last />
+        </SurfaceCard>
+      </View>
+    </>
+  ) : (
+    <SurfaceCard testID="profile-preferences-card">
+      <SectionHeaderView title="Preferences" subtitle="Sound and feedback settings." />
+      {renderGameControls()}
       <View style={styles.prefDivider} />
 
       <TouchableOpacity style={styles.prefRow} onPress={() => openLegalPage('privacyPolicy')}>
@@ -308,17 +339,16 @@ export default function ProfileScreen() {
   const renderDangerZone = () => {
     if (isWeb) {
       return (
-        <SurfaceCard>
-          <SectionHeaderView title="Account" subtitle="Sign out of 8Playo on this browser." />
-          
-          <TouchableOpacity
-            style={styles.logoutBtn}
+        <View style={{ gap: 8, marginTop: 4 }}>
+          <TouchableOpacity accessibilityRole="button" testID="profile-sign-out"
+            style={[styles.logoutBtn, WebDesign.panel, { minHeight: WebDesign.touchSize, marginBottom: 0 }]}
             onPress={handleLogout}
           >
             <Ionicons name="log-out-outline" size={20} color={Colors.white} />
-            <Text style={styles.logoutBtnText}>Log Out</Text>
+            <Text style={styles.logoutBtnText}>Sign out</Text>
           </TouchableOpacity>
-        </SurfaceCard>
+          <Text style={{ textAlign: 'center', color: '#B8BED3', fontSize: 13 }}>Signs you out on this browser.</Text>
+        </View>
       );
     }
 
@@ -351,13 +381,13 @@ export default function ProfileScreen() {
         testID="profile-scroll-view"
         contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, minHeight: 0 }}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 40, paddingTop: Platform.OS === 'ios' ? 0 : 16 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 40, paddingTop: Platform.OS === 'android' ? 16 : 0 }]}
       >
         {renderIdentityCard()}
         {isGuest && renderLoginPrompt()}
         {renderPreferences()}
-        {renderWalletSection()}
-        {!isGuest && renderInviteSection()}
+        {!isWeb && renderWalletSection()}
+        {!isWeb && !isGuest && renderInviteSection()}
         {!isGuest && renderDangerZone()}
         {isGuest && <TouchableOpacity accessibilityRole="button" onPress={handleLogout} style={styles.logoutBtn}><Text style={styles.logoutBtnText}>Leave local play</Text></TouchableOpacity>}
       </ScrollView>
@@ -368,7 +398,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.black,
+    backgroundColor: isWeb ? '#08080F' : Colors.black,
   },
   scrollContent: {
     padding: 16,
@@ -393,6 +423,10 @@ const styles = StyleSheet.create({
   sectionContainer: {
     gap: 10,
   },
+  webGroup: { paddingVertical: 4 },
+  webHeading: { fontFamily: 'Viral-Black', color: 'white', fontSize: 19, paddingHorizontal: 4 },
+  webIdentity: { backgroundColor: '#211C35' },
+  webLine: { borderBottomWidth: 1, borderBottomColor: WebDesign.panel.borderColor },
   sectionHeader: {
     marginBottom: 4,
   },
@@ -419,11 +453,11 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: Colors.blue,
+    backgroundColor: isWeb ? WebDesign.primary : Colors.blue,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: Colors.whiteOverlay8,
+    borderColor: isWeb ? WebDesign.accent : Colors.whiteOverlay8,
   },
   avatarText: {
     color: Colors.white,
@@ -436,7 +470,8 @@ const styles = StyleSheet.create({
   },
   identityUsername: {
     color: Colors.white,
-    fontSize: 17,
+    fontSize: isWeb ? 20 : 17,
+    ...(isWeb && { fontFamily: 'Viral-Black' }),
     fontWeight: '600',
   },
   identityStatusRow: {
@@ -505,6 +540,7 @@ const styles = StyleSheet.create({
   },
   prefRow: {
     flexDirection: 'row',
+    ...(isWeb && { minHeight: WebDesign.touchSize }),
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 8,
@@ -517,6 +553,7 @@ const styles = StyleSheet.create({
   prefText: {
     color: Colors.white,
     fontSize: 15,
+    ...(isWeb && { fontWeight: '600' }),
   },
   prefDivider: {
     height: 1,
