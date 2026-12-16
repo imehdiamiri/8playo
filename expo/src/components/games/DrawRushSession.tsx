@@ -10,6 +10,7 @@ import { AudioManager } from '@/src/services/AudioManager';
 import { GamePassPhoneView, GameResultsScreen } from './SharedGameComponents';
 import { useRegisterSkip } from '@/src/contexts/GameSkipContext';
 import { PhaseTransition } from './PhaseTransition';
+import { HorizontalStrip } from '../HorizontalStrip';
 
 interface Props { session: GameSession; }
 type Phase = 'ready' | 'reveal' | 'drawing' | 'guessing' | 'result' | 'results';
@@ -385,12 +386,13 @@ export function DrawRushSession({ session }: Props) {
 
           {/* Tools and Colors Overlay at Bottom */}
           <View style={st.toolsWrapper}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.colorsScroll}>
+            <HorizontalStrip id="draw-colors" label="brush colors" contentContainerStyle={st.colorsScroll}>
               {BRUSH_COLORS.map(c => (
                 <Pressable key={c.name} onPress={() => setBrushColor(c.hex)}
+                  accessibilityRole="button" accessibilityLabel={`${c.name} brush`} accessibilityState={{ selected: brushColor === c.hex }}
                   style={[st.colorDot,{backgroundColor:c.hex},brushColor===c.hex&&st.colorDotSel]} />
               ))}
-            </ScrollView>
+            </HorizontalStrip>
 
             <View style={st.toolsActions}>
               <Pressable style={st.toolBtn} onPress={() => setStrokes(prev => prev.slice(0,-1))}><IconSymbol name="arrow.uturn.backward" size={18} color="#fff" /></Pressable>

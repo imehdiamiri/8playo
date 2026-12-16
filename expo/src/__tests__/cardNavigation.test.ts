@@ -12,7 +12,9 @@ test('decorative watermark cannot intercept language buttons', () => {
   expect(source).toContain('<View pointerEvents="none" style={styles.watermark}>');
 });
 test('first, last, exhausted and empty decks stay within bounds', () => {
-  expect(navigateCardIndex(0, 20, 'right')).toBe(0);
+  expect(navigateCardIndex(0, 20, 'right')).toBe(19);
+  expect(navigateCardIndex(19, 20, 'left', true)).toBe(0);
+  expect(navigateCardIndex(0, 1, 'right')).toBe(0);
   expect(navigateCardIndex(19, 20, 'left')).toBe(20);
   expect(navigateCardIndex(20, 20, 'right')).toBe(19);
   expect(navigateCardIndex(20, 20, 'left')).toBe(20);

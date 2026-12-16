@@ -243,29 +243,27 @@ export function TenTangleSession({ session }: Props) {
           {nonGuessers.map(p => (
             <View key={p.id} style={st.guessRow}>
               <Text style={st.guessName}>{p.displayName}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {Array.from({ length: maxNumber }, (_, i) => i + 1).map(n => {
-                    const sel = guesses[p.id] === n;
-                    const used = !sel && Object.values(guesses).includes(n);
-                    return (
-                      <Pressable 
-                        key={n} 
-                        testID={`ten-tangle-num-${p.id}-${n}`}
-                        accessibilityRole="button"
-                        onPress={() => { Haptics.selectionAsync(); AudioManager.play('buttonTap', 0.5); setGuesses(prev => {
-                          const other = nonGuessers.find(actor => actor.id !== p.id && prev[actor.id] === n);
-                          return other ? { ...prev, [other.id]: prev[p.id], [p.id]: n } : { ...prev, [p.id]: n };
-                        }); }}
-                        accessibilityLabel={`${p.displayName} · ${n}${used ? ', swap number' : ''}`}
-                        accessibilityState={{ selected: sel }}
-                        style={[st.numBtn, used && { opacity: 0.55 }, sel && { backgroundColor: Colors.orange, borderColor: Colors.orange }]}>
-                        <Text style={[st.numBtnTx, sel && { color: '#fff' }]}>{n}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </ScrollView>
+              <View style={st.guessChoices}>
+                {Array.from({ length: maxNumber }, (_, i) => i + 1).map(n => {
+                  const sel = guesses[p.id] === n;
+                  const used = !sel && Object.values(guesses).includes(n);
+                  return (
+                    <Pressable
+                      key={n}
+                      testID={`ten-tangle-num-${p.id}-${n}`}
+                      accessibilityRole="button"
+                      onPress={() => { Haptics.selectionAsync(); AudioManager.play('buttonTap', 0.5); setGuesses(prev => {
+                        const other = nonGuessers.find(actor => actor.id !== p.id && prev[actor.id] === n);
+                        return other ? { ...prev, [other.id]: prev[p.id], [p.id]: n } : { ...prev, [p.id]: n };
+                      }); }}
+                      accessibilityLabel={`${p.displayName} · ${n}${used ? ', swap number' : ''}`}
+                      accessibilityState={{ selected: sel }}
+                      style={[st.numBtn, used && { opacity: 0.55 }, sel && { backgroundColor: Colors.orange, borderColor: Colors.orange }]}>
+                      <Text style={[st.numBtnTx, sel && { color: '#fff' }]}>{n}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           ))}
           <Pressable testID="ten-tangle-submit-guesses" accessibilityRole="button" style={[st.btn, !allGuessed && { opacity: 0.4 }]} onPress={handleSubmitGuesses} disabled={!allGuessed}>
@@ -381,6 +379,7 @@ const st = StyleSheet.create({
   scenarioCard: { backgroundColor: 'rgba(255,204,0,0.12)', borderRadius: 20, padding: 24, marginTop: 20, borderWidth: 1, borderColor: 'rgba(255,204,0,0.3)', width: '100%', maxWidth: 600, alignSelf: 'center' },
   scenarioText: { color: '#fff', fontSize: 20, fontFamily: 'Viral-Black', textAlign: 'center', lineHeight: 28 },
   guessRow: { marginBottom: 16 },
+  guessChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   guessName: { color: '#fff', fontSize: 20, fontFamily: 'Viral-Black', marginBottom: 8 },
   numBtn: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.15)' },
   numBtnTx: { color: 'rgba(255,255,255,0.7)', fontSize: 17, fontWeight: 'bold' },

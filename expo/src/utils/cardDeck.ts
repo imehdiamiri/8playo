@@ -1,7 +1,12 @@
 import { shuffled } from './shuffle';
 
 interface Identified { id: string }
-export function navigateCardIndex(index: number, length: number, direction: 'left' | 'right'): number {
+// Going back from the opener browses the tail without shuffling. Forward
+// navigation returns to the opener in that case, but a normal deal still ends.
+export function navigateCardIndex(index: number, length: number, direction: 'left' | 'right', fromEnd = false): number {
+  if (length <= 0) return 0;
+  if (direction === 'right' && index === 0) return length - 1;
+  if (direction === 'left' && fromEnd && index === length - 1 && length > 1) return 0;
   return Math.max(0, Math.min(length, index + (direction === 'left' ? 1 : -1)));
 }
 interface Storage {

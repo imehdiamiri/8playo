@@ -17,6 +17,7 @@ import { shuffled } from '@/src/utils/shuffle';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useToolAudio } from '@/src/hooks/useToolAudio';
 import { FriendSuggestions } from '@/src/components/FriendSuggestions';
+import { HorizontalStrip } from '@/src/components/HorizontalStrip';
 
 const TEAM_COLORS = [Colors.orange, Colors.cyan, '#FF2D55', Colors.green, '#AF52DE', Colors.yellow];
 const TEAM_ICONS = ['flame.fill', 'bolt.fill', 'heart.fill', 'leaf.fill', 'star.fill', 'sparkles'];
@@ -121,18 +122,14 @@ export default function TeamSplitterToolScreen() {
       {/* Names Chips */}
       {names.length > 0 && (
         <View style={styles.chipsWrapper}>
-          <ScrollView 
-            horizontal 
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsScroll}
-          >
+          <HorizontalStrip id="teams-names" label="players" contentContainerStyle={styles.chipsScroll}>
             {names.map((name, i) => (
               <View key={name} testID={`teams-name-chip-${i}`} style={styles.chip}>
                 <Text style={styles.chipText}>{name}</Text>
                 <RemoveEntry name={name} disabled={isShuffling} onRemove={() => removeName(name)} testID={`teams-remove-${i}`} />
               </View>
             ))}
-          </ScrollView>
+          </HorizontalStrip>
         </View>
       )}
 

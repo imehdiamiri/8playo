@@ -119,11 +119,46 @@ test('left then right promotes the exact incoming card without changing its face
   expect(card('card-translation-text')).toBe(originalTranslation);
 });
 
-test('cancelled right drags retain the current card, and first-card right drags stay put', async () => {
+test('right from the opener previews the last card and reversing restores the opener and language', async () => {
+  await press('card-language-fa');
   const first = card('front-card');
-  const initial = pose(first);
-  await act(async () => first.props.onPanResponderMove(null, { dx: 100, dy: 0 }));
-  expect(pose(first)).toEqual(initial);
+  const tail = card('previous-card');
+  expect(card('deck-previous-button').props.disabled).toBe(false);
+  expect(faceID(tail)).toBe('card-face-c');
+  await act(async () => first.props.onPanResponderMove(null, { dx: 110, dy: 0 }));
+  expect(pose(first).transform[0]).toEqual({ translateX: 110 });
+  expect(pose(tail).opacity).toBe(1);
+  expect(pose(card('stack-card-1')).opacity).toBe(0);
+  await act(async () => first.props.onPanResponderRelease(null, { dx: 110, dy: 0 }));
+  await finish();
+  expect(card('front-card')).toBe(tail);
+  expect(card('stack-card-1')).toBe(first);
+  await act(async () => tail.props.onPanResponderRelease(null, { dx: -110, dy: 0 }));
+  await finish();
+  expect(card('front-card')).toBe(first);
+  expect(card('card-language-fa').props.accessibilityState.checked).toBe(true);
+});
+
+test('two favorites share a single destination face and a single favorite has no previous', async () => {
+  await act(async () => {
+    useSavedCardsStore.setState({ savedCardIds: ['a', 'b'] });
+    screen.update(<CardsDeckRenderer categoryId={CardCategory.Favorites} />);
+  });
+  const destination = card('previous-card');
+  for (const dx of [-100, 100]) {
+    await act(async () => card('front-card').props.onPanResponderMove(null, { dx, dy: 0 }));
+    expect(pose(destination).opacity).toBe(1);
+  }
+  await press('deck-previous-button'); await finish();
+  expect(card('front-card')).toBe(destination);
+  await press('deck-next-button'); await finish();
+  expect(faceID(card('front-card'))).toBe('card-face-a');
+  await press('deck-save-button');
+  expect(card('deck-previous-button').props.disabled).toBe(true);
+  expect(faceID(card('front-card'))).toBe('card-face-b');
+});
+
+test('cancelled right drags retain the current card', async () => {
   await press('deck-next-button'); await finish();
   const current = card('front-card');
   await act(async () => current.props.onPanResponderMove(null, { dx: 40, dy: 0 }));
@@ -176,8 +211,8 @@ test('rapid navigation is locked until animation completes, then exhausted decks
   await act(async () => card('front-card').props.onPanResponderMove(null, { dx: -489, dy: 0 }));
   expect(pose(card('deck-back-0')).opacity).toBe(0);
   await press('deck-next-button'); await finish();
-  expect(card('cards-empty-deck')).toBeDefined();
-  await press('deck-previous-button');
+  const empty = card('cards-empty-deck');
+  await act(async () => empty.props.onPanResponderRelease(null, { dx: 100, dy: 0 }));
   expect(faceID(card('front-card'))).toBe('card-face-c');
 });
 

@@ -8,6 +8,7 @@ import { useCustomCardsStore } from '@/src/store/useCustomCardsStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CardDeckPicker, navigateCardIndex } from '@/src/utils/cardDeck';
 import { CardLanguage, CardLanguageButtons, CardTranslationText } from './CardTranslation';
+import { CardTopicStrip } from './CardTopicStrip';
 
 const deckPicker = new CardDeckPicker(AsyncStorage);
 
@@ -32,7 +33,7 @@ const DECK_BACK_POSES = [
 interface GestureConfig {
   locked: () => boolean;
   reducedMotion: boolean;
-  currentIndex: number;
+  canGoBack: boolean;
   threshold: number;
   swipe: (direction: 'left' | 'right') => void;
   reset: () => void;
@@ -50,7 +51,7 @@ function createDeckGesture(position: Animated.ValueXY) {
     onPanResponderTerminationRequest: () => false,
     onPanResponderMove: (_event, { dx }) => {
       if (!config || config.locked() || config.reducedMotion) return;
-      position.setValue({ x: config.currentIndex === 0 ? Math.min(0, dx) : dx, y: 0 });
+      position.setValue({ x: config.canGoBack ? dx : Math.min(0, dx), y: 0 });
     },
     onPanResponderRelease: (_event, { dx }) => {
       if (!config || config.locked()) return;
@@ -116,6 +117,7 @@ export function CardsDeckRenderer({ categoryId }: Props) {
 
   const [deck, setDeck] = useState<PartyCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
+  const [fromEnd, setFromEnd] = useState(false);
   const deckLengthRef = useRef<number>(0);
   const [position] = useState(() => new Animated.ValueXY());
   const [shuffleVersion, setShuffleVersion] = useState(0);
@@ -147,6 +149,7 @@ export function CardsDeckRenderer({ categoryId }: Props) {
       if (generation !== generationRef.current) return;
       setDeck(next);
       deckLengthRef.current = next.length;
+      setFromEnd(false);
       setCurrentIndex(0);
       transitionRef.current = false;
       setIsTransitioning(false);
@@ -168,16 +171,20 @@ export function CardsDeckRenderer({ categoryId }: Props) {
   // Intentional bounded portrait card with aspect ratio ~ 1 : 1.38, max width 460px on desktop
   const cardWidth = Math.min(baseW - 64, 460);
   const cardHeight = Math.min(cardWidth * 1.38, maxCardHeight);
-  const swipeThreshold = cardWidth * 0.3;
+  const swipeThreshold = Math.min(84, cardWidth * 0.22);
   const swipeOutDistance = cardWidth * 1.5;
 
   const [panResponder] = useState(() => createDeckGesture(position));
 
   const forceSwipe = (direction: 'left' | 'right') => {
     if (transitionRef.current) return;
-    const nextIndex = navigateCardIndex(currentIndex, deckLengthRef.current, direction);
+    const nextIndex = navigateCardIndex(currentIndex, deckLengthRef.current, direction, fromEnd);
+    const commit = () => {
+      setFromEnd(nextIndex !== 0 && (fromEnd || (currentIndex === 0 && direction === 'right')));
+      setCurrentIndex(nextIndex);
+    };
     if (nextIndex === currentIndex) { resetPosition(); return; }
-    if (reducedMotion || currentIndex >= deckLengthRef.current) { setCurrentIndex(nextIndex); return; }
+    if (reducedMotion || currentIndex >= deckLengthRef.current) { commit(); return; }
     transitionRef.current = true;
     setIsTransitioning(true);
     const generation = generationRef.current;
@@ -197,7 +204,7 @@ export function CardsDeckRenderer({ categoryId }: Props) {
         return;
       }
       setIsTransitioning(false);
-      setCurrentIndex(nextIndex);
+      commit();
     });
   };
 
@@ -214,7 +221,7 @@ export function CardsDeckRenderer({ categoryId }: Props) {
   useLayoutEffect(() => {
     panResponder.configure({
       locked: () => transitionRef.current,
-      currentIndex, reducedMotion, threshold: swipeThreshold,
+      canGoBack: deck.length > 1 || currentIndex > 0, reducedMotion, threshold: swipeThreshold,
       swipe: forceSwipe, reset: resetPosition,
     });
   });
@@ -271,6 +278,7 @@ export function CardsDeckRenderer({ categoryId }: Props) {
     }
     localEdit.current = true;
     deckLengthRef.current = deck.length - 1;
+    if (currentIndex === 0 || deck.length <= 2) setFromEnd(false);
     setDeck(prev => prev.filter(card => card.id !== id));
     setCurrentIndex(index => Math.max(0, Math.min(index, deck.length - 2)));
   };
@@ -302,49 +310,13 @@ export function CardsDeckRenderer({ categoryId }: Props) {
     outputRange: [1, 0],
     extrapolate: 'clamp',
   });
-  const renderFilters = () => {
-    const content = (
-      <View style={styles.filtersInner}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsWrap}>
-          <Pressable
-            testID="cards-filter-all" accessibilityRole="button"
-            disabled={isTransitioning} accessibilityState={{ selected: !selectedSubtype }}
-            style={[styles.chip, !selectedSubtype && styles.chipActive]}
-            onPress={() => chooseFilter(null)}
-          >
-            <Text style={[styles.chipText, !selectedSubtype && styles.chipTextActive]}>All</Text>
-          </Pressable>
-          {availableSubtypes.map(subtype => {
-            const active = selectedSubtype === subtype;
-            return (
-              <Pressable
-                key={subtype} testID={`cards-filter-${subtype}`} accessibilityRole="button"
-                disabled={isTransitioning} accessibilityState={{ selected: active }}
-                style={[styles.chip, active && styles.chipActive]}
-                onPress={() => chooseFilter(active ? null : subtype)}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{filterTitle(subtype)}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
-    );
-
-    return (
-      <View style={styles.filtersContainer}>
-        {content}
-      </View>
-    );
-  };
-
   const renderCards = () => {
     if (!deck.length && isTransitioning) {
       return <Text style={styles.emptyText}>Shuffling cards…</Text>;
     }
     if (currentIndex >= deck.length) {
       return (
-        <View style={[styles.emptyDeck, { width: cardWidth, height: cardHeight }]} testID="cards-empty-deck">
+        <View style={[styles.emptyDeck, { width: cardWidth, height: cardHeight }]} testID="cards-empty-deck" {...(deck.length ? panResponder.panHandlers : {})}>
           <IconSymbol name="sparkle.magnifyingglass" size={48} color="rgba(255,255,255,0.3)" />
           <Text style={styles.emptyTextTitle}>{deck.length ? 'No more cards' : 'No saved cards yet'}</Text>
           <Text style={styles.emptyText}>{deck.length ? 'Shuffle to start over.' : 'Tap the star on a card to save it here.'}</Text>
@@ -362,6 +334,8 @@ export function CardsDeckRenderer({ categoryId }: Props) {
     // Fixed deck layers never get new offsets when the index commits. Only
     // the outgoing face and the real destination face move; no tail card is
     // inserted at a different visible position after the animation finishes.
+    const prevIndex = navigateCardIndex(currentIndex, deck.length, 'right', fromEnd);
+    const nextIndex = navigateCardIndex(currentIndex, deck.length, 'left', fromEnd);
     const layerCount = Math.min(DECK_BACK_POSES.length, deck.length - 1);
     const backgrounds = DECK_BACK_POSES.slice(0, layerCount).map((pose, index) => (
       <Animated.View key={`back-${index}`} testID={`deck-back-${index}`} pointerEvents="none"
@@ -369,23 +343,24 @@ export function CardsDeckRenderer({ categoryId }: Props) {
         style={[styles.cardStyle, {
           width: cardWidth, height: cardHeight, zIndex: index,
           transform: [{ translateX: pose.x }, { translateY: pose.y }, { rotate: pose.angle }, { scale: pose.scale }],
-          opacity: currentIndex === deck.length - 1 ? position.x.interpolate({
+          opacity: nextIndex === deck.length ? position.x.interpolate({
             inputRange: [-swipeOutDistance, 0], outputRange: [0, 1], extrapolate: 'clamp',
           }) : 1,
         }]}>
         <CardBack category={category} />
       </Animated.View>
     ));
-    const first = Math.max(0, currentIndex - 1);
-    const faces = deck.slice(first, currentIndex + 2).map((card, relativeIndex) => {
-      const offset = first + relativeIndex - currentIndex;
-      const active = offset === 0;
-      const previous = offset === -1;
-      // Both possible destinations rise from inside the deck. The other face
-      // stays invisible. Content and controls retain the same layout and key.
-      const inputRange = previous ? [0, swipeOutDistance] : [-swipeOutDistance, 0];
-      const top = position.x.interpolate({ inputRange, outputRange: previous ? [12, 0] : [0, 12], extrapolate: 'clamp' });
-      const scale = position.x.interpolate({ inputRange, outputRange: previous ? [0.97, 1] : [1, 0.97], extrapolate: 'clamp' });
+    // Two-card decks can have the same destination in both directions.
+    // Render each face once so that its text and language controls stay mounted.
+    const indices = new Set([prevIndex, currentIndex, nextIndex]);
+    const faces = [...indices].filter(index => index < deck.length).map(index => {
+      const card = deck[index];
+      const active = index === currentIndex;
+      const previous = index === prevIndex;
+      const next = index === nextIndex;
+      const inputRange = [-swipeOutDistance, 0, swipeOutDistance];
+      const top = position.x.interpolate({ inputRange, outputRange: [next ? 0 : 12, 12, previous ? 0 : 12], extrapolate: 'clamp' });
+      const scale = position.x.interpolate({ inputRange, outputRange: [next ? 1 : 0.97, 0.97, previous ? 1 : 0.97], extrapolate: 'clamp' });
       const rotate = position.x.interpolate({
         inputRange: [-swipeOutDistance, 0, swipeOutDistance], outputRange: ['-8deg', '0deg', '8deg'], extrapolate: 'clamp',
       });
@@ -393,14 +368,14 @@ export function CardsDeckRenderer({ categoryId }: Props) {
         inputRange: [-swipeOutDistance, -swipeOutDistance * 0.7, 0, swipeOutDistance * 0.7, swipeOutDistance],
         outputRange: [0, 1, 1, 1, 0], extrapolate: 'clamp',
       }) : position.x.interpolate({
-        inputRange: previous ? [0, swipeOutDistance * 0.05] : [-swipeOutDistance * 0.05, 0],
-        outputRange: previous ? [0, 1] : [1, 0], extrapolate: 'clamp',
+        inputRange: [-swipeOutDistance * 0.05, 0, swipeOutDistance * 0.05],
+        outputRange: [next ? 1 : 0, 0, previous ? 1 : 0], extrapolate: 'clamp',
       });
 
       return (
         <Animated.View
           key={card.id}
-          testID={active ? 'front-card' : previous ? 'previous-card' : `stack-card-${offset}`}
+          testID={active ? 'front-card' : previous ? 'previous-card' : 'stack-card-1'}
           accessibilityElementsHidden={!active}
           importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
           aria-hidden={!active}
@@ -426,7 +401,7 @@ export function CardsDeckRenderer({ categoryId }: Props) {
           {active && <Animated.View pointerEvents="none" style={[styles.stamp, styles.stampLike, { opacity: nextOpacity }]}>
             <Text style={styles.stampText}>NEXT</Text>
           </Animated.View>}
-          {active && currentIndex > 0 && <Animated.View pointerEvents="none" style={[styles.stamp, styles.stampPrevious, { opacity: previousOpacity }]}>
+          {active && deck.length > 1 && <Animated.View pointerEvents="none" style={[styles.stamp, styles.stampPrevious, { opacity: previousOpacity }]}>
             <Text style={styles.stampText}>PREV</Text>
           </Animated.View>}
         </Animated.View>
@@ -453,8 +428,8 @@ export function CardsDeckRenderer({ categoryId }: Props) {
 
         <View style={styles.actionBar}>
           <Pressable accessibilityRole="button" accessibilityLabel="Previous card" testID="deck-previous-button"
-            disabled={isTransitioning || currentIndex === 0}
-            style={[styles.nextButton, { flex: 1, opacity: currentIndex === 0 ? 0.3 : 1 }]}
+            disabled={isTransitioning || total < 2}
+            style={[styles.nextButton, { flex: 1, opacity: total < 2 ? 0.3 : 1 }]}
             onPress={() => forceSwipe('right')}>
             <IconSymbol name="arrow.left" size={18} color="black" />
             <Text style={styles.nextButtonText} numberOfLines={1} adjustsFontSizeToFit>Previous</Text>
@@ -500,7 +475,8 @@ export function CardsDeckRenderer({ categoryId }: Props) {
 
   return (
     <View style={styles.container}>
-      {renderFilters()}
+      <CardTopicStrip key={categoryId} topics={availableSubtypes} selected={selectedSubtype}
+        disabled={isTransitioning} reducedMotion={reducedMotion} onSelect={chooseFilter} title={filterTitle} />
       <View style={styles.deckContainer} onLayout={e => setAvailableDeckHeight(e.nativeEvent.layout.height)}>
         {renderCards()}
       </View>
@@ -628,53 +604,6 @@ const styles = StyleSheet.create({
     maxWidth: 680,
     alignSelf: 'center',
   },
-  filtersContainer: {
-    marginBottom: 14,
-    borderRadius: 22,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-  },
-  filtersInner: {
-    paddingVertical: 4,
-    backgroundColor: '#161924',
-    gap: 10,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  chipsWrap: {
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  chip: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    marginRight: 8,
-  },
-  chipActive: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#FFFFFF',
-  },
-  chipText: {
-    fontFamily: 'Viral-Black',
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.75)',
-    letterSpacing: 0.2,
-  },
-  chipTextActive: {
-    color: '#000',
-  },
-
   deckContainer: {
     flex: 1,
     marginTop: 8,
@@ -685,10 +614,13 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   cardStyle: {
+    // Allow vertical scrolling for long prompts while the deck owns horizontal drags.
+    ...(Platform.OS === 'web' ? { touchAction: 'pan-y', userSelect: 'none' } as const : {}),
     position: 'absolute',
     alignSelf: 'center',
   },
   emptyDeck: {
+    ...(Platform.OS === 'web' ? { touchAction: 'pan-y' } as const : {}),
     borderRadius: 26,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',

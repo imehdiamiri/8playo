@@ -1,5 +1,16 @@
 # Release log
 
+### December 16, 2026 — card gestures and overflow controls
+
+- Recovery tag `checkpoint/2026-12-16-before-card-topics` at `5cc7fb67`. Branch `codex/card-topic-scroll`. Design comparisons are separate previews, not release changes.
+- Restored right swipes from the opener and completion screen. The actual previous face is promoted without reshuffling or changing language. A normal forward run still ends. Added overflow-only arrows, mouse and keyboard navigation to topic and player strips and the brush palette. Memory size and Ten Tangle number choices wrap.
+- npm run typecheck, npm test -- --runInBand --silent (407 tests before the additional strip layout regression), Expo static web export and source guard passed. Isolated browser smoke with a fixture identity passed both swipe directions with touch and mouse at 320, 390 and 1366 pixels, including selecting the last Talk topic and returning to All at narrow widths. Six deck checks also passed at 390 in English and Persian. No native device result implied. Publication receipts follow after confirmation.
+
+### December 16, 2026 — free release receipts
+
+- [PR #3](https://github.com/imehdiamiri/8playo/pull/3) merged as `5cc7fb67fc3961782a0d66c156f27308fb9410e8`. [Hosting CI](https://github.com/imehdiamiri/8playo/actions/runs/49781654715) succeeded. Verified https://8playo.com and its entry SHA-256 `ad56b3a43f9a5ccb45ac3ff78a54d62999eb2ffdc9a383ed859d0fa8f195d082`, auth and public support, deletion and policy routes. Firebase database rules and only searchUsers and blockUser functions deployed.
+- iOS 1.4.0 (18) production EAS build `bb13ed8d-0733-4953-9d78-06a2144f7a4c` finished from `31a1fd14`. IPA SHA-256 `9114aca3e2756f28c46ed169cfee6124ec1d8447b7571907f61ae8402beff796`. Verified runtime 1.4.0-free.1, minimum iOS 16.4, no ads or purchase SDK classes, 22 privacy manifests without tracking. [TestFlight upload](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/379efd0f-e284-4bb0-a9c9-b23c189b8245) requested. App Review held for real iPhone testing and video. This binary predates the card changes.
+
 ### December 16, 2026 — free iPhone candidate and cross-platform usability
 
 - Recovery tag `checkpoint/2026-12-16-before-free-ios` at `18b4100`. Branch `codex/free-ios-readiness`. No production changes at checkpoint.
