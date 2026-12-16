@@ -4,7 +4,7 @@
 
 - Checkpoint `checkpoint/web-bottle-modes-77239c5`. Retain the original bottle artwork. With names requires two players. No names spins freely by touch or button, hides the roster and result, and preserves the list while switching back. Avoid a rectangular shadow around the bottle on the web.
 - One-off Expo export, `node scripts/verify-web-tools.cjs` and the seven toolsFlow Jest cases passed. Checked 8, 16 and 30 players, edit locks, anonymous spin, restoration and touch at 320 × 568, 390 × 844 and 844 × 390 in local Chrome. The shadow refinement followed the geometry test.
-- Web Hosting target https://8playo.com/bottle. No update to native releases or backend. Other visual options stay separate for review.
+- [CI 49862853868](https://github.com/imehdiamiri/8playo/actions/runs/49862853868) passed and published `1d229def716d893cd55dc52b58774dd51a09020a` to https://8playo.com/bottle. The live bundle matched SHA-256 `98012e7c726b6ff8593a9b88527e29f143b656d28f5c16c895c5186d35263e50` and all eight routes referenced it. Named and free mode markers are present. Other design experiments were absent. No native or backend deployment.
 
 ### December 16, 2026 — S4–S18 web review
 
