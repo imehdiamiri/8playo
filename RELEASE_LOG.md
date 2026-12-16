@@ -1,5 +1,13 @@
 # Release log
 
+### December 16, 2026 — Sound Match G and Reverse Singing H
+
+- Branch `codex/home-cover-selection`, draft PR #5. Recovery tag `checkpoint/2026-12-16-before-audio-ui` at `1c34e850`.
+- Replaced the Sound Match studio with a central listening control, horizontal ear-only tuning, fine adjustment and a separate submit action. Results support both replays without displaying a frequency. Kept the mute opt-in and existing scoring.
+- Split Reverse Singing into Record, Mimic and Compare. Added paired large reverse/record controls and preserved half-speed, restart, re-record and sharing. The bars are a decorative recording indicator, not a measured waveform.
+- Verified with `npm run typecheck`, targeted Jest (5 suites, 18 tests), static Expo web export and isolated Chromium using a test account fixture and synthetic microphone. Web export warns about the missing iOS ads ID. The iOS build config excludes that plugin.
+- No native dependency, runtime or backend changes. No public deployment URL, OTA or build ID for this draft. Physical iOS and Android checks remain pending.
+
 ### December 16, 2026 — selected home game illustrations
 
 - Branch `codex/home-cover-selection`, recovery tag `checkpoint/2026-12-16-before-home-covers` at `745d951c`. Applied the revised 13 selections including Reaction Time E. The existing Reverse Singing, Sound Match and Memory Path tiles and all game-detail art remain unchanged. The separate audio UI study is outside this release.

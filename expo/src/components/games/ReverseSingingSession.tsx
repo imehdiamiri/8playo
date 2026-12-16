@@ -1,11 +1,12 @@
 import { useGameActivity } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Platform, Alert, AppState, AppStateStatus } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform, Alert, AppState, AppStateStatus } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrowserRecordingPlayback } from '@/src/utils/browserRecordingPlayback';
-import { LiquidGlass } from '@/src/components/LiquidGlass';
+import { LinearGradient } from 'expo-linear-gradient';
+import { AudioStudio, studio } from './AudioStudio';
 import { shareRecording } from '@/src/utils/shareRecording';
 import { isWeb } from '@/src/utils/platform';
 import { WebAudioRecorder, isWebMediaRecorderSupported, revokeWebAudioUrl } from '@/src/utils/browserMediaAdapter';
@@ -47,7 +48,7 @@ interface Props {
 }
 
 const MAX_RECORD_SECONDS = 60;
-const WAVEFORM_BARS = [0.4, 0.7, 0.5, 0.9, 0.6, 0.8, 0.4, 0.3, 0.6, 0.5];
+const WAVEFORM_BARS = [7, 40, 16, 13, 10, 18, 38, 14, 42, 16, 8, 21, 32, 44, 17, 9, 19, 12, 25, 34, 42, 27, 9, 22, 14, 17, 32, 39, 20, 10];
 
 // ─── Audio Reversal (Pure JS, no WebView) ─────────────────
 
@@ -695,175 +696,111 @@ export function ReverseSingingSession({ session }: Props) {
     ]);
   }
 
-  // ─── Render ───
-  return (
-    <ScrollView testID="reverse-singing-content" contentContainerStyle={styles.container}>
+  const [height, setHeight] = useState(620);
+  const step = p2Uri ? 2 : p1Locked ? 1 : 0;
+  const compact = height < 530;
+  const padHeight = Math.max(146, Math.min(270, height - (step === 2 ? 412 : 356)));
+  const iconSize = padHeight < 180 ? 60 : 90;
+  const processing = p1Reversing || p2Reversing;
+  const duration = p2Uri || p2Recording ? p2Duration : p1Duration;
+  const recordPlayer = p1Locked ? 2 : 1;
+  const recordDisabled = captureBusy || processing || (p1Locked && !p2Ready);
+
+  function pad(id: string, title: string, hint: string, icon: React.ComponentProps<typeof IconSymbol>['name'],
+    disabled: boolean, onPress: () => void, record = false) {
+    return <Pressable testID={'reverse-singing-' + id} accessibilityRole="button" accessibilityLabel={title + ', ' + hint}
+      disabled={disabled} onPress={onPress} style={[styles.pad, { minHeight: padHeight }, disabled && studio.disabled]}>
+      {({ pressed }) => <LinearGradient colors={record ? ['#FC536D', '#BF1E4E'] : ['#9977FF', '#6440D8']}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.face, pressed && { opacity: 0.8 }]}>
+        <View style={[styles.disc, { height: iconSize, width: iconSize }]}>
+          <IconSymbol name={icon} color="#FFF" size={iconSize * 0.47} />
+        </View>
+        <Text style={styles.padTitle}>{title}</Text>
+        <Text style={styles.padHint}>{hint}</Text>
+      </LinearGradient>}
+    </Pressable>;
+  }
+
+  function small(id: string, title: string, icon: React.ComponentProps<typeof IconSymbol>['name'], onPress: () => void, disabled: boolean) {
+    return <Pressable testID={'reverse-singing-' + id} accessibilityRole="button" disabled={disabled}
+      onPress={onPress} style={[studio.secondary, disabled && studio.disabled]}>
+      <IconSymbol name={icon} size={18} color="#FFF" />
+      <Text style={studio.label}>{title}</Text>
+    </Pressable>;
+  }
+
+  return <AudioStudio testID="reverse-singing-content" onHeight={setHeight}>
+    <View style={studio.row}>
+      {['Record', 'Mimic', 'Compare'].map((label, i) => (
+        <View key={label} style={[styles.step, { borderColor: i < step ? '#53C6AD' : i === step ? '#9877FF' : '#31324B' }]}>
+          <Text style={[styles.stepText, { color: i < step ? '#67E6CD' : i === step ? '#FFF' : '#A6ABC7' }]}>
+            {i < step ? '✓ ' : (i + 1) + ' · '}{label}
+          </Text>
+        </View>
+      ))}
+    </View>
+    <View style={studio.between}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={[studio.title, compact && { fontSize: 21 }]}>
+          {step === 0 ? 'Sing a short line' : step === 1 ? 'Sing it backwards' : 'How close was it?'}
+        </Text>
+        <Text style={studio.hint}>
+          {step === 0 ? p1Name + ' · Record a sound for your friend.' :
+            step === 1 ? (compact ? 'Listen, then imitate the sound.' : p2Name + ' · Listen, then imitate the sound.') :
+              compact ? 'Compare result and original.' : 'Play the result and compare it with the original.'}
+        </Text>
+      </View>
+      {p1Locked && <Pressable testID="reverse-singing-retry" accessibilityRole="button" accessibilityLabel="Restart round"
+        disabled={controlsBusy} onPress={retryRound} style={[styles.retry, controlsBusy && studio.disabled]}>
+        <IconSymbol name="arrow.counterclockwise" size={21} color="#FFF" />
+      </Pressable>}
+    </View>
       {micError && (
         <View testID="reverse-singing-mic-error" style={styles.errorBanner}>
           <IconSymbol name="exclamationmark.triangle.fill" size={20} color={Colors.yellow} />
           <Text style={styles.errorBannerText}>{micError}</Text>
-          <Pressable testID="reverse-singing-dismiss-error" accessibilityRole="button" onPress={() => setMicError(null)}>
+          <Pressable testID="reverse-singing-dismiss-error" accessibilityRole="button" accessibilityLabel="Dismiss error" onPress={() => setMicError(null)}>
             <IconSymbol name="xmark" size={16} color="rgba(255,255,255,0.7)" />
           </Pressable>
         </View>
       )}
-
-      {/* Player 1 Card */}
-      <LiquidGlass radius={20} style={[styles.card, !p1Locked ? styles.cardActive : styles.cardLocked]}>
-        <View style={styles.cardHeader}>
-          <View style={styles.playerHeading}>
-            <Text style={styles.cardTitle} numberOfLines={1}>Original recording</Text>
-            <Text style={styles.cardSubtitle} numberOfLines={1}>Record anything you want</Text>
-          </View>
-          <View style={[styles.statusPill, p1Recording ? styles.statusRecording : p1Uri ? styles.statusDone : styles.statusActive]}>
-            <Text style={styles.statusText}>{p1Recording ? 'Recording' : p1Uri ? 'Saved' : 'Ready'}</Text>
-          </View>
-        </View>
-
-        {p1Uri && (
-          <View style={styles.waveformContainer}>
-            <View style={styles.waveformBars}>
-              {WAVEFORM_BARS.map((val, i) => (
-                <View key={i} style={[styles.waveformBar, { height: Math.max(3, val * 12) }]} />
-              ))}
-            </View>
-            <Text style={styles.durationText}>{p1Duration}.0s</Text>
-          </View>
-        )}
-
-        <View style={styles.grid}>
-          <View style={styles.gridRow}>
-            <Pressable 
-              testID="reverse-singing-p1-record"
-              accessibilityRole="button"
-              disabled={captureBusy || p1Locked || !!p2Recording || p1Reversing || p2Reversing}
-              style={[styles.squareBtn, { backgroundColor: p1Recording ? '#8E1C16' : Colors.red }, (p1Locked || captureBusy) && styles.disabled]}
-              onPress={() => p1Recording ? stopRecording(1) : startRecording(1)}
-            >
-              <IconSymbol name={p1Recording ? "stop.fill" : p1Locked ? "lock.fill" : "record.circle.fill"} size={28} color="white" />
-              <Text style={styles.btnText}>{p1Recording ? `Stop · ${p1Duration}s` : p1Locked ? 'Original recorded' : 'Record original'}</Text>
-            </Pressable>
-
-            {p1Locked && (
-              <Pressable testID="reverse-singing-retry" accessibilityRole="button"
-                accessibilityLabel="Retry round: clear both recordings"
-                disabled={controlsBusy} onPress={retryRound}
-                style={[styles.retryButton, controlsBusy && styles.disabled]}>
-                <IconSymbol name="arrow.counterclockwise" size={24} color="#FFFFFF" />
-                <Text style={styles.retryText}>Retry</Text>
-              </Pressable>
-            )}
-
-            <Pressable 
-              testID="reverse-singing-p1-play"
-              accessibilityRole="button"
-              style={[styles.circleBtn, !p1Uri && styles.disabled]}
-              onPress={() => playSound(p1Uri)}
-              disabled={!p1Uri || playbackBlocked}
-            >
-              <IconSymbol name="play.fill" size={32} color="white" />
-            </Pressable>
-          </View>
-
-          <View style={styles.gridRow}>
-            <Pressable 
-              testID="reverse-singing-p1-play-reverse"
-              accessibilityRole="button"
-              style={[styles.squareBtn, { backgroundColor: '#007AFF' }, (!p1ReversedUri && !p1Reversing) && styles.disabled]}
-              onPress={() => playSound(p1ReversedUri)}
-              disabled={!p1ReversedUri || playbackBlocked}
-            >
-              <IconSymbol name="backward.fill" size={28} color="white" />
-              <Text style={styles.btnText}>{p1Reversing ? 'Reversing…' : 'Play Reverse'}</Text>
-            </Pressable>
-
-            <Pressable 
-              testID="reverse-singing-p1-play-slow"
-              accessibilityLabel="Play reversed recording at half speed"
-              accessibilityRole="button"
-              style={[styles.circleBtn, !p1ReversedUri && styles.disabled]}
-              onPress={() => playSound(p1ReversedUri, 0.5)}
-              disabled={!p1ReversedUri || playbackBlocked}
-            >
-              <IconSymbol name="tortoise.fill" size={32} color="white" />
-            </Pressable>
-          </View>
-        </View>
-      </LiquidGlass>
-
-      {/* Player 2 Card */}
-      <LiquidGlass radius={24} style={[styles.card, styles.cardActive]}>
-        <View style={styles.cardHeader}>
-          <View style={styles.playerHeading}>
-            <Text style={styles.cardTitle} numberOfLines={1}>Mimic recording</Text>
-            <Text style={styles.cardSubtitle} numberOfLines={1}>Copy the reversed sound</Text>
-          </View>
-          <View style={[styles.statusPill, p2Recording ? styles.statusRecording : p2Uri ? styles.statusDone : styles.statusActive]}>
-            <Text style={styles.statusText}>{p2Recording ? 'Recording' : p2Uri ? 'Done' : p2Ready ? 'Ready to record' : 'Waiting'}</Text>
-          </View>
-        </View>
-
-        {p2Uri && (
-          <View style={styles.waveformContainer}>
-            <View style={styles.waveformBars}>
-              {WAVEFORM_BARS.slice().reverse().map((val, i) => (
-                <View key={i} style={[styles.waveformBar, { height: Math.max(5, val * 24), backgroundColor: '#AF52DE' }]} />
-              ))}
-            </View>
-            <Text style={styles.durationText}>{p2Duration}.0s</Text>
-          </View>
-        )}
-
-        <View style={styles.grid}>
-          <View style={styles.gridRow}>
-            <Pressable 
-              testID="reverse-singing-p2-record"
-              accessibilityRole="button"
-              disabled={!p2Ready || captureBusy || !!p1Recording || p2Reversing}
-              style={[styles.squareBtn, { backgroundColor: p2Recording ? '#8E1C16' : Colors.red }, (!p2Ready || captureBusy) && styles.disabled]}
-              onPress={() => p2Recording ? stopRecording(2) : startRecording(2)}
-            >
-              <IconSymbol name={p2Recording ? "stop.fill" : "record.circle.fill"} size={28} color="white" />
-              <Text style={styles.btnText}>{p2Recording ? `Stop · ${p2Duration}s` : 'Record mimic'}</Text>
-            </Pressable>
-
-            <Pressable 
-              testID="reverse-singing-p2-play"
-              accessibilityRole="button"
-              style={[styles.circleBtn, !p2Uri && styles.disabled]}
-              onPress={() => playSound(p2Uri)}
-              disabled={!p2Uri || playbackBlocked}
-            >
-              <IconSymbol name="play.fill" size={32} color="white" />
-            </Pressable>
-          </View>
-
-          <View style={styles.gridRow}>
-            <Pressable 
-              testID="reverse-singing-p2-result"
-              accessibilityRole="button"
-              style={[styles.squareBtn, { backgroundColor: Colors.green }, (!p2ReversedUri && !p2Reversing) && styles.disabled]}
-              onPress={() => playSound(p2ReversedUri)}
-              disabled={!p2ReversedUri || playbackBlocked}
-            >
-              <IconSymbol name="sparkles" size={28} color="white" />
-              <Text style={styles.btnText}>{p2Reversing ? 'Reversing…' : 'Result'}</Text>
-            </Pressable>
-
-            <Pressable 
-              testID="reverse-singing-p2-share"
-              accessibilityRole="button"
-              style={[styles.circleBtn, (!p2Uri && !p2ReversedUri) && styles.disabled]}
-              accessibilityLabel="Share or download recording"
-              onPress={showShareOptions}
-              disabled={(!p2Uri && !p2ReversedUri) || playbackBlocked}
-            >
-              <IconSymbol name="square.and.arrow.up" size={32} color="white" />
-            </Pressable>
-          </View>
-        </View>
-      </LiquidGlass>
-
+    <View style={[studio.panel, compact && { padding: 10, gap: 4 }]}>
+      <View style={[studio.between, { minHeight: 32 }]}>
+        <Text style={studio.label}>{p2Recording || p2Uri ? 'Mimic' : 'Original'}</Text>
+        {isPlaying ? <Pressable testID="reverse-singing-stop-playback" accessibilityRole="button"
+          accessibilityLabel="Stop playback" onPress={stopPlayback} hitSlop={6} style={styles.stop}>
+          <IconSymbol name="stop.fill" size={14} color="#FFF" />
+          <Text style={studio.label}>Stop</Text>
+        </Pressable> : <Text accessibilityLiveRegion="polite" style={studio.hint}>
+          {recordingNow ? 'Recording · ' + duration + 's' : processing ? 'Reversing…' : p1Uri ? 'Saved · ' + duration + 's' : 'Ready'}
+        </Text>}
+      </View>
+      <View accessible={false} style={[styles.wave, { height: compact ? 28 : 46 }]}>
+        {WAVEFORM_BARS.map((size, i) => <View key={i} style={{
+          width: 5, borderRadius: 4, height: (p1Locked || recordingNow ? size : 5) * (compact ? 0.6 : 1),
+          backgroundColor: recordingNow ? '#FF7287' : isPlaying ? '#6DE7CE' : '#BB9BFF',
+        }} />)}
+      </View>
+    </View>
+    <View style={studio.row}>
+      {step === 1 && pad('p1-play-reverse', 'Reverse', 'Tap to listen', 'backward.fill',
+        !p1ReversedUri || playbackBlocked, () => playSound(p1ReversedUri))}
+      {step === 2 && pad('p2-result', 'Result', 'Reversed mimic', 'play.fill',
+        !p2ReversedUri || playbackBlocked, () => playSound(p2ReversedUri))}
+      {pad(p1Locked ? 'p2-record' : 'p1-record', recordingNow ? 'Stop' : p2Uri ? 'Re-record' : 'Record',
+        recordingNow ? 'Save this take' : p1Locked ? 'Your mimic' : 'Tap again to stop',
+        recordingNow ? 'stop.fill' : 'mic.fill', recordDisabled,
+        () => recordingNow ? stopRecording(recordPlayer) : startRecording(recordPlayer), true)}
+    </View>
+    {p1Locked && <View style={studio.row}>
+      {small('p1-play', 'Original', 'play.fill', () => playSound(p1Uri), playbackBlocked)}
+      {small('p1-play-slow', '0.5× Reverse', 'tortoise.fill', () => playSound(p1ReversedUri, 0.5), !p1ReversedUri || playbackBlocked)}
+    </View>}
+    {p2Uri && <View style={studio.row}>
+      {small('p1-play-reverse', 'Reverse', 'backward.fill', () => playSound(p1ReversedUri), !p1ReversedUri || playbackBlocked)}
+      {small('p2-play', 'Mimic', 'play.fill', () => playSound(p2Uri), playbackBlocked)}
+      {small('p2-share', 'Share', 'square.and.arrow.up', showShareOptions, controlsBusy)}
+    </View>}
       {isWeb && shareOpen && !playbackBlocked && p2Uri && <View style={{ gap: 8 }}>
         {[{ label: 'Mimic', uri: p2Uri }, { label: 'Result', uri: p2ReversedUri }].map(({ label, uri }) =>
           uri && <Pressable key={label} testID={`reverse-singing-share-${label}`} accessibilityRole="button"
@@ -871,198 +808,22 @@ export function ReverseSingingSession({ session }: Props) {
             <Text style={{ color: '#fff', fontSize: 16 }}>Share or download · {label} WAV</Text>
           </Pressable>)}
       </View>}
-      {isPlaying && <Pressable testID="reverse-singing-stop-playback" accessibilityRole="button"
-        accessibilityLabel="Stop playback" onPress={stopPlayback} style={{ alignSelf: 'center', padding: 12, minHeight: 44 }}>
-        <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>■ Stop playback</Text>
-      </Pressable>}
-      {p2Uri && <Text style={styles.roundHint}>Both takes are ready. Play Result to compare, or Retry for a new round.</Text>}
-
-    </ScrollView>
-  );
+  </AudioStudio>;
 }
 
 const styles = StyleSheet.create({
-  container: {
-    padding: 12,
-    gap: 10,
-    paddingBottom: 12,
-    maxWidth: 600,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(255, 69, 58, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 69, 58, 0.35)',
-    borderRadius: 16,
-    padding: 14,
-    width: '100%',
-  },
-  errorBannerText: {
-    flex: 1,
-    color: '#fff',
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '500',
-  },
-  card: {
-    padding: 12,
-  },
-  cardLocked: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  playerHeading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  retryButton: { width: 56, minHeight: 100, alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.15)' },
-  retryText: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  roundHint: { color: 'rgba(255,255,255,0.6)', fontSize: 11, textAlign: 'center' },
-  cardActive: {
-    borderWidth: 1,
-    borderColor: 'rgba(52, 199, 89, 0.4)',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 10,
-  },
-  cardTitle: {
-    color: 'white',
-    fontSize: 16,
-    maxWidth: 100,
-    flexShrink: 1,
-    fontFamily: 'Viral-Black',
-    letterSpacing: -0.5,
-  },
-  cardSubtitle: {
-    color: 'rgba(255,255,255,0.5)',
-    fontSize: 10,
-    flexShrink: 1,
-  },
-  statusPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusActive: {
-    backgroundColor: 'rgba(52, 199, 89, 0.2)',
-  },
-  statusRecording: {
-    backgroundColor: 'rgba(255, 59, 48, 0.25)',
-  },
-  statusDone: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-  statusText: {
-    color: 'white',
-    fontSize: 11,
-    fontFamily: 'Viral-Black',
-  },
-  waveformContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.2)',
-    padding: 5,
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  waveformBars: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  waveformBar: {
-    width: 3,
-    backgroundColor: Colors.green,
-    borderRadius: 2,
-  },
-  durationText: {
-    color: 'rgba(255,255,255,0.5)',
-    fontSize: 13,
-    fontVariant: ['tabular-nums'],
-  },
-  grid: {
-    gap: 8,
-  },
-  gridRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  squareBtn: {
-    flex: 1,
-    borderRadius: 20,
-    padding: 14,
-    gap: 10,
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    minWidth: 0,
-    minHeight: 100,
-  },
-  btnText: {
-    color: 'white',
-    fontSize: 15,
-    lineHeight: 19,
-    flexShrink: 1,
-    fontFamily: 'Viral-Black',
-  },
-  circleBtn: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: {
-    opacity: 0.3,
-  },
-  openBtn: {
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 16,
-  },
-  openBtnText: {
-    color: 'white',
-    fontWeight: '600',
-  },
-  emptyHistory: {
-    color: 'rgba(255,255,255,0.4)',
-    textAlign: 'center',
-    paddingVertical: 20,
-  },
-  historyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(0,0,0,0.2)',
-    padding: 12,
-    borderRadius: 16,
-  },
-  historyDate: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  historyDateText: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  historyActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  historyCircleBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  step: { flex: 1, borderBottomWidth: 3, paddingBottom: 9 },
+  stepText: { fontSize: 13, fontWeight: '700' },
+  pad: { flex: 1, borderRadius: 24, overflow: 'hidden' },
+  face: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 6, paddingVertical: 12,
+    borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.26)' },
+  disc: { backgroundColor: 'rgba(255,255,255,0.13)', borderWidth: 6, borderColor: 'rgba(255,255,255,0.07)',
+    borderRadius: 60, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  padTitle: { fontFamily: 'Viral-Black', fontSize: 21, textAlign: 'center', color: '#FFF' },
+  padHint: { color: '#FFF', textAlign: 'center', fontWeight: '600', fontSize: 13 },
+  retry: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: '#2A2C43' },
+  wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' },
+  stop: { backgroundColor: '#3C405F', borderRadius: 12, paddingHorizontal: 12, minHeight: 32, flexDirection: 'row', gap: 6, alignItems: 'center' },
+  errorBanner: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#432427', borderRadius: 16, gap: 8, padding: 14 },
+  errorBannerText: { color: '#FFE4E5', fontSize: 14, flex: 1 },
 });

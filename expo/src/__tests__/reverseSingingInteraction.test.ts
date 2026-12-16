@@ -9,7 +9,7 @@ jest.mock('react-native', () => ({
 }));
 jest.mock('../theme/Colors', () => ({ Colors: { red: '#f00', green: '#0f0', yellow: '#ff0' } }));
 jest.mock('@/components/ui/icon-symbol', () => ({ IconSymbol: 'Icon' }));
-jest.mock('../components/LiquidGlass', () => ({ LiquidGlass: 'Glass' }));
+jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'Gradient' }));
 jest.mock('../utils/platform', () => ({ isWeb: true }));
 
 const mockSources: any[] = [];
@@ -71,12 +71,12 @@ test('browser share offers both WAV files for the current take and closes on ret
 });
 
 test('only source Record locks; reverse, slow play, mimic Result, replay and Retry all work', async () => {
-  expect(button('p2-record').props.disabled).toBe(true);
+  expect(screen.root.findAllByProps({ testID: 'reverse-singing-p2-record' })).toHaveLength(0);
   await record(1);
-  expect(button('p1-record').props.disabled).toBe(true);
+  expect(screen.root.findAllByProps({ testID: 'reverse-singing-p1-record' })).toHaveLength(0);
   expect(button('p1-play-reverse').props.disabled).toBe(false);
   expect(button('p2-record').props.disabled).toBe(false);
-  expect(button('retry').parent).toBe(button('p1-record').parent);
+  expect(button('retry').props.disabled).toBe(false);
   await press('p1-play-reverse');
   expect(mockSources.at(-1).buffer).toMatchObject({ take: 1, reversed: true });
   expect(mockSources.at(-1).start).toHaveBeenCalledTimes(1);
@@ -98,19 +98,24 @@ test('only source Record locks; reverse, slow play, mimic Result, replay and Ret
   expect(mockSources.at(-1).buffer).toEqual({ take: 2, reversed: false });
   await press('retry');
   expect(button('p1-record').props.disabled).toBeFalsy();
-  expect(button('p1-play-reverse').props.disabled).toBe(true);
-  expect(button('p2-result').props.disabled).toBe(true);
-  expect(button('p2-record').props.disabled).toBe(true);
+  expect(screen.root.findAllByProps({ testID: 'reverse-singing-p1-play-reverse' })).toHaveLength(0);
+  expect(screen.root.findAllByProps({ testID: 'reverse-singing-p2-result' })).toHaveLength(0);
+  expect(screen.root.findAllByProps({ testID: 'reverse-singing-p2-record' })).toHaveLength(0);
   await record(1);
   await press('p1-play-reverse');
   expect(mockSources.at(-1).buffer).toMatchObject({ take: 3, reversed: true });
 });
 
-test('all original action buttons have their original 100px size', () => {
-  for (const suffix of ['p1-record', 'p1-play', 'p1-play-reverse', 'p1-play-slow', 'p2-record', 'p2-play', 'p2-result', 'p2-share']) {
-    const style = Object.assign({}, ...button(suffix).props.style.filter(Boolean));
-    expect(style.height ?? style.minHeight).toBe(100);
+test('the mimic step places the two large pads side by side and switches to Result after capture', async () => {
+  await record(1);
+  const reverse = button('p1-play-reverse');
+  expect(reverse.parent.props.style.flexDirection).toBe('row');
+  expect(button('p2-record').parent).toBe(reverse.parent);
+  for (const pad of [reverse, button('p2-record')]) {
+    expect(Object.assign({}, ...pad.props.style).minHeight).toBeGreaterThanOrEqual(146);
   }
+  await record(2);
+  expect(button('p2-result').parent).toBe(button('p2-record').parent);
 });
 
 test('source playback remains available while the mimic is being processed', async () => {

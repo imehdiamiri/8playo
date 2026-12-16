@@ -40,7 +40,8 @@ const assert = require('assert');
     await click('reverse-singing-p2-play'); await wait(400); await click('reverse-singing-stop-playback');
     await click('reverse-singing-p2-result'); await wait(400); await click('reverse-singing-stop-playback');
     await click('reverse-singing-retry');
-    assert.equal(await page.$eval('[data-testid="reverse-singing-p1-play-slow"]',el=>el.getAttribute('aria-disabled')),'true');
+    assert.equal(await page.$('[data-testid="reverse-singing-p1-play-slow"]'), null);
+    assert(await page.$('[data-testid="reverse-singing-p1-record"]'));
     assert.deepEqual(errors, []);
     console.log('Real browser microphone PCM: original/reverse/half-speed/natural completion/mimic/result/Stop/Retry PASS');
   } finally { await browser.close(); }
