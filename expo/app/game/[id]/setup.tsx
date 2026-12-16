@@ -256,8 +256,11 @@ export default function GameSetupScreen() {
       console.warn('Could not save local players to Friends');
     });
     saveGameConfig(id!, config, finalNames);
-    router.push(`/game/${id}/session` as any);
+    router.replace(`/game/${id}/session` as any);
   };
+
+  // Stored paths include Start. The player only taps the remaining tiles.
+  const stepsToFind = Math.max(0, mpSteps - 1);
 
   // ─── Subtitle for start button ───
   const getSubtitle = () => {
@@ -269,7 +272,7 @@ export default function GameSetupScreen() {
       case 'memory_path': {
         const diff = MP_DIFFICULTIES.find(d => d.id === mpDifficulty);
         const mode = MP_MODES.find(m => m.id === mpGameMode);
-        return `${diff?.gridSize}×${diff?.gridSize} · ${mpSteps} steps · ${mode?.title}`;
+        return `${diff?.gridSize}×${diff?.gridSize} · ${stepsToFind} steps · ${mode?.title}`;
       }
       case 'tap_in_order':
         return `Number Memory · ${tioGridSize}×${tioGridSize} · ${tioTileCount} tiles`;
@@ -305,7 +308,7 @@ export default function GameSetupScreen() {
         leftLabel="Back" leftIcon="chevron.left" leftTestID="setup-back-btn"
         onLeftPress={() => {
           if (Platform.OS !== 'web' && router.canGoBack()) router.back();
-          else router.replace(`/game/${id}` as any);
+          else router.dismissTo(`/game/${id}` as any);
         }} />
 
       <ScrollView 
@@ -479,7 +482,7 @@ export default function GameSetupScreen() {
                   <IconSymbol name="minus" size={14} color={mpSteps <= mpMinSteps ? 'rgba(255,255,255,0.2)' : '#fff'} />
                 </TouchableOpacity>
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <Text style={st.stepperValue}>{mpSteps}</Text>
+                  <Text style={st.stepperValue}>{stepsToFind}</Text>
                   <Text style={st.stepperLabel}>steps</Text>
                 </View>
                 <TouchableOpacity style={st.stepperCircle} disabled={mpSteps >= mpMaxSteps}

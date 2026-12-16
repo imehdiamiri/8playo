@@ -93,7 +93,8 @@ export default function GameSessionScreen() {
     isExitingRef.current = true;
     exitActiveSession();
     disableRemovalPrevention();
-    router.replace('/(tabs)');
+    // Reuse the existing library instead of stacking another copy above setup.
+    router.dismissTo('/(tabs)');
   };
 
   return (

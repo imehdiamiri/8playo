@@ -2,14 +2,15 @@ const React = require('react');
 const { create, act } = require('react-test-renderer');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let mockPrevented = false;
-const mockReplace = jest.fn(() => { if (mockPrevented) throw new Error('Navigation is still blocked'); });
+const mockDismissTo = jest.fn(() => { if (mockPrevented) throw new Error('Navigation is still blocked'); });
+const mockReplace = jest.fn();
 jest.mock('react-native', () => ({
   View: 'View', Text: 'Text', Pressable: 'Pressable', Modal: 'Modal', ActivityIndicator: 'Spinner',
   StyleSheet: { create: x => x }, Platform: { OS: 'web' },
   BackHandler: { addEventListener: jest.fn(() => ({ remove: jest.fn() })) },
 }));
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ id: 'color_match' }), useRouter: () => ({ replace: mockReplace }),
+  useLocalSearchParams: () => ({ id: 'color_match' }), useRouter: () => ({ replace: mockReplace, dismissTo: mockDismissTo }),
   Stack: { Screen: 'StackScreen' }, useFocusEffect: effect => React.useEffect(effect, [effect]),
   usePreventRemove: prevent => {
     React.useLayoutEffect(() => { mockPrevented = prevent; }, [prevent]);
@@ -49,11 +50,13 @@ test('SDK 58 removal protection survives cancelled Exit and permits only confirm
   expect(mockPrevented).toBe(true);
   expect(useGameStore.getState().activeSession).not.toBeNull();
   expect(mockReplace).not.toHaveBeenCalled();
+  expect(mockDismissTo).not.toHaveBeenCalled();
   await act(async () => screen.root.findByType('ScreenHeader').props.onLeftPress());
   await act(async () => screen.root.findByProps({ testID: 'action-confirm' }).props.onPress());
   expect(mockPrevented).toBe(false);
   expect(useGameStore.getState().activeSession).toBeNull();
-  expect(mockReplace).toHaveBeenCalledTimes(1);
-  expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
+  expect(mockReplace).not.toHaveBeenCalled();
+  expect(mockDismissTo).toHaveBeenCalledTimes(1);
+  expect(mockDismissTo).toHaveBeenCalledWith('/(tabs)');
   await act(async () => screen.unmount());
 });

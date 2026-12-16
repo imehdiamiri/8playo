@@ -48,6 +48,27 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     await page.waitForSelector('[data-testid="games-grid"]');
     const games=await page.$$eval('[data-testid^="game-card-"]:not([data-testid^="game-card-touch-"])',es=>es.map(e=>e.dataset.testid.replace('game-card-','')));
     assert.deepEqual(games.slice(-2),['pass_guess','ten_tangle']);
+    // Don't reload between games. An extra hidden tab tree on each exit
+    // passes a visibility check but retains a full library in memory.
+    for (const game of ['sound_match', 'memory_path', 'reverse_singing']) {
+      await click('game-card-touch-' + game);
+      if (game === 'sound_match') {
+        await click('game-detail-play-solo');
+      } else {
+        await click('game-detail-mode-singleDevice');
+        if (game === 'memory_path') {
+          await click('setup-back-btn');
+          await click('game-detail-mode-singleDevice');
+        }
+        await click('setup-start-button');
+      }
+      await click('session-exit-button');
+      await click('action-confirm');
+      await page.waitForFunction(() => location.pathname === '/' &&
+        document.querySelector('[data-testid="games-grid"]')?.getBoundingClientRect().width > 0);
+      assert.equal(await page.$$eval('[data-testid="library-tile"]', es=>es.length), games.length, game+' kept one library');
+      assert.equal(await page.$$eval('[data-testid="bottom-tab-bar"]', es=>es.length), 1, game+' kept one tab bar');
+    }
     await page.goto('https://layout.invalid/tools',{waitUntil:'networkidle0'});
     await page.waitForSelector('[data-testid^="cards-category-"]');
     const categories=await page.$$eval('[data-testid^="cards-category-"]',es=>es.map(e=>e.dataset.testid.replace('cards-category-','')));
