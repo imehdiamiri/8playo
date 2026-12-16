@@ -1,0 +1,62 @@
+# 8Playo from a phone
+
+Use the **8playo** Cloud environment and the **imehdiamiri/8playo** repository.
+The repository is the common source for desktop and Cloud work. Local previews,
+credentials, ignored files and chat history do not travel with a Git checkout.
+Check the latest instructions and `RELEASE_LOG.md` before acting on this snapshot.
+
+## Decisions as of December 16, 2026
+
+- The active release is web only at https://8playo.com. Keep the app free and
+  Stars sales off. Hold iOS, Android, Expo Go, OTA and store updates until the
+  owner requests them again. Keep the registered app IDs.
+- Follow `DESIGN_GUIDE.md`. The 19 games use Guide A, 17 use gameplay A,
+  Pass & Guess uses B and Reverse Singing keeps its studio. The shared dialog
+  mockups are pending selection. Reuse the approved recurring cast and the same
+  artwork in the grid and guide. Persian translations use Vazir.
+- The three new games run on one device. Review `PartySession.tsx`,
+  `partyGameContent.ts` and `WebGameGuide.tsx` under `expo/src/components/games`.
+  Preserve private reveals, release-to-hide and deadline-based timers.
+- For other changes use `expo/` for the app, `functions/` for backend code and
+  `website/` for Hosting content. Edit the source of generated pages.
+
+## Start and publish
+
+1. Read `AGENTS.md` and `CI_CD.md`. Check status, fetch the latest main when
+   possible and inspect open PRs for overlapping edits. Use a fresh Cloud task
+   on main if a previous checkout is stale with no remote. Preserve existing work.
+2. Use the Cloud setup and offline checks in `AGENTS.md`. Run affected tests
+   and review the files changed. Keep credentials and local QA output out of Git.
+3. Open a draft PR from a `codex/` branch. Use the Cloud Create PR action when
+   there are no push credentials. Check CI for the exact head. Resolve failures.
+4. For an approved web release, merge the reviewed PR into main. If the Cloud
+   task has no merge permission, use the PR's Merge control on GitHub from the
+   phone. The existing [workflow](https://github.com/imehdiamiri/8playo/actions)
+   publishes the tested web artifact for relevant changes after all checks pass.
+   Backend changes require separate scoped deployment.
+5. Confirm the deploy-web job succeeded. Match the commit in
+   https://8playo.com/ci-release.json to the deployed main revision and check
+   the affected routes. A docs-only follow-up may leave this receipt unchanged.
+   Record the release and any outstanding checks in `RELEASE_LOG.md`.
+
+## Optional browser regression tests
+
+Use a runner with browser binaries available. These tests intercept requests,
+use a test identity and require no live user account. In `expo/`, run
+
+```sh
+export EXPO_REVIEW_DIR=.expo/party-check
+npx expo export --platform web --output-dir "$EXPO_REVIEW_DIR"
+node scripts/verify-party-games.cjs
+# With playwright-core resolvable and its matching browsers installed
+node scripts/verify-party-games.cjs webkit 320 568
+node scripts/verify-party-games.cjs webkit 568 320
+PARTY_WAIT_FOR_TIMER=1 node scripts/verify-party-games.cjs webkit 390 664
+node scripts/verify-party-games.cjs chromium 412 780
+```
+
+The first command after export uses Puppeteer. The optional phone runs were
+tested with Playwright Core 1.62.1 outside the app dependency tree. The long
+run waits for the three-minute mission clock. The others end it early after
+testing cancellation. Playwright WebKit simulates phone viewports and taps.
+Confirm device-specific behavior on a real iPhone in Safari separately.

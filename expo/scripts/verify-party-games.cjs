@@ -2,22 +2,27 @@
 // From expo/: EXPO_REVIEW_DIR=.expo/party-v1 node scripts/verify-party-games.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const puppeteer = require('puppeteer');
 const { openReviewLibrary } = require('./open-review-library.cjs');
 
-const output = '.expo/party-games';
+// Optional Playwright run: node scripts/verify-party-games.cjs webkit 390 664
+const [engine, width = '390', height = '664'] = process.argv.slice(2);
+if (engine) assert(['webkit', 'chromium'].includes(engine));
+const mobile = engine && require('playwright-core');
+const phone = mobile && { ...mobile.devices['iPhone 13'], deviceScaleFactor: 1,
+  viewport: { width: Number(width), height: Number(height) } };
+const output = engine ? `.expo/party-games-${engine}-${width}x${height}` : '.expo/party-games';
 const byId = id => '[data-testid="' + id + '"]';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const names = ['Maya', 'Theo', 'Iris'];
 
 (async () => {
-  const browser = await puppeteer.launch({ headless: true });
+  const browser = await (mobile ? mobile[engine] : require('puppeteer')).launch({ headless: true });
   try {
-    const { page, errors, click } = await openReviewLibrary(browser);
+    const { page, errors, click } = await openReviewLibrary(browser, phone);
     fs.mkdirSync(output, { recursive: true });
     page.setDefaultTimeout(25000);
-    const visible = id => page.waitForSelector(byId(id), { visible: true });
-    const hidden = id => page.waitForSelector(byId(id), { hidden: true });
+    const visible = id => page.waitForSelector(byId(id), phone ? { state: 'visible' } : { visible: true });
+    const hidden = id => page.waitForSelector(byId(id), phone ? { state: 'hidden' } : { hidden: true });
     const text = id => page.$eval(byId(id), el => el.textContent.trim());
     const absent = async id => assert.equal(await page.$(byId(id)), null, id + ' unexpectedly mounted');
     const seen = async value => assert(await page.evaluate(s => document.body.innerText.includes(s), value), 'Missing ' + value);
@@ -26,6 +31,10 @@ const names = ['Maya', 'Theo', 'Iris'];
       await pause(320);
       await page.screenshot({ path: output + '/' + name + '.png' });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), name + ' overflow');
+      if (name.endsWith('-results')) {
+        const clipped = await page.$eval(byId('party-results'), el => el.scrollHeight - el.clientHeight);
+        assert(clipped <= 1, name + ' unexpectedly needs scrolling for a small group: ' + clipped);
+      }
       for (const id of controls) {
         const box = await page.$eval(byId(id), el => {
           const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
@@ -55,8 +64,11 @@ const names = ['Maya', 'Theo', 'Iris'];
       const fields = await page.$$(inputs);
       assert.equal(fields.length, players);
       for (const [i, field] of fields.entries()) {
-        await field.evaluate(el => { el.focus(); el.select(); });
-        await page.keyboard.type(names[i]);
+        if (phone) await field.fill(names[i]);
+        else {
+          await field.evaluate(el => { el.focus(); el.select(); });
+          await page.keyboard.type(names[i]);
+        }
       }
       await click('party-option-' + option);
       const unit = { mind_sync: 'rounds', wrong_answers_only: 'sec', secret_mission: 'min' }[game];
@@ -169,12 +181,16 @@ const names = ['Maya', 'Theo', 'Iris'];
     await click('mission-start');
     await visible('mission-end');
     await capture('mission-clock', 'mission-end');
-    await click('mission-end');
-    await click('action-cancel');
-    await hidden('action-cancel');
-    await absent('mission-reveal');
-    await click('mission-end');
-    await click('action-confirm');
+    if (process.env.PARTY_WAIT_FOR_TIMER === '1') {
+      await page.waitForSelector(byId('mission-reveal'), { timeout: 195000 });
+    } else {
+      await click('mission-end');
+      await click('action-cancel');
+      await hidden('action-cancel');
+      await absent('mission-reveal');
+      await click('mission-end');
+      await click('action-confirm');
+    }
     for (const [i, task] of assignments.entries()) {
       await visible('mission-reveal');
       await privateScreen();

@@ -27,6 +27,8 @@ export interface RankEntry {
 }
 
 interface Props {
+  /** The session header already shows the game title on short screens. */
+  compact?: boolean;
   entries: RankEntry[];
   title?: string;
   subtitle?: string;
@@ -40,6 +42,7 @@ interface Props {
 }
 
 export function ResultsScoreboard({
+  compact = false,
   entries, title = 'Final Results', subtitle, onPlayAgain, shareGameName,
   playAgainTitle = 'Play Again', playAgainIcon = 'arrow.clockwise', badgeLabel = 'STANDINGS',
 }: Props) {
@@ -62,27 +65,27 @@ export function ResultsScoreboard({
       ].filter(Boolean).join('\n') });
     } catch {}
   };
-  return <View testID="final-results" style={styles.wrap}>
-    <View style={styles.header}>
+  return <View testID="final-results" style={[styles.wrap, compact && { paddingBottom: 0, gap: 8 }]}>
+    {!compact && <View style={styles.header}>
       <View accessible={false} style={styles.podium}>
         {[24, 40, 16].map((height, i) => <View key={i} style={{ width: 12, height, borderRadius: 3, backgroundColor: i === 1 ? '#68E8A8' : '#35495A' }} />)}
       </View>
       <Text style={styles.eyebrow}>{solo ? 'SOLO' : badgeLabel}</Text>
       <Text style={styles.title}>{title}</Text>
       {!!subtitle && !!top && <Text style={styles.subtitle}>{subtitle}</Text>}
-    </View>
-    {top ? <View testID="results-winner" style={styles.winner}>
+    </View>}
+    {top ? <View testID="results-winner" style={[styles.winner, compact && { padding: 10, gap: 6 }]}>
       <Text style={styles.eyebrow}>{outcome.toUpperCase()}</Text>
-      {leaders.map(entry => <View key={entry.id} style={{ alignItems: 'center', gap: 6 }}>
-        {!solo && <Text style={[styles.winnerName, entry.nameColor ? { color: entry.nameColor } : null]}>{entry.name}</Text>}
-        <Text style={styles.score}>{entry.primary}</Text>
+      {leaders.map(entry => <View key={entry.id} style={[{ alignItems: 'center', gap: 6 }, compact && styles.line]}>
+        {!solo && <Text style={[styles.winnerName, compact && styles.smallName, entry.nameColor ? { color: entry.nameColor } : null]}>{entry.name}</Text>}
+        <Text style={[styles.score, compact && { fontSize: 22 }]}>{entry.primary}</Text>
         {!!entry.secondary && <Text style={styles.subtitle}>{entry.secondary}</Text>}
       </View>)}
     </View> : <Text style={styles.subtitle}>No completed scores recorded this round.</Text>}
     {others.map(group => group.entries.map(entry => <View key={entry.id} style={styles.row}>
       <Text style={styles.rank}>{String(group.rank).padStart(2, '0')}</Text>
-      <View style={styles.rowBody}>
-        <Text style={[styles.name, entry.nameColor ? { color: entry.nameColor } : null]}>{entry.name}</Text>
+      <View style={[styles.rowBody, compact && styles.line]}>
+        <Text style={[styles.name, compact && { flexShrink: 1 }, entry.nameColor ? { color: entry.nameColor } : null]}>{entry.name}</Text>
         <Text style={styles.metric}>{entry.primary}</Text>
         {!!entry.secondary && <Text style={styles.detail}>{entry.secondary}</Text>}
       </View>
@@ -94,7 +97,7 @@ export function ResultsScoreboard({
         <Text style={styles.detail}>{entry.secondary || 'Skipped turn'}</Text>
       </View><Text style={styles.skipped}>{entry.unrankedReason || 'Skipped'}</Text>
     </View>)}
-    <View style={styles.actions}>
+    {(!compact || onPlayAgain || shareGameName) && <View style={styles.actions}>
       {!!onPlayAgain && <TouchableOpacity accessibilityRole="button" style={styles.primaryButton} onPress={onPlayAgain}>
         <IconSymbol name={playAgainIcon as any} size={20} color={isWeb ? '#FFFFFF' : '#10151E'} />
         <Text style={styles.buttonText}>{playAgainTitle}</Text>
@@ -103,10 +106,12 @@ export function ResultsScoreboard({
         <IconSymbol name="square.and.arrow.up" size={20} color="#DCE3F0" />
         <Text style={styles.name}>Share</Text>
       </TouchableOpacity>}
-    </View>
+    </View>}
   </View>;
 }
 const styles = StyleSheet.create({
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 10 },
+  smallName: { fontSize: 22, flexShrink: 1, textAlign: 'left' },
   wrap: { width: '100%', maxWidth: 680, alignSelf: 'center', gap: 12, paddingBottom: 24 },
   header: { alignItems: 'center', gap: 8, paddingVertical: 16 },
   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 40, marginBottom: 8 },

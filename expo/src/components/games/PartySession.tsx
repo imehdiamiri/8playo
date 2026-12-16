@@ -32,12 +32,17 @@ function useClock(duration: number) {
     if (!deadline) return;
     let timer: ReturnType<typeof setTimeout>;
     function tick() {
+      clearTimeout(timer);
       const ms = Math.max(0, deadline - Date.now());
       setSeconds(Math.ceil(ms / 1000));
       if (ms) timer = setTimeout(tick, ms % 1000 || 1000);
     }
     tick();
-    return () => clearTimeout(timer);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearTimeout(timer);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', tick);
+    };
   }, [deadline]);
   return {
     seconds,
@@ -89,9 +94,12 @@ function Button({ id, label, onPress, secondary = false, rapid = false, icon, di
   icon?: 'play' | 'check'; disabled?: boolean;
 }) {
   const mint = icon === 'check';
+  // A tap at the same coordinates on the preceding screen can count as click 1.
+  const lastPressed = useRef<string | null>(null);
   return <Pressable accessibilityRole="button" testID={id} disabled={disabled} onPress={event => {
     const native = event?.nativeEvent;
-    if (disabled || (!rapid && native && 'detail' in native && Number(native.detail) > 1)) return;
+    if (disabled || (!rapid && lastPressed.current === id && native && 'detail' in native && Number(native.detail) > 1)) return;
+    lastPressed.current = id;
     onPress();
   }} style={({ pressed }) => [s.button, secondary && s.secondary, mint && s.mint,
     disabled && s.disabled, pressed && s.pressed]}>
@@ -124,7 +132,8 @@ function Stage({ theme, name, step, stat, children, actions, stacked = false }: 
       </View>
       <View style={[s.body, horizontal && s.sideBySide]}>
         <ScrollView style={s.scroll} contentContainerStyle={[s.middle, theme === 'secret' && s.panel,
-          compact && { gap: 10 }, horizontal && { gap: 8, paddingVertical: 6 }]}>
+          compact && { gap: 10 }, horizontal && { gap: 8, paddingVertical: 6 },
+          theme === 'secret' && height < 530 && { gap: 5, paddingVertical: 6 }]}>
           {children}
         </ScrollView>
         <View style={horizontal ? s.sideActions : stacked ? s.stack : s.actions}>{actions}</View>
@@ -134,11 +143,13 @@ function Stage({ theme, name, step, stat, children, actions, stacked = false }: 
 }
 
 function Final({ children, replay }: { children: ReactNode; replay: () => void }) {
-  return <View style={[screenLayout.frame, s.frame]}>
+  const { width, height } = useWindowDimensions();
+  const horizontal = height < 460 && width >= 520;
+  return <View style={[screenLayout.frame, s.frame, horizontal && s.sideBySide, height < 620 && { paddingVertical: 8, gap: 10 }]}>
     <ScrollView style={s.scroll} contentContainerStyle={s.middle} testID="party-results">
       {children}
     </ScrollView>
-    <View style={s.actions}><Button id="party-replay" label="Play again" onPress={replay}/></View>
+    <View style={horizontal ? s.sideActions : s.actions}><Button id="party-replay" label="Play again" onPress={replay}/></View>
   </View>;
 }
 
@@ -156,7 +167,7 @@ function MindSync({ session, replay }: Props) {
     if (playing) AudioManager.play(clock.seconds ? 'countdown' : 'countdownFinal', 0.65);
   }, [playing, clock.seconds]);
   if (turn === pairs.length) return <Final replay={replay}>
-    <View style={s.panel}>
+    <View style={[s.panel, height < 620 && s.compactPanel]}>
       <Text style={s.tag}>TEAM SCORE</Text>
       <Text style={s.big} testID="sync-score">{matches} / {pairs.length}</Text>
       <Text style={s.title}>{matches === pairs.length ? 'Perfect sync!' : 'Matching answers'}</Text>
@@ -236,7 +247,7 @@ function WrongAnswers({ session, replay }: Props) {
       id: p.id, name: p.displayName, primary: points(scores[i]), rankKey: [scores[i]],
     })).sort((a, b) => b.rankKey[0] - a.rankKey[0]);
     return <Final replay={replay}>
-      <ResultsScoreboard title="Wrong Answers Only" subtitle={seconds + ' seconds per player'} entries={entries}/>
+      <ResultsScoreboard compact={height < 720} title="Wrong Answers Only" subtitle={seconds + ' seconds per player'} entries={entries}/>
     </Final>;
   }
   const next = session.players[turn + 1];
@@ -298,6 +309,37 @@ function MissionHold({ reveal, hide }: { reveal: () => void; hide: () => void })
   </button>;
 }
 
+// Chromium may discard the next click after a fast swipe off the reveal
+// control. Only accept a fresh, stationary tap on the enabled pass button.
+function MissionPass({ label, disabled, advance }: { label: string; disabled: boolean; advance: () => void }) {
+  const touch = useRef<{ id: number; x: number; y: number } | null>(null);
+  const fallback = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(fallback.current), [disabled]);
+  const passed = useRef(false);
+  function pass() {
+    clearTimeout(fallback.current);
+    if (passed.current || disabled) return;
+    passed.current = true;
+    advance();
+  }
+  return <View onPointerDown={({ nativeEvent: e }) => {
+    clearTimeout(fallback.current);
+    touch.current = !disabled && e.isPrimary && e.pointerType === 'touch'
+      ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  }} onPointerCancel={() => { touch.current = null; }}
+    onPointerUp={({ nativeEvent: e }) => {
+      const start = touch.current;
+      touch.current = null;
+      // Let the browser deliver its click first. Swapping the control at
+      // pointerup would let WebKit click Start timer through the last pass.
+      if (start?.id === e.pointerId && Math.hypot(start.x - e.clientX, start.y - e.clientY) < 10) {
+        fallback.current = setTimeout(pass, 400);
+      }
+    }}>
+    <Button id="mission-hide" label={label} secondary disabled={disabled} onPress={pass}/>
+  </View>;
+}
+
 type MissionPhase = 'handoff' | 'private' | 'ready' | 'playing' | 'review' | 'reveal' | 'results';
 
 function SecretMission({ session, replay }: Props) {
@@ -319,9 +361,11 @@ function SecretMission({ session, replay }: Props) {
     if (phase !== 'private' || typeof window === 'undefined') return;
     const mask = () => setPhase(p => p === 'private' ? 'handoff' : p);
     window.addEventListener('blur', mask);
+    window.addEventListener('pagehide', mask);
     document.addEventListener('visibilitychange', mask);
     return () => {
       window.removeEventListener('blur', mask);
+      window.removeEventListener('pagehide', mask);
       document.removeEventListener('visibilitychange', mask);
     };
   }, [phase]);
@@ -337,10 +381,10 @@ function SecretMission({ session, replay }: Props) {
     else { setTurn(turn + 1); setPhase('review'); }
   }
   if (phase === 'results') return <Final replay={replay}>
-    <View style={s.panel}>
+    <View style={[s.panel, height < 620 && s.compactPanel]}>
       <Text style={[s.tag, { color: accents.secret }]}>MISSION REPORT</Text>
-      <Text style={s.title}>{outcomes.filter(Boolean).length} / {tasks.length} completed</Text>
-      {session.players.map((p, i) => <View key={p.id} style={s.reportRow}>
+      <Text style={[s.title, height < 620 && s.smallTitle]}>{outcomes.filter(Boolean).length} / {tasks.length} completed</Text>
+      {session.players.map((p, i) => <View key={p.id} style={[s.reportRow, height < 620 && { paddingTop: 6 }]}>
         <Text style={s.player}>{p.displayName}</Text>
         <Text style={[s.stat, { color: outcomes[i] ? D.success : GameDesign.muted }]}>
           {outcomes[i] ? 'Done · 1 pt' : 'Missed · 0 pts'}
@@ -381,9 +425,9 @@ function SecretMission({ session, replay }: Props) {
       <MissionHold key={turn} reveal={() => {
         AudioManager.play('tileFlip', 0.55); setSeen(true); setPhase('private');
       }} hide={hide}/>
-      <Button id="mission-hide" secondary disabled={!seen || visible}
+      <MissionPass key={'pass-' + turn} disabled={!seen || visible}
         label={last ? 'Hide & finish' : 'Hide & pass to ' + session.players[turn + 1].displayName}
-        onPress={() => {
+        advance={() => {
           AudioManager.play('cardSlide', 0.55);
           setSeen(false); setTurn(last ? 0 : turn + 1); setPhase(last ? 'ready' : 'handoff');
         }}/>
@@ -397,7 +441,7 @@ function SecretMission({ session, replay }: Props) {
       </>}>
     {visible ? <>
       <Text style={s.tag}>{reviewing ? 'MISSION CHECK' : 'YOUR MISSION'}</Text>
-      <Text testID="mission-text" style={[s.hero, compact && s.smallTitle]}>{tasks[turn]}</Text>
+      <Text testID="mission-text" style={[s.hero, compact && s.smallTitle, height < 530 && { fontSize: 20, lineHeight: 23 }]}>{tasks[turn]}</Text>
       <Text style={s.note}>{reviewing ? 'Did they finish without getting caught?' : 'Remember it before passing.'}</Text>
     </> : <>
       <Text style={s.tag}>{reviewing ? 'MISSION CHECK' : 'FOR ' + player.displayName.toUpperCase() + ' ONLY'}</Text>
@@ -439,6 +483,7 @@ const s = StyleSheet.create({
   hero: { fontFamily: 'Viral-Black', textAlign: 'center', fontSize: 34, lineHeight: 38, color: GameDesign.text },
   title: { fontFamily: 'Viral-Bold', textAlign: 'center', fontSize: 30, lineHeight: 33, color: GameDesign.text },
   smallTitle: { fontSize: 24, lineHeight: 27 },
+  compactPanel: { gap: 8, paddingVertical: 10 },
   tag: { fontWeight: '700', textAlign: 'center', fontSize: 12, letterSpacing: 1.6, color: accents.secret },
   big: { color: accents.sync, fontFamily: 'Viral-Black', fontSize: 56, textAlign: 'center', ...D.numbers },
   note: { color: '#C6C9DC', textAlign: 'center', fontSize: 14, lineHeight: 21, maxWidth: 380, alignSelf: 'center' },

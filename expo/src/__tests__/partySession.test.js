@@ -65,6 +65,12 @@ test('rounds include every player, rotate odd seats and never pair a player with
   }
 });
 
+test('the first tap on a new control still works after a tap at the same position in setup', async () => {
+  await mount('mind_sync', 2);
+  await act(async () => find('sync-start').props.onPress({ nativeEvent: { detail: 2 } }));
+  expect(find('sync-prompt')).toBeDefined();
+});
+
 test('Mind Sync waits for GO on every card and reports shared matches, including replay', async () => {
   await mount('mind_sync', 3, { partyRounds: 3 });
   const topics = new Set();
@@ -175,10 +181,56 @@ test('Secret Mission ignores a double click on Hide and covers an open card on t
     expect(find('mission-text').props.children).not.toBe(first);
     await act(async () => listeners.blur());
     absent('mission-text');
+    await hold();
+    await act(async () => listeners.pagehide());
+    absent('mission-text');
+    // Mobile Chromium can keep incrementing detail at the same screen coordinates.
+    await act(async () => find('mission-hide').props.onPress({ nativeEvent: { detail: 3 } }));
+    expect(find('mission-hide').props.disabled).toBe(true);
   } finally {
     globalThis.window = originalWindow;
     globalThis.document = originalDocument;
   }
+});
+
+test('passing after a swipe requires a fresh tap and never advances twice', async () => {
+  await mount('secret_mission', 3);
+  const pointer = (x = 20) => ({
+    nativeEvent: { pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: x, clientY: 20 },
+  });
+  const control = () => screen.root.findAllByType('View').find(node => node.props.onPointerUp).props;
+  const tap = async () => act(async () => {
+    const handlers = control();
+    handlers.onPointerDown(pointer());
+    handlers.onPointerUp(pointer());
+  });
+  await tap();
+  await hold();
+  const first = find('mission-text').props.children;
+  await release();
+  await act(async () => {
+    control().onPointerDown(pointer());
+    control().onPointerCancel();
+    control().onPointerUp(pointer());
+    control().onPointerDown(pointer());
+    control().onPointerUp(pointer(90));
+  });
+  await hold();
+  expect(find('mission-text').props.children).toBe(first);
+  await release();
+  const click = find('mission-hide').props.onPress;
+  await tap();
+  expect(find('mission-hide').props.disabled).toBe(false);
+  await act(async () => click({ nativeEvent: { detail: 1 } }));
+  await advance(500);
+  expect(find('mission-hide').props.disabled).toBe(true);
+  await hold();
+  expect(find('mission-text').props.children).not.toBe(first);
+  await release();
+  await tap();
+  await advance(500);
+  expect(find('mission-hide').props.disabled).toBe(true);
+  expect(peek()).toBeDefined();
 });
 
 test('Secret Mission hides on pointer cancellation, lost capture and keyboard release', async () => {
@@ -209,6 +261,26 @@ test('Secret Mission expires even when end confirmation is open and no longer ad
   expect(find('mission-reveal')).toBeDefined();
   jest.runAllTicks();
   expect(jest.getTimerCount()).toBe(0);
+});
+
+test('a suspended browser updates an expired turn immediately when visible', async () => {
+  const original = globalThis.document;
+  let resume;
+  globalThis.document = {
+    addEventListener(name, fn) { if (name === 'visibilitychange') resume = fn; },
+    removeEventListener(name, fn) { if (name === 'visibilitychange' && resume === fn) resume = undefined; },
+  };
+  try {
+    await mount('wrong_answers_only', 2, { partySeconds: 15 });
+    await press('wrong-start');
+    jest.setSystemTime(Date.now() + 16000);
+    await act(async () => resume());
+    absent('wrong-valid');
+    await press('wrong-next');
+    expect(resume).toBeUndefined();
+  } finally {
+    globalThis.document = original;
+  }
 });
 
 test('exiting cancels an active timer', async () => {
