@@ -324,8 +324,8 @@ export function GuessTheSecondsSession({ session }: Props) {
   const stopTurn = () => {
     if (sync.turnPhase !== 'running' || !isLocalActive) return;
     Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
-    AudioManager.play('buttonTap');
     sendAction('stop', {});
+    AudioManager.play(Platform.OS === 'web' ? 'phaseChange' : 'buttonTap');
   };
 
   const continueToNextTurn = () => {

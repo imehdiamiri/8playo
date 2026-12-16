@@ -313,6 +313,7 @@ export function SoundMatchSession({ session }: Props) {
     if (!temporarySound && !useSettingsStore.getState().isSoundEnabled) return;
     setToneError(false);
     if (isWeb) {
+      AudioManager.stopWebEffects();
       const tone = playWebTone(freq, duration);
       webToneStopRef.current = tone.stop;
       const ready = await tone.ready;

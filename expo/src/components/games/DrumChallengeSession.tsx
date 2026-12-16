@@ -19,7 +19,8 @@ import { GamePassPhoneView, GamePlayerCompleteView } from './SharedGameComponent
 import { SinglePlayerContext } from './SinglePlayerContext';
 import { useRegisterSkip } from '@/src/contexts/GameSkipContext';
 import { isWeb } from '@/src/utils/platform';
-import { playWebTick, playWebDrumHit } from '@/src/utils/browserMediaAdapter';
+import { playWebTick } from '@/src/utils/browserMediaAdapter';
+import { AudioManager } from '@/src/services/AudioManager';
 import { BrowserRecordingPlayback } from '@/src/utils/browserRecordingPlayback';
 import { Asset } from 'expo-asset';
 import { DrumIllustration } from './GameIllustrations';
@@ -361,7 +362,7 @@ export function DrumChallengeSession({ session }: Props) {
       // Finish synchronously before any awaited audio: double taps cannot submit twice.
       setTapped(true);
       finishAttempt(diff);
-      if (isWeb) playWebDrumHit();
+      if (isWeb) void AudioManager.play('drumHit');
       else if (drumRef.current) {
         try { await drumRef.current.setPositionAsync(0); await drumRef.current.playAsync(); } catch {}
       }
@@ -372,7 +373,7 @@ export function DrumChallengeSession({ session }: Props) {
 
     tapAccepted.current = true;
     // Web does not load the native drumRef. Play inside the tap gesture.
-    if (isWeb) playWebDrumHit();
+    if (isWeb) void AudioManager.play('drumHit');
 
     if (soundRef.current) {
       try {

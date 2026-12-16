@@ -2,7 +2,7 @@ import { Audio, AVPlaybackSource } from './GameAudio';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { isWeb } from '@/src/utils/platform';
 import { getWebAudioContext } from '@/src/utils/browserMediaAdapter';
-import { synthesizeGameCue, GAME_SAMPLE_RATE } from './GameSoundDesign';
+import { synthesizeGameCue, GAME_SAMPLE_RATE, type GameSoundId as SoundId } from './GameSoundDesign';
 
 /**
  * AudioManager — Centralized sound effects service.
@@ -13,26 +13,6 @@ import { synthesizeGameCue, GAME_SAMPLE_RATE } from './GameSoundDesign';
  *   await AudioManager.init();          // call once at app start
  *   AudioManager.play('tileFlip');      // fire-and-forget
  */
-
-// Sound effect definitions with programmatic generation fallback
-// Since we don't have actual .mp3 files, we use expo-av's tone generation approach.
-// When actual audio files are added to /assets/sounds/, swap the require() calls below.
-
-type SoundId =
-  | 'tileFlip'
-  | 'match'
-  | 'wrong'
-  | 'countdown'
-  | 'countdownFinal'
-  | 'success'
-  | 'fail'
-  | 'bottleSpin'
-  | 'buttonTap'
-  | 'phaseChange'
-  | 'scoreUp'
-  | 'gameOver'
-  | 'wheelSpin'
-  | 'wheelWin';
 
 interface CachedSound {
   sound: Audio.Sound;
@@ -47,9 +27,29 @@ class _AudioManager {
   private lastCue = new Map<string, number>();
   private unsubscribe?: () => void;
   private visibilityHandler = () => { if (document.hidden) this.stopEffects(); };
-  private stopEffects() {
+  private primeWebAudio = () => {
+    if (!document.hidden && useSettingsStore.getState().isSoundEnabled) {
+      const ctx = getWebAudioContext();
+      if (ctx?.state === 'running') document.removeEventListener('click', this.primeWebAudio, true);
+    }
+  };
+  private scene = '';
+
+  setWebScene(id = '') {
+    if (!isWeb || id === this.scene) return;
+    this.stopWebEffects();
+    this.scene = id;
+    this.webBuffers.clear();
+    this.lastCue.clear();
+  }
+
+  stopWebEffects() {
     this.webNodes.forEach(node => { try { node.stop(); } catch {} });
     this.webNodes.clear();
+  }
+
+  private stopEffects() {
+    this.stopWebEffects();
     this.cache.forEach(({ sound }) => { void sound.stopAsync().catch(() => {}); });
   }
 
@@ -61,7 +61,10 @@ class _AudioManager {
       if (!state.isSoundEnabled) this.stopEffects();
     });
     if (isWeb) {
-      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.visibilityHandler);
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', this.visibilityHandler);
+        document.addEventListener('click', this.primeWebAudio, true);
+      }
       return;
     }
     try {
@@ -92,16 +95,17 @@ class _AudioManager {
   async play(id: SoundId, volume: number = 1.0): Promise<void> {
     if (!useSettingsStore.getState().isSoundEnabled) return;
     const now = Date.now();
-    if (now - (this.lastCue.get(id) ?? -Infinity) < 45) return;
+    const interval = isWeb && (id === 'buttonTap' || id === 'scoreUp' || id === 'match') ? 100 : 45;
+    if (now - (this.lastCue.get(id) ?? -Infinity) < interval) return;
     this.lastCue.set(id, now);
     if (isWeb) {
       if (typeof document === 'undefined' || document.hidden) return;
       try {
         const ctx = getWebAudioContext();
-        if (!ctx) return;
+        if (!ctx || this.webNodes.size >= 4 || (ctx.state === 'suspended' && !navigator.userActivation?.isActive)) return;
         let buffer = this.webBuffers.get(id);
         if (!buffer) {
-          const pcm = synthesizeGameCue(id);
+          const pcm = synthesizeGameCue(id, this.scene);
           buffer = ctx.createBuffer(1, pcm.length, GAME_SAMPLE_RATE);
           buffer.getChannelData(0).set(pcm);
           this.webBuffers.set(id, buffer);
@@ -111,9 +115,9 @@ class _AudioManager {
         source.buffer = buffer;
         gain.gain.value = Math.max(0, Math.min(1, volume)) * 0.35;
         source.connect(gain).connect(ctx.destination);
-        this.webNodes.add(source);
         source.onended = () => { this.webNodes.delete(source); source.disconnect(); gain.disconnect(); };
         source.start();
+        this.webNodes.add(source);
       } catch { /* Effects never block gameplay. */ }
       return;
     }
@@ -155,12 +159,15 @@ class _AudioManager {
   async unloadAll(): Promise<void> {
     this.unsubscribe?.();
     this.initialized = false;
-    if (isWeb && typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.visibilityHandler);
+    if (isWeb && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      document.removeEventListener('click', this.primeWebAudio, true);
+    }
     this.stopEffects();
     if (isWeb) {
-      this.webNodes.forEach(node => { try { node.stop(); } catch {} });
-      this.webNodes.clear();
       this.webBuffers.clear();
+      this.lastCue.clear();
+      this.scene = '';
       return;
     }
     for (const [id, cached] of this.cache) {

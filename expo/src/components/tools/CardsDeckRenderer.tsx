@@ -10,6 +10,7 @@ import { CardDeckPicker, navigateCardIndex } from '@/src/utils/cardDeck';
 import { CardLanguage, CardLanguageButtons, CardTranslationText } from './CardTranslation';
 import { CardTopicStrip } from './CardTopicStrip';
 import { WebDesign } from '@/src/theme/WebDesign';
+import { AudioManager } from '@/src/services/AudioManager';
 
 const deckPicker = new CardDeckPicker(AsyncStorage);
 const web = Platform.OS === 'web';
@@ -184,6 +185,7 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
     if (transitionRef.current) return;
     const nextIndex = navigateCardIndex(currentIndex, deckLengthRef.current, direction, fromEnd);
     const commit = () => {
+      if (web) void AudioManager.play('cardSlide', .58);
       setFromEnd(nextIndex !== 0 && (fromEnd || (currentIndex === 0 && direction === 'right')));
       setCurrentIndex(nextIndex);
     };

@@ -1,4 +1,5 @@
 const React = require('react');
+jest.mock('../services/AudioManager', () => ({ AudioManager: { setWebScene: jest.fn() } }));
 const { create, act } = require('react-test-renderer');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let mockPrevented = false;

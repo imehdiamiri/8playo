@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Colors } from '@/src/theme/Colors';
+import { AudioManager } from '@/src/services/AudioManager';
 
 const TAB_ITEMS = [
   { name: 'index', label: 'Games', colors: ['#3B9DFF', Colors.blue, '#0C63CC'], labelColor: '#45A2FF' },
@@ -126,6 +127,7 @@ function CustomTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabB
                     canPreventDefault: true,
                   });
                   if (!event.defaultPrevented) {
+                    if (Platform.OS === 'web' && !isFocused) void AudioManager.play('buttonTap', .48);
                     if (route.name === 'index') {
                       router.navigate({ pathname: '/(tabs)', params: { defaultTab: 'Games', resetAt: Date.now().toString() } });
                     } else if (!isFocused) {

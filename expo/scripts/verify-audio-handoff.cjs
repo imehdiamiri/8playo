@@ -11,7 +11,7 @@ const assert = require('assert');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.setRequestInterception(true);
-    const root = path.resolve('dist');
+    const root = path.resolve(process.env.EXPO_REVIEW_DIR || 'dist');
     page.on('request', request => {
       const url = new URL(request.url());
       if (url.hostname !== 'layout.invalid') return void request.abort();
@@ -87,7 +87,7 @@ const assert = require('assert');
     await click('action-confirm');
     assert(!(await page.evaluate(()=>window.playedClips.some(clip=>clip.duration===12))));
     console.log('Metronome only: no retired commercial recording is played PASS');
-    for (const [tool,button,duration,loop] of [['bottle','bottle-spin-btn',1.3,false],['dice','dice-roll-btn',1.35,false],['wheel','wheel-spin-btn',.18,false]]) {
+    for (const [tool,button,duration,loop] of [['bottle','bottle-spin-btn',8,false],['dice','dice-roll-btn',1.4,false],['wheel','wheel-spin-btn',.12,false]]) {
       await page.goto('https://layout.invalid/'+tool,{waitUntil:'networkidle0'});
       if (tool === 'bottle') await click('bottle-no-names');
       await click(button);

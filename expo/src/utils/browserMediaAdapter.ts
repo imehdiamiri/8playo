@@ -121,33 +121,6 @@ export function playWebTick(isAccent = false): void {
 }
 
 /**
- * Synthesizes a deep drum hit sound on user tap for Drum Challenge on web.
- */
-export function playWebDrumHit(): void {
-  const ctx = getWebAudioContext();
-  if (!ctx) return;
-
-  try {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    const now = ctx.currentTime;
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(160, now);
-    osc.frequency.exponentialRampToValueAtTime(40, now + 0.12);
-
-    gain.gain.setValueAtTime(0.6, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.2);
-  } catch {}
-}
-
-/**
  * Converts an AudioBuffer to standard 16-bit PCM Mono/Stereo WAV Blob.
  */
 export function audioBufferToWavBlob(buffer: AudioBuffer): Blob {

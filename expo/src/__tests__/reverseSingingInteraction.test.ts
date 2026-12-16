@@ -1,4 +1,6 @@
 import React from 'react';
+import { AudioManager } from '../services/AudioManager';
+jest.mock('../services/AudioManager', () => ({ AudioManager: { play: jest.fn(), stopWebEffects: jest.fn() } }));
 const { create, act } = require('react-test-renderer');
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -72,12 +74,17 @@ test('browser share offers both WAV files for the current take and closes on ret
 
 test('only source Record locks; reverse, slow play, mimic Result, replay and Retry all work', async () => {
   expect(screen.root.findAllByProps({ testID: 'reverse-singing-p2-record' })).toHaveLength(0);
-  await record(1);
+  await press('p1-record');
+  expect(AudioManager.stopWebEffects).toHaveBeenCalledTimes(1);
+  expect(AudioManager.play).not.toHaveBeenCalled();
+  await press('p1-record');
+  expect(AudioManager.play).toHaveBeenCalledWith('takeSaved', .6);
   expect(screen.root.findAllByProps({ testID: 'reverse-singing-p1-record' })).toHaveLength(0);
   expect(button('p1-play-reverse').props.disabled).toBe(false);
   expect(button('p2-record').props.disabled).toBe(false);
   expect(button('retry').props.disabled).toBe(false);
   await press('p1-play-reverse');
+  expect(AudioManager.stopWebEffects).toHaveBeenCalledTimes(2);
   expect(mockSources.at(-1).buffer).toMatchObject({ take: 1, reversed: true });
   expect(mockSources.at(-1).start).toHaveBeenCalledTimes(1);
   await press('p1-play-slow');

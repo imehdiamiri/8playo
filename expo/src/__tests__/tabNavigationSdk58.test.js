@@ -1,4 +1,5 @@
 const React = require('react');
+jest.mock('../services/AudioManager', () => ({ AudioManager: { play: jest.fn() } }));
 const { create, act } = require('react-test-renderer');
 const path = require('node:path');
 const routerBuild = relative => path.join(path.dirname(require.resolve('expo-router/package.json')), 'build', relative);

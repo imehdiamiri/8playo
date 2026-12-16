@@ -1,5 +1,6 @@
 jest.mock('expo-asset', () => ({ Asset: { fromModule: () => ({ uri: '/tool.wav' }) } }));
 const mockPlayers: any[] = [];
+jest.mock('../services/AudioManager', () => ({ AudioManager: { play: jest.fn() } }));
 const mockSettings = { isSoundEnabled: true };
 let mockSettingsListener: (state: typeof mockSettings) => void;
 jest.mock('expo-audio', () => ({ createAudioPlayer: jest.fn(() => {

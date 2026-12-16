@@ -21,7 +21,7 @@ jest.mock('@/src/components/games/GameControls',()=>({
 jest.mock('@/src/components/games/SharedGameComponents',()=>({GamePassPhoneView:'Ready'}));
 jest.mock('@/src/contexts/GameSkipContext',()=>({useRegisterSkip:()=>()=>{}}));
 jest.mock('@/src/utils/safeHaptics',()=>({notificationAsync:()=>{},impactAsync:()=>{},selectionAsync:()=>{},NotificationFeedbackType:{},ImpactFeedbackStyle:{}}));
-jest.mock('@/src/services/AudioManager',()=>({AudioManager:{play:jest.fn()}}));
+jest.mock('@/src/services/AudioManager',()=>({AudioManager:{play:jest.fn(),stopWebEffects:jest.fn()}}));
 jest.mock('@/src/services/GameAudio',()=>({Audio:{}}));
 jest.mock('@/src/utils/platform',()=>({isWeb:true}));
 jest.mock('@/src/store/useSettingsStore',()=>({useSettingsStore:{getState:()=>({isSoundEnabled:false})}}));

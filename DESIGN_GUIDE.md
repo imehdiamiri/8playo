@@ -109,6 +109,22 @@ outlines do not replace keyboard focus, text labels or clear selection states.
 | S17 · Sign-in | Keep Google above email, persistent field labels, and a distinct account creation action. A presentation change must preserve the sign-in policy. |
 | S18 · Onboarding | Preview the optional nickname on a player card as it is typed. Show limits, validation, a clear action and Skip. Keep the input focusable after clearing. |
 
+## Web tools and sound
+
+- Keep the Tools grid, bottle, coin, team cards and wheel in the material
+  finish approved as A. Use the violet C stage for dice and sand. Bounce is
+  the only dice motion. Settle the face chosen at the start of the throw,
+  including with reduced motion. The bottle keeps both name modes.
+- Use one audible response per action. Web haptics must stay silent. Use
+  `useToolAudio` for each tool. Use `cue()` for edits, `begin()` for motion
+  and `finish()` on landing. Reserve ticks for countdowns and wheel detents.
+  Cancel on exit. Keep source credits and timings in the web WAV manifest.
+- Assign a material and tuning in `GAME_VOICES` for every game. Use
+  `AudioManager` for short feedback on confirmed actions. Never reveal a
+  secret role, pitch or timing target. Keep voice capture and playback clear
+  of effects. Respect the profile sound switch and give equivalent visible
+  feedback when muted.
+
 ## Interaction and release checklist
 
 - Give controls pressed, selected, disabled, loading, empty, error and keyboard
@@ -135,6 +151,11 @@ node scripts/verify-timing-games.cjs
 node scripts/verify-party-actions.cjs
 node scripts/verify-web-studios.cjs
 node scripts/verify-web-tools.cjs
+node scripts/verify-web-toss.cjs
+node scripts/verify-web-sand.cjs
+node scripts/verify-web-wheel.cjs
+node scripts/verify-web-tool-sounds.cjs
+node scripts/verify-web-game-sounds.cjs
 node scripts/verify-web-account-screens.cjs
 ```
 

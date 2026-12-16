@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8Playo · انتخاب طرح ابزارها</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090a12;color:#f7f7fc;font:14px/1.8 Tahoma,Arial,sans-serif;--soft:#adb3ca}
+button,select,textarea{font:inherit;color:inherit;cursor:pointer;border:1px solid #343849;background:#181b2a;border-radius:12px;text-align:center;padding:7px 13px;min-height:41px}
+button:hover{border-color:#a791ff;background:#28223f}button:focus-visible,a:focus-visible{outline:3px solid #c1adff;outline-offset:2px}
+button[aria-pressed=true],.primary{background:#7247d5;color:white;border-color:#946fed}
+#wrap{max-width:1190px;margin:auto;padding:0 24px 28px}
+header,.row,nav,.meta,.actions,footer,.tags{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{height:63px;border-bottom:1px solid #24283a}header img{width:105px}header div{display:flex;align-items:center;gap:12px}header span{font-size:13px;color:var(--soft)}
+nav{justify-content:center;gap:6px;flex-wrap:wrap;padding:13px 0}
+nav button{border-color:transparent;background:#121421;color:#c5c8d8}h1,h2,p{margin:0}h1{font-size:21px;line-height:1.6}h2{font-size:16px}p{color:#b9c0d8}
+.row{max-width:1090px;margin:auto;padding:4px 0 14px}.actions{gap:7px;flex-shrink:0}.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1110px;margin:auto}
+.board.duo{grid-template-columns:repeat(2,minmax(0,1fr));max-width:750px}
+article{padding:10px 14px 13px;border-radius:19px;border:1px solid #303347;background:#121420;min-width:0}
+article.on{border-color:#a883ff;box-shadow:0 0 0 1px #a883ff66}article[data-k=B]{background:#101a1a}article[data-k=C]{background:#19152b}
+.meta{height:44px;margin-bottom:9px}.meta b{display:inline-block;border-radius:8px;min-width:30px;line-height:30px;margin-left:7px;text-align:center;background:#3b3355;font:700 17px/30px system-ui;color:#dfd4ff}
+[data-k=B] b{background:#48341f;color:#ffe4a7}[data-k=C] b{background:#453769;color:#dfd2ff}
+.pick{min-height:38px;min-width:66px;padding:5px 11px;font-size:13px}
+.frame{display:block;margin:auto;overflow:hidden;background:#090911;position:relative;border-radius:20px;box-shadow:0 0 0 1px #44475b;width:min(100%,max(210px,calc((100dvh - 350px)*.462)),318px);aspect-ratio:390/844;padding:0;border:0}
+.frame:hover{background:#090911;box-shadow:0 0 0 1px #9e90c7}
+.frame video,.frame img{width:100%;height:100%;object-fit:contain;display:block}.cap{margin-top:12px;justify-content:center}.cap button{padding:5px 10px;flex:1;font-size:13px;min-width:0}
+footer{color:#a7aec6;font-size:13px;max-width:1090px;margin:14px auto 0;flex-wrap:wrap}footer a{color:#beadff}dialog{padding:10px;border:1px solid #464b61;border-radius:20px;background:#121320;color:white;max-width:95vw;max-height:97dvh}dialog::backdrop{background:#030410e3}
+dialog video,dialog img{display:block;max-width:88vw;max-height:79dvh;width:auto;border-radius:14px;margin:auto}dialog .row{padding:5px}
+#summary{width:420px;padding:20px}#summary textarea{width:100%;min-height:174px;text-align:left;direction:ltr;margin-top:12px;cursor:text;resize:none}#summary .row{flex-wrap:wrap;margin-top:8px}
+#summary p{margin-top:10px}aside{font-size:13px;color:#bcc2d8;margin:0 0 6px}
+[hidden]{display:none!important}
+@media(max-width:900px){.board{gap:9px}article{padding:8px}.row{flex-wrap:wrap}#wrap{padding:0 12px 24px}.meta{gap:5px}h2{font-size:14px}.cap{gap:6px}.cap button{padding:3px}.meta b{min-width:24px;font-size:14px}.pick{min-width:53px;padding:5px}}
+@media(max-width:730px){nav{justify-content:flex-start;gap:6px;flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}nav button{flex:none}header span{display:none}.board,.board.duo{display:flex;scroll-snap-type:x mandatory;overflow:auto;scrollbar-width:thin;padding:2px 1px 10px;gap:12px}article{flex:0 0 min(88%,360px);scroll-snap-align:start;padding:10px 13px}.frame{width:min(100%,max(196px,calc((100dvh - 340px)*.462)))}h2{font-size:16px}.meta{margin-bottom:7px}.actions{flex-wrap:wrap}h1{font-size:19px}header img{width:85px}button,select{font-size:13px;padding:6px 10px}footer{margin-top:6px}.row{gap:7px}}
+@media(max-width:730px){.actions{max-width:100%;flex-shrink:1;justify-content:flex-start;gap:6px}.row{min-width:0}.actions select{max-width:100%;min-width:0}#skin{flex:1 1 140px}#speed{flex:1 1 100px}#all{flex:auto;min-width:110px}.meta h2 b{font-size:13px;padding:0 4px}}
+</style></head>
+<body><div id="wrap">
+<header><div><button id="list">انتخاب‌ها</button><span>نمونهٔ آزمایشی وب · ۶ ابزار</span></div><img src="%LOGO%" alt="8Playo"></header>
+<nav aria-label="ابزارها"></nav>
+<section class="row"><div><h1></h1><p id="sub"></p></div><div class="actions">
+<select aria-label="ظاهر برای مقایسهٔ دو حرکت" id="skin" hidden><option value="A">A · کلاسیک</option><option value="B">B · میز بازی</option><option value="C">C · استودیو</option></select>
+<select aria-label="سرعت پخش" id="speed"><option value="1">سرعت عادی</option><option value=".5">نیم‌سرعت</option></select><button class="primary" id="all">▶ پخش هم‌زمان</button></div></section>
+<aside id="swipe" hidden>برای دیدن طرح بعدی، به پهلو بکش.</aside>
+<main class="board"></main>
+<footer><span id="note"></span><a href="https://8playo.com/bottle" target="_blank" rel="noopener">بطری در سایت ↗</a></footer>
+</div>
+<dialog id="zoom"><div class="row"><b></b><button id="close">بستن ×</button></div><section></section></dialog>
+<dialog id="summary"><h2>انتخاب‌هایت برای 8Playo</h2><p>برای اعمال طرح‌ها، این متن را کپی کن و در چت بفرست. انتخاب‌ها در همین مرورگر می‌مانند.</p>
+<textarea dir="ltr" aria-label="فهرست انتخاب‌ها" readonly></textarea><div class="row"><button class="primary" id="copy">کپی انتخاب‌ها</button><button id="clear">پاک کردن انتخاب‌ها</button><button id="done">بستن</button></div></dialog>
+<script>
+const assets=%DATA%;
+const options=[
+ ['tools','صفحهٔ ابزارها','نمای کلی Tools','سه چیدمان با شش ابزار. در طرح C دسته‌های کارت هم در دو ستون جا می‌گیرند.','Tools'],
+ ['roll','دو حرکت تاس','غلتیدن یا جهش؟','حرکت دو تاس را هم‌زمان مقایسه کن. از فهرست کنار پخش، ظاهر را عوض کن.','Dice motion'],
+ ['dice','تاس','تاس‌های عاجی','دو تاس روی سطح می‌غلتند و جمع آن‌ها نمایش داده می‌شود.','Dice'],
+ ['hourglass','ساعت شنی','عبور شن در چهار ثانیه','از لحظهٔ شروع تا پایان، کم شدن شن را در کنار عدد تایمر ببین.','Hourglass'],
+ ['coin','سکه','شیر یا خط','سکه بالا می‌رود، می‌چرخد و پس از دو برخورد کوچک روی زمین می‌ایستد.','Coin'],
+ ['wheel','گردونه','گردونهٔ انتخاب','به خوانایی نام‌ها و محل ایستادن عقربه روی گزینهٔ برنده دقت کن.','Wheel'],
+ ['teams','تیم‌بندی','قرعه‌کشی تیم‌ها','شش اسم بین دو تیم پخش می‌شوند. فیلم‌ها نتیجهٔ اجراهای جداگانه را نشان می‌دهند.','Teams'],
+ ['bottle','بطری','بطری با همان ظاهر اصلی','این دو حالت روی سایت فعال‌اند. سمت راست تغییر حالت و سمت چپ چرخش آزاد را می‌بینی.','Bottle']
+];
+const themes={A:'کلاسیک',B:'میز بازی',C:'استودیو'};
+const q=s=>document.querySelector(s),els=s=>Array.from(document.querySelectorAll(s)),board=q('.board'),zoom=q('#zoom'),summary=q('#summary');
+const storeKey='8playo-tools-choice-v2';let picks={};try{picks=JSON.parse(localStorage.getItem(storeKey)||'{}')}catch{}
+let active='';
+function sync(){try{localStorage.setItem(storeKey,JSON.stringify(picks))}catch{}
+ q('#list').textContent='انتخاب‌ها · '+Object.keys(picks).length.toLocaleString('fa');
+ els('article').forEach(el=>{const b=el.querySelector('.pick');if(!b)return;const on=picks[active]===b.dataset.choice;
+ el.classList.toggle('on',on);b.textContent=on?'✓ منتخب':'انتخاب';b.setAttribute('aria-pressed',String(on))})
+}
+function play(v){v.currentTime=0;v.playbackRate=+q('#speed').value;v.play().catch(()=>{v.controls=true})}
+function allPlay(){const a=els('main video');if(a.some(v=>!v.paused)){a.forEach(v=>v.pause());return}a.forEach(play)}
+function update(){q('#all').textContent=els('main video').some(v=>!v.paused)?'Ⅱ مکث همه':'▶ پخش هم‌زمان'}
+function display(key){
+ active=key;els('main video').forEach(v=>v.pause());board.replaceChildren();
+ const [,,title,sub]=options.find(o=>o[0]===key);
+ q('h1').textContent=title;q('#sub').textContent=sub;
+ const photo=key==='tools',special=key==='roll'||key==='bottle',roll=key==='roll';
+ q('#all').hidden=photo;q('#speed').hidden=photo;q('#skin').hidden=!roll;board.classList.toggle('duo',special);
+ q('#note').textContent=photo?'طرح A به ظاهر بطری نزدیک‌تر است. برای دیدن جزئیات روی تصویر بزن.':'فیلم‌های بی‌صدا از اجرای وب با دادهٔ آزمایشی‌اند. برای بزرگ‌نمایی روی تصویر بزن.';
+ els('nav button').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.key===key)));
+ const list=roll?[['Tumble','غلتیدن','dice'],['Bounce','جهش','bounce']]:key==='bottle'?[['۱','با اسم','bottle'],['۲','بدون اسم','free']]:Object.entries(themes).map(([id,title])=>[id,title,key]);
+ for (const [id,label,tool] of list){
+ const theme=roll?q('#skin').value:key==='bottle'?'A':id;
+ const a=assets[theme+'-'+tool],card=document.createElement('article');card.dataset.k=theme;
+ card.innerHTML='<div class="meta"><h2><b>'+id+'</b>'+label+'</h2>'+(key==='bottle'?'':'<button class="pick" data-choice="'+id+'"></button>')+'</div><button class="frame" aria-label="بزرگ‌نمایی '+label+'"></button><div class="cap tags">'+(photo?'':'<button class="play">▶ پخش</button>')+'<button class="big">بزرگ‌نمایی</button></div>';
+ const media=document.createElement(photo?'img':'video');
+ if(photo){media.src=a.image;media.alt=label}else{media.muted=true;media.playsInline=true;media.preload='auto';media.poster=a.image;media.src=a.video;const btn=card.querySelector('.play');
+ btn.onclick=()=>media.paused?play(media):media.pause();function changed(){btn.textContent=media.paused?(media.ended?'↻ دوباره':'▶ پخش'):'Ⅱ مکث';update()}media.onplay=media.onpause=media.onended=changed}
+ const frame=card.querySelector('.frame');frame.append(media);
+ card.querySelector('.big').onclick=frame.onclick=()=>{els('main video').forEach(v=>v.pause());q('#zoom b').textContent=title+' · '+label;const m=media.cloneNode();q('#zoom section').replaceChildren(m);zoom.showModal();if(!photo){m.controls=true;m.muted=true;play(m)}};
+ const pick=card.querySelector('.pick');if(pick)pick.onclick=()=>{if(picks[key]===id)delete picks[key];else picks[key]=id;sync()};
+ board.append(card);
+ }
+ board.scrollLeft=0;sync();update();
+}
+q('#all').onclick=allPlay;q('#skin').onchange=()=>display(active);q('#speed').onchange=()=>els('video').forEach(v=>v.playbackRate=+q('#speed').value);
+q('#close').onclick=()=>zoom.close();zoom.onclose=()=>q('#zoom section').replaceChildren();
+q('#done').onclick=()=>summary.close();
+q('#list').onclick=()=>{q('textarea').value=options.filter(o=>picks[o[0]]).map(o=>o[4]+' → '+picks[o[0]]).join('\n');q('#copy').disabled=!q('textarea').value;q('#copy').textContent='کپی انتخاب‌ها';summary.showModal()};
+q('#copy').onclick=async()=>{const area=q('textarea');area.select();try{await navigator.clipboard.writeText(area.value);q('#copy').textContent='کپی شد ✓'}catch{q('#copy').textContent=document.execCommand('copy')?'کپی شد ✓':'متن را کپی کن'}};
+q('#clear').onclick=()=>{picks={};sync();summary.close()};
+for(const [key,label] of options){const b=document.createElement('button');b.dataset.key=key;b.textContent=label;b.onclick=()=>{if(location.hash==='#'+key)display(key);else location.hash=key;b.scrollIntoView({block:'nearest',inline:'nearest'})};q('nav').append(b)}
+function go(){display(options.find(o=>o[0]===location.hash.slice(1))?.[0]||'tools')}
+function hint(){q('#swipe').hidden=innerWidth>730}
+window.onhashchange=go;window.onresize=hint;hint();go();
+</script></body></html>
