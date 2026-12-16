@@ -168,7 +168,16 @@ test('Imposter awards points to the last correct voter',async()=>{
  for(let i=0;i<4;i++){
   expect(screen.root.findAllByType('Translation')).toHaveLength(0);
   await act(async()=>screen.root.findByType('Ready').props.onReady());
-  expect(screen.root.findAllByType('Translation')).toHaveLength(i===0?0:1);
+  const language = () => screen.root.findByType('Translation').props;
+  const hold = () => screen.root.findByProps({'data-testid':'imposter-hold-to-reveal'}).props;
+  expect(language().word).toBe('');
+  expect(language().concealed).toBe(true);
+  await act(async()=>hold().onKeyDown({key:' ', preventDefault:jest.fn()}));
+  expect(language().word).toBe(i===0?'':'Apple');
+  expect(screen.root.findByProps({testID:'imposter-role'}).props.children).toBe(i===0?'Imposter':'Apple');
+  await act(async()=>hold().onKeyUp());
+  expect(language().word).toBe('');
+  expect(screen.root.findAllByProps({testID:'imposter-role'})).toHaveLength(0);
   await press('imposter-got-it-button');
  }
  await press('imposter-start-discussion-button');

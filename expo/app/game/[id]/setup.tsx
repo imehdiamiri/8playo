@@ -51,6 +51,11 @@ function pathLengthFor(difficulty: string, saved?: number) {
 }
 
 const TIO_GRID_SIZES = [4, 5, 6, 7];
+const PARTY_OPTIONS: Record<string, { key: string; title: string; unit: string; options: number[]; initial: number }> = {
+  mind_sync: { key: 'partyRounds', title: 'Rounds', unit: 'rounds', options: [3, 5, 7], initial: 3 },
+  wrong_answers_only: { key: 'partySeconds', title: 'Time per player', unit: 'sec', options: [15, 30, 45], initial: 30 },
+  secret_mission: { key: 'partyMinutes', title: 'Mission timer', unit: 'min', options: [3, 5, 10], initial: 5 },
+};
 const TIO_TILE_OPTIONS: Record<number, number[]> = {
   4: [4, 6, 8, 10],
   5: [6, 8, 10, 14],
@@ -63,7 +68,7 @@ export function generateStaticParams(): { id: string }[] {
 }
 
 export default function GameSetupScreen() {
-  const { id } = useLocalSearchParams<{ id: string, mode: GameMode }>();
+  const { id, group } = useLocalSearchParams<{ id: string, mode: GameMode, group?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { startSingleDeviceSession } = useGameStore();
@@ -72,6 +77,7 @@ export default function GameSetupScreen() {
   
   const gameKey = id ? Object.keys(Games).find(key => Games[key].id === id) : null;
   const game = gameKey ? Games[gameKey] : null;
+  const minPlayers = Math.max(game?.minPlayers ?? 1, isWeb && group === '1' ? 2 : 1);
 
   // Default player names: Player 1 = the user's onboarding name; everyone else from global last session.
   const getDefaultPlayerNames = (count: number): string[] => {
@@ -85,7 +91,7 @@ export default function GameSetupScreen() {
 
   // Clamp global player count to this game's min/max bounds
   const clampedGlobalCount = game
-    ? Math.max(game.minPlayers, Math.min(lastGlobalPlayerCount, game.maxPlayers))
+    ? Math.max(minPlayers, Math.min(lastGlobalPlayerCount, game.maxPlayers))
     : 2;
 
   const [playerCount, setPlayerCount] = useState(clampedGlobalCount);
@@ -97,7 +103,12 @@ export default function GameSetupScreen() {
   const [eyeDifficulty, setEyeDifficulty] = useState('medium');
 
   // Games that have rounds (not grid/special games)
-  const needsRounds = !['reverse_singing', 'memory_grid', 'memory_path', 'tap_in_order', 'ten_tangle', 'color_trap', 'spin_bottle', 'draw_rush', 'reaction_time', 'eye_sight', 'drum_challenge'].includes(id || '');
+  const party = isWeb && id && Object.hasOwn(PARTY_OPTIONS, id) ? PARTY_OPTIONS[id] : undefined;
+  const [partySelection, setPartySelection] = useState<{ id: string; value: number }>();
+  const savedOption = party ? lastGameConfigs[id]?.[party.key] : undefined;
+  const selectedOption = partySelection?.id === id ? partySelection.value : savedOption;
+  const partyValue = party?.options.includes(selectedOption) ? selectedOption : party?.initial;
+  const needsRounds = !party && !['reverse_singing', 'memory_grid', 'memory_path', 'tap_in_order', 'ten_tangle', 'color_trap', 'spin_bottle', 'draw_rush', 'reaction_time', 'eye_sight', 'drum_challenge'].includes(id || '');
 
   // ─── Memory Grid state ───
   const [mgGridSize, setMgGridSize] = useState<MemoryGridSize>('tiny3x4');
@@ -136,7 +147,7 @@ export default function GameSetupScreen() {
     // Prefer game-specific saved names; fall back to global last session names
     const savedNames = lastPlayerNames[id] || (lastGlobalPlayerNames.length ? lastGlobalPlayerNames : null);
     if (savedNames?.length) {
-      const clampedCount = Math.max(game.minPlayers, Math.min(savedNames.length, game.maxPlayers));
+      const clampedCount = Math.max(minPlayers, Math.min(savedNames.length, game.maxPlayers));
       setPlayerCount(clampedCount);
       const namesToRestore = Array.from({ length: clampedCount }, (_, index) => {
         if (index === 0 && playerName) return playerName;
@@ -172,7 +183,7 @@ export default function GameSetupScreen() {
     }
     if (id === 'imposter' && saved.gameStyle) setImposterStyle(saved.gameStyle);
     if (id === 'imposter' && Object.hasOwn(IMPOSTER_CATEGORY_LABELS, saved.category)) setImposterCategory(saved.category);
-  }, [id]);
+  }, [id, minPlayers]);
 
   // Clamp TIO tile count when grid changes
   useEffect(() => {
@@ -236,7 +247,7 @@ export default function GameSetupScreen() {
     if (hasDuplicateNames()) { setShowDuplicateError(true); return; }
 
     // Build game-specific config
-    let config: Record<string, any> = {};
+    let config: Record<string, any> = party ? { [party.key]: partyValue } : {};
     switch (id) {
       case 'eye_sight':
         config = { difficulty: eyeDifficulty }; break;
@@ -272,6 +283,7 @@ export default function GameSetupScreen() {
 
   // ─── Subtitle for start button ───
   const getSubtitle = () => {
+    if (party) return `${playerCount} players · ${partyValue} ${party.unit}`;
     switch (id) {
       case 'memory_grid': {
         const gs = GRID_SIZES.find(g => g.id === mgGridSize);
@@ -332,7 +344,7 @@ export default function GameSetupScreen() {
           compact={webPath}
           playerCount={playerCount}
           playerNames={playerNames}
-          minPlayers={game.minPlayers}
+          minPlayers={minPlayers}
           maxPlayers={game.maxPlayers}
           onUpdateCount={(count) => {
             setPlayerCount(count);
@@ -348,7 +360,23 @@ export default function GameSetupScreen() {
           onShufflePlayers={handleShufflePlayers}
         />
         
-        {/* Rounds section for non-phase-2 games */}
+        {party && (
+          <View style={st.card}>
+            <Text style={[st.cardTitle, { color: WebDesign.accent }]}>{party.title}</Text>
+            <View style={st.memoryChoices} accessibilityRole="radiogroup" accessibilityLabel={party.title}>
+              {party.options.map(value => (
+                <TouchableOpacity key={value} testID={`party-option-${value}`}
+                  accessibilityRole="radio" accessibilityState={{ checked: value === partyValue }}
+                  style={[st.optionChip, st.memoryChoice, value === partyValue && { backgroundColor: WebDesign.primary }]}
+                  onPress={() => setPartySelection({ id, value })}>
+                  <Text style={[st.optionChipTitle, value === partyValue && { color: '#fff' }]}>
+                    {value}{party.key !== 'partyRounds' ? ' ' + party.unit : ''}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
         {needsRounds && (
           <SetupRoundsSection
             roundCount={roundCount}

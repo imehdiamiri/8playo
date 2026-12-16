@@ -1,30 +1,26 @@
 // Run after `expo export --platform web`. Uses request interception, no server.
 const puppeteer = require('puppeteer');
-const fs = require('fs');
-const path = require('path');
+const { openReviewLibrary } = require('./open-review-library.cjs');
 const assert = require('assert');
 
 (async () => {
   const browser = await puppeteer.launch({ headless: true });
   try {
-    const page = await browser.newPage();
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await page.setRequestInterception(true);
-    const root = path.resolve('dist');
-    page.on('request', request => {
-      const url = new URL(request.url());
-      if (url.hostname !== 'layout.invalid') return void request.abort();
-      let file = path.resolve(root, '.' + (decodeURIComponent(url.pathname) === '/' ? '/index.html' : decodeURIComponent(url.pathname)));
-      if (!file.startsWith(root + path.sep)) return void request.abort();
-      if ((!fs.existsSync(file) || fs.statSync(file).isDirectory()) && !path.extname(file)) file += '.html';
-      if (!fs.existsSync(file)) return void request.respond({ status: 404, body: 'Not found' });
-      const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml' };
-      void request.respond({ status: 200, contentType: types[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
-    });
-
-    const click = async id => { await page.waitForSelector(`[data-testid="${id}"]`); await page.click(`[data-testid="${id}"]`); };
-    const openGame = id => page.goto(`https://layout.invalid/game/${id}`, { waitUntil: 'networkidle0' });
+    const { page, errors } = await openReviewLibrary(browser);
+    const click = id => page.locator(`[data-testid="${id}"]`).click();
+    const openGame = async id => {
+      if (await page.$('[data-testid="session-exit-button"]')) {
+        await click('session-exit-button');
+        await click('action-confirm');
+        await page.waitForSelector('[data-testid="session-exit-button"]', { hidden: true });
+      }
+      const tile = 'game-card-touch-' + id;
+      await page.waitForSelector('[data-testid="' + tile + '"]', {visible:true});
+      await page.$eval('[data-testid="' + tile + '"]', el => el.scrollIntoView({block:'center',behavior:'instant'}));
+      await click(tile);
+      await page.waitForFunction(game => location.pathname === '/game/' + game &&
+        document.querySelector('[data-testid="game-detail-instructions"]')?.getBoundingClientRect().width > 0, {}, id);
+    };
     const assertNoGuide = async () => assert.equal(await page.$('[data-testid="game-start-guide"]'), null);
     const assertSolo = async id => {
       await page.waitForFunction(game => location.pathname === `/game/${game}/session`, {}, id);
@@ -44,11 +40,18 @@ const assert = require('assert');
     await click('game-detail-play-solo');
     await page.waitForSelector('[data-testid="color-slider-hue"]');
     await assertSolo('color_match');
-    await click('color-match-submit-button'); await click('color-match-continue-button');
-    await page.waitForSelector('[data-testid="final-results"]');
+    await click('color-match-submit-button');
+    await page.waitForSelector('[data-testid="color-match-tip"]');
+    assert.match(await page.$eval('[data-testid="color-match-continue-button"]', el => el.textContent), /Play Again/);
+    await click('color-match-continue-button');
+    await page.waitForSelector('[data-testid="color-slider-hue"]');
+    await assertSolo('color_match');
 
     await openGame('color_match');
+    await click('game-guide-friends');
     await click('game-detail-mode-singleDevice');
+    await page.waitForSelector('[data-testid="setup-players-card"]');
+    assert(await page.$$eval('[data-testid="setup-players-card"] input', inputs => inputs.length >= 2));
     await click('setup-start-button');
     await page.waitForSelector('[data-testid="handoff-screen"]');
     await assertNoGuide();

@@ -25,6 +25,18 @@ export default function Root({ children }: PropsWithChildren) {
       <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
       <ScrollViewStyleReset />
       <style dangerouslySetInnerHTML={{ __html: `
+        @font-face {
+          font-family: Vazir;
+          src: url('/assets/fonts/vazir/Vazir-Regular.woff2') format('woff2');
+          font-weight: 400;
+          font-display: swap;
+        }
+        @font-face {
+          font-family: Vazir;
+          src: url('/assets/fonts/vazir/Vazir-Bold.woff2') format('woff2');
+          font-weight: 700;
+          font-display: swap;
+        }
         html, body, #root {
           touch-action: pan-x pan-y !important;
           background-color: #08080F;

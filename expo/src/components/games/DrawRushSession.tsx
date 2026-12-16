@@ -18,6 +18,8 @@ interface Props { session: GameSession; }
 type Phase = 'ready' | 'reveal' | 'drawing' | 'guessing' | 'result' | 'results';
 
 const DRAW_DURATION = 60;
+const CANVAS_COLOR = isWeb ? '#FFFDF7' : '#1C1C1E';
+const INK = '#2F2759';
 
 const PRESET_CONCEPTS = [
   // English Proverbs & Idioms
@@ -77,7 +79,7 @@ const PRESET_CONCEPTS = [
 ];
 
 const BRUSH_COLORS: {name:string;hex:string}[] = [
-  {name:'white',hex:'#fff'},
+  ...(isWeb ? [{ name: 'ink', hex: INK }] : [{ name: 'white', hex: '#fff' }]),
   {name:'red',hex:Colors.red},
   {name:'orange',hex:Colors.orange},
   {name:'yellow',hex:Colors.yellow},
@@ -85,7 +87,8 @@ const BRUSH_COLORS: {name:string;hex:string}[] = [
   {name:'blue',hex:'#007AFF'},
   {name:'purple',hex:'#AF52DE'},
   {name:'pink',hex:'#FF2D55'},
-  {name:'black',hex:'#000'}
+  {name:'black',hex:'#000'},
+  ...(isWeb ? [{ name: 'eraser', hex: CANVAS_COLOR }] : [])
 ];
 
 interface Stroke { color: string; width: number; points: {x:number;y:number}[]; }
@@ -110,7 +113,7 @@ export function DrawRushSession({ session }: Props) {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [clearedDrawing, setClearedDrawing] = useState<Stroke[] | null>(null);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
-  const [brushColor, setBrushColor] = useState('#fff');
+  const [brushColor, setBrushColor] = useState(isWeb ? INK : '#fff');
   const [brushWidth] = useState(6);
   const [timeLeft, setTimeLeft] = useState(DRAW_DURATION);
   const [lastResult, setLastResult] = useState<'success' | 'fail' | null>(null);
@@ -374,8 +377,16 @@ export function DrawRushSession({ session }: Props) {
   if (phase === 'drawing') {
     return (
       <PhaseTransition phaseKey={phase} style={st.container}>
-        <View testID="draw-rush-workspace" style={st.drawingWorkspace}>
-          <View style={st.drawHeaderOverlay}>
+        <View testID="draw-rush-workspace" style={[st.drawingWorkspace, isWeb && st.webWorkspace]}>
+          {isWeb ? (
+            <View style={st.webHeader}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={st.drawLabel}>{isFreeMode ? 'FREE DRAW' : 'DRAW THIS'}</Text>
+                <Text style={st.drawPrompt}>{isFreeMode ? 'Draw without words' : concept}</Text>
+              </View>
+              <Text style={[st.timerTx, { color: timeLeft <= 10 ? WebDesign.error : '#99C9FF' }]}>{timeLeft}s</Text>
+            </View>
+          ) : <View style={st.drawHeaderOverlay}>
             <View style={st.timerPill}>
               <IconSymbol name="timer" size={14} color={timeLeft <= 10 ? Colors.red : '#fff'} />
               <Text style={[st.timerTx, timeLeft <= 10 && {color:Colors.red}]}>{timeLeft}s</Text>
@@ -385,10 +396,10 @@ export function DrawRushSession({ session }: Props) {
                 <Text style={st.conceptPillTx}>{concept}</Text>
               </View>
             )}
-          </View>
+          </View>}
 
           {/* Canvas */}
-          <View style={st.canvasContainer}>
+          <View style={[st.canvasContainer, isWeb && st.webCanvas]}>
             <View 
               testID="draw-rush-canvas"
               style={st.canvas}
@@ -406,18 +417,23 @@ export function DrawRushSession({ session }: Props) {
           </View>
 
           {/* Tools and Colors Overlay at Bottom */}
-          <View style={st.toolsWrapper}>
-            <HorizontalStrip id="draw-colors" label="brush colors" contentContainerStyle={st.colorsScroll}>
+          <View style={isWeb ? st.webTools : st.toolsWrapper}>
+            <HorizontalStrip id="draw-colors" label="brush colors" contentContainerStyle={[st.colorsScroll, isWeb && { paddingBottom: 0, paddingHorizontal: 2, gap: 5 }]}>
               {BRUSH_COLORS.map(c => (
                 <Pressable key={c.name} onPress={() => setBrushColor(c.hex)}
                   accessibilityRole="button" accessibilityLabel={`${c.name} brush`} accessibilityState={{ selected: brushColor === c.hex }}
-                  style={[st.colorDot,{backgroundColor:c.hex},brushColor===c.hex&&st.colorDotSel]} />
+                  style={isWeb ? [st.webSwatch, brushColor === c.hex && { borderColor: '#99C9FF' }]
+                    : [st.colorDot,{backgroundColor:c.hex},brushColor===c.hex&&st.colorDotSel]}>
+                  {isWeb && <View style={[st.webDot, { backgroundColor: c.hex }]}>
+                    {c.name === 'eraser' && <IconSymbol name="xmark" size={16} color={INK} />}
+                  </View>}
+                </Pressable>
               ))}
             </HorizontalStrip>
 
-            <View style={st.toolsActions}>
+            <View style={isWeb ? st.webActions : st.toolsActions}>
               {clearedDrawing ? (
-                <Pressable testID="draw-rush-restore" accessibilityRole="button" style={st.restore}
+                <Pressable testID="draw-rush-restore" accessibilityRole="button" style={[st.restore, isWeb && { width: '100%', minHeight: 48 }]}
                   onPress={() => { setStrokes(clearedDrawing); setClearedDrawing(null); }}>
                   <IconSymbol name="arrow.uturn.backward" size={18} color={WebDesign.success} />
                   <Text accessibilityLiveRegion="polite" style={st.restoreText}>Restore drawing</Text>
@@ -425,20 +441,25 @@ export function DrawRushSession({ session }: Props) {
               ) : (
                 <>
                   <Pressable testID="draw-rush-undo" accessibilityRole="button" accessibilityLabel="Undo last stroke"
-                    style={st.toolBtn} disabled={isWeb && !strokes.length}
+                    style={[st.toolBtn, isWeb && st.webTool, isWeb && !strokes.length && { opacity: 0.55 }]} disabled={isWeb && !strokes.length}
                     onPress={() => setStrokes(prev => prev.slice(0,-1))}>
                     <IconSymbol name="arrow.uturn.backward" size={18} color="#fff" />
+                    {isWeb && <Text style={st.webToolText}>Undo</Text>}
                   </Pressable>
                   <Pressable testID="draw-rush-clear" accessibilityRole="button" accessibilityLabel="Clear drawing"
-                    style={st.toolBtn} disabled={isWeb && !strokes.length} onPress={clearCanvas}>
+                    style={[st.toolBtn, isWeb && st.webTool, isWeb && !strokes.length && { opacity: 0.55 }]} disabled={isWeb && !strokes.length} onPress={clearCanvas}>
                     <IconSymbol name="trash" size={18} color={isWeb ? WebDesign.error : Colors.red} />
+                    {isWeb && <Text style={st.webToolText}>Clear</Text>}
                   </Pressable>
                 </>
               )}
-              <Pressable testID="draw-rush-done-drawing" accessibilityRole="button" style={[st.actionBtn,{backgroundColor:isWeb ? WebDesign.primary : 'rgba(52,199,89,0.9)'}]} onPress={handleDoneDrawing}>
+              {!isWeb && <Pressable testID="draw-rush-done-drawing" accessibilityRole="button" style={[st.actionBtn,{backgroundColor:'rgba(52,199,89,0.9)'}]} onPress={handleDoneDrawing}>
                 <Text style={[st.toolTx,{color:'#fff'}]}>Done ✓</Text>
-              </Pressable>
+              </Pressable>}
             </View>
+            {isWeb && <Pressable testID="draw-rush-done-drawing" accessibilityRole="button" style={st.webDone} onPress={handleDoneDrawing}>
+              <Text style={st.webToolText}>Show drawing</Text>
+            </Pressable>}
           </View>
         </View>
       </PhaseTransition>
@@ -461,7 +482,7 @@ export function DrawRushSession({ session }: Props) {
 
           {/* Drawing — fills available space */}
           <View style={{ flex: 1, marginVertical: 12, borderRadius: 20, overflow: 'hidden', maxHeight: '55%' }}>
-            <Svg width="100%" height="100%" viewBox={`0 0 ${canvasSize.width} ${canvasSize.height}`} preserveAspectRatio="xMidYMid meet" style={{backgroundColor:'#1C1C1E', borderRadius: 20}}>
+            <Svg width="100%" height="100%" viewBox={`0 0 ${canvasSize.width} ${canvasSize.height}`} preserveAspectRatio="xMidYMid meet" style={{backgroundColor:CANVAS_COLOR, borderRadius: 20}}>
               {strokes.map((s,i) => s.points.length > 0 ? <Path key={i} d={strokeToPath(s)} stroke={s.color} strokeWidth={s.width} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null)}
             </Svg>
           </View>
@@ -518,7 +539,7 @@ export function DrawRushSession({ session }: Props) {
 
           {/* Show drawing snapshot */}
           <View style={[st.snapshotCanvas, { aspectRatio: canvasSize.width / canvasSize.height, maxHeight: 300 }]}>
-            <Svg width="100%" height="100%" viewBox={`0 0 ${canvasSize.width} ${canvasSize.height}`} preserveAspectRatio="xMidYMid meet" style={{backgroundColor:'#1C1C1E', borderRadius:16}}>
+            <Svg width="100%" height="100%" viewBox={`0 0 ${canvasSize.width} ${canvasSize.height}`} preserveAspectRatio="xMidYMid meet" style={{backgroundColor:CANVAS_COLOR, borderRadius:16}}>
               {strokes.map((s,i) => s.points.length > 0 ? <Path key={i} d={strokeToPath(s)} stroke={s.color} strokeWidth={s.width} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null)}
             </Svg>
           </View>
@@ -616,7 +637,19 @@ const st = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  canvasContainer: { flex: 1, backgroundColor: '#1C1C1E', width: '100%' },
+  webWorkspace: { paddingHorizontal: 16, paddingVertical: 12, gap: 10, maxWidth: 640, backgroundColor: '#0B0E16' },
+  webHeader: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  drawLabel: { color: '#99C9FF', fontSize: 12, letterSpacing: 1.6, fontWeight: '700' },
+  drawPrompt: { color: '#F4F7FC', fontFamily: 'Viral-Bold', fontSize: 21, lineHeight: 24 },
+  webCanvas: { borderRadius: 22, borderWidth: 1, borderColor: '#707B91', overflow: 'hidden' },
+  webTools: { gap: 10 },
+  webSwatch: { width: 48, height: 48, borderWidth: 2, borderColor: 'transparent', borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  webDot: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: '#AAB8CD', justifyContent: 'center', alignItems: 'center' },
+  webActions: { flexDirection: 'row', gap: 10 },
+  webTool: { ...WebDesign.rowOutline, flex: 1, height: 48, flexDirection: 'row', gap: 8, backgroundColor: '#282F45' },
+  webToolText: { color: '#fff', fontFamily: 'Viral-Bold', fontSize: 17 },
+  webDone: { ...WebDesign.action, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
+  canvasContainer: { flex: 1, backgroundColor: CANVAS_COLOR, width: '100%' },
   canvas: { flex: 1, ...(isWeb && { touchAction: 'none' as const }) },
   
   drawHeaderOverlay: {

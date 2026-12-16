@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { IMPOSTER_LANGUAGES, ImposterLanguage, translateImposterWord } from '@/src/content/imposterTranslations';
 
@@ -14,34 +14,42 @@ function LanguageFlag({ language, width }: { language: ImposterLanguage; width: 
   </Svg>;
 }
 
-/** Mount only for non-imposters after their role has been revealed. */
-export function ImposterWordTranslation({ word, category = 'random' }: { word: string; category?: string }) {
+/** Web players may select a language before holding the card. Keep the controls
+ * identical for every role and never translate a concealed word. */
+export function ImposterWordTranslation({ word, category = 'random', concealed }: {
+  word: string; category?: string; concealed?: boolean;
+}) {
   const [rowWidth, setRowWidth] = useState(280);
   const gap = Math.max(3, Math.min(8, rowWidth * 0.015));
   const cellWidth = (rowWidth - gap * 4) / 5;
   const flagWidth = Math.max(14, Math.min(26, cellWidth * 0.5));
   const labelSize = Math.max(9, Math.min(12, cellWidth / 5));
   const [language, setLanguage] = useState<ImposterLanguage | null>(null);
-  const translation = language ? translateImposterWord(word, language, category) : null;
-  return <View style={s.container} testID="imposter-word-translation">
-    <Text style={s.hint}>Need a translation? Tap your language.</Text>
+  const showTranslation = !!language && !concealed && !!word;
+  const translation = language && showTranslation ? translateImposterWord(word, language, category) : null;
+  return <View style={[s.container, concealed !== undefined && { marginTop: 0, gap: 8 }]} testID="imposter-word-translation">
+    {concealed !== false && <>
+    <Text style={s.hint}>{concealed === undefined ? 'Need a translation? Tap your language.' : 'Choose a language for the word'}</Text>
     <View testID="imposter-language-row" onLayout={event => setRowWidth(event.nativeEvent.layout.width)} style={[s.languages, { gap }]}>
       {IMPOSTER_LANGUAGES.map(item => <Pressable key={item.code}
         testID={`imposter-language-${item.code}`} accessibilityRole="button"
         accessibilityLabel={`Translate word to ${item.english}`} accessibilityState={{ selected: language === item.code }}
         onPress={() => setLanguage(item.code)}
         style={({ pressed }) => [s.language, language === item.code && s.selected, pressed && { opacity: 0.75 }]}>
-        <LanguageFlag language={item.code} width={flagWidth} /><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.languageName, { fontSize: labelSize }]}>{item.name}</Text>
+        <LanguageFlag language={item.code} width={flagWidth} /><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.languageName, { fontSize: labelSize }, item.code === 'fa' && s.persian]}>{item.name}</Text>
       </Pressable>)}
     </View>
-    {language && <View style={s.translation} accessibilityLiveRegion="polite">
-      <Text testID="imposter-translated-word" style={[s.word, { writingDirection: language === 'fa' ? 'rtl' : 'ltr' }]}>
+    </>}
+    {showTranslation && <View style={s.translation} accessibilityLiveRegion="polite">
+      <Text testID="imposter-translated-word" style={[s.word, { writingDirection: translation && language === 'fa' ? 'rtl' : 'ltr' },
+        !!translation && language === 'fa' && s.persian]}>
         {translation ?? 'Translation unavailable'}
       </Text>
     </View>}
   </View>;
 }
 const s = StyleSheet.create({
+  persian: Platform.OS === 'web' ? { fontFamily: 'Vazir', fontWeight: '700', direction: 'rtl' } : {},
   container: { width: '100%', maxWidth: 560, alignSelf: 'center', marginTop: 20, gap: 12 },
   hint: { color: '#C3CDD9', textAlign: 'center', fontSize: 14 },
   languages: { flexDirection: 'row', width: '100%', flexWrap: 'nowrap', alignItems: 'stretch' },

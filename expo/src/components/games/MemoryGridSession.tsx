@@ -1,4 +1,6 @@
 import { memoryTileSize } from '@/src/utils/mobileLayout';
+import { isWeb } from '@/src/utils/platform';
+import { WebMemoryGrid } from './WebMemoryBoard';
 import { SecondaryPlayerLabel, useGameActivity, GAME_UI } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
 import { AudioManager } from '@/src/services/AudioManager';
@@ -168,7 +170,7 @@ function MemoryGridMultiplayerSession({ session }: Props) {
   });
 
   // Frozen authoritative grid dimensions from host snapshot
-  useGameActivity(players.find(p => p.id === compRound.localPlayerId)?.displayName, compRound.isLocallyCompleted ? 'complete' : compRound.phase);
+  useGameActivity(isWeb && compRound.phase === 'playing' ? undefined : players.find(p => p.id === compRound.localPlayerId)?.displayName, compRound.isLocallyCompleted ? 'complete' : compRound.phase);
   const { cols, rows } = getAuthoritativeGridDims(compRound.roundState, rawDims.cols, rawDims.rows);
   const PAIR_COUNT = Math.floor((cols * rows) / 2);
 
@@ -444,6 +446,10 @@ function MemoryGridMultiplayerSession({ session }: Props) {
     const localPlayer = players.find(p => p.id === compRound.localPlayerId) || players[0];
     const multiProgress = PAIR_COUNT > 0 ? multiMatchedPairs / PAIR_COUNT : 0;
 
+    if (isWeb) return <WebMemoryGrid player={localPlayer?.displayName} cols={cols} rows={rows}
+      time={formatTime(multiElapsedSecs)} pairs={multiMatchedPairs} moves={multiMoveCount}
+      tiles={multiTiles} resolving={multiIsResolving} onFlip={handleMultiTileFlip}/>;
+
     return (
       <View style={styles.container}>
         {/* Header */}
@@ -572,7 +578,7 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
   useEffect(() => () => { if (mismatchTimer.current) clearTimeout(mismatchTimer.current); }, []);
 
   const currentPlayer = players[currentPlayerIndex];
-  useGameActivity(currentPlayer?.displayName, phase);
+  useGameActivity(isWeb ? undefined : currentPlayer?.displayName, phase);
 
   // Timer for single-device pass-and-play
   useEffect(() => {
@@ -803,6 +809,9 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
 
   // ──────────── PLAYING VIEW ────────────
   if (phase === 'playing') {
+    if (isWeb) return <WebMemoryGrid player={players.length > 1 ? currentPlayer.displayName : undefined}
+      cols={cols} rows={rows} time={formatTime(elapsedSeconds)} pairs={matchedPairs}
+      moves={moveCount} tiles={tiles} resolving={isResolving} onFlip={handleTileFlip}/>;
     return (
       <View style={styles.container}>
         {/* Header */}

@@ -43,7 +43,32 @@ export interface GameType {
   heroImageLocal?: number;
 }
 
+// One shared phone. Keep these sessions out of native catalogs and room pickers
+// while the web version is being tried with real groups.
+const localParty = {
+  maxPlayers: 12, unlockCostStars: 0, isFreeForever: true, hasFreeTrial: false, isPremium: false,
+  supportedModes: [GameMode.singleDevice], roundDuration: 0, heroImageURL: null,
+};
+const partyGames: Record<string, GameType> = Platform.OS === 'web' ? {
+  mindSync: {
+    ...localParty, id: 'mind_sync', name: 'Mind Sync', minPlayers: 2,
+    symbolName: 'bubble.left.and.bubble.right.fill',
+    shortDescription: 'Say your answers at the same time. How often can your group think alike?',
+  },
+  wrongAnswersOnly: {
+    ...localParty, id: 'wrong_answers_only', name: 'Wrong Answers Only', minPlayers: 2,
+    symbolName: 'questionmark.circle.fill',
+    shortDescription: 'Answer obvious questions as fast as you can. Only wrong answers count!',
+  },
+  secretMission: {
+    ...localParty, id: 'secret_mission', name: 'Secret Mission', minPlayers: 3,
+    symbolName: 'lock.fill',
+    shortDescription: 'Pull off a secret task during a group conversation without getting caught.',
+  },
+} : {};
+
 export const Games: Record<string, GameType> = {
+  ...partyGames,
   reverseSinging: {
     id: 'reverse_singing',
     name: 'Reverse Singing',
@@ -326,6 +351,7 @@ const baseGameLibrary: GameType[] = [
   Games.drumChallenge,
   Games.colorMatch,
   Games.soundMatch,
+  ...Object.values(partyGames),
 ];
 
 export const GameLibrary: GameType[] = baseGameLibrary;
@@ -348,12 +374,16 @@ const baseGamesDefinitions: GameDefinition[] = [
   { id: Games.drumChallenge, accentName: 'pink', cover: require('@/assets/images/covers/drum-challenge.webp') },
   { id: Games.colorMatch, accentName: 'green', cover: require('@/assets/images/covers/color-match.webp') },
   { id: Games.soundMatch, accentName: 'pink', cover: require('@/assets/images/covers/sound-match.webp') },
-  // ── Premium games ──
   { id: Games.memoryPath, accentName: 'orange', cover: require('@/assets/images/covers/memory-path.webp') },
   { id: Games.tapInOrder, accentName: 'teal', cover: require('@/assets/images/covers/tap-in-order.webp') },
   { id: Games.colorTrap, accentName: 'red', cover: require('@/assets/images/covers/color-trap.webp') },
   { id: Games.drawRush, accentName: 'blue', cover: require('@/assets/images/covers/draw-rush.webp') },
   { id: Games.spinBottle, accentName: 'purple', cover: require('@/assets/images/covers/spin-bottle.webp') },
+  ...(Platform.OS === 'web' ? [
+    { id: Games.mindSync, accentName: 'purple', cover: require('@/assets/images/covers/mind-sync.webp') },
+    { id: Games.wrongAnswersOnly, accentName: 'orange', cover: require('@/assets/images/covers/wrong-answers-only.webp') },
+    { id: Games.secretMission, accentName: 'teal', cover: require('@/assets/images/covers/secret-mission.webp') },
+  ] : []),
   { id: Games.passGuess, accentName: 'yellow', cover: require('@/assets/images/covers/pass-guess.webp') },
   { id: Games.tenTangle, accentName: 'purple', cover: require('@/assets/images/covers/ten-tangle.webp') },
 ];

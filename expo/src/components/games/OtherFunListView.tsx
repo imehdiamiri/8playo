@@ -12,6 +12,9 @@ if (Platform.OS === 'ios') {
   } catch {}
 }
 
+// The timed game now has its own playable tile on the web.
+const ideas = PartyGameTutorials.filter(g => Platform.OS !== 'web' || g.id !== 'wrong_answer_only');
+
 export function OtherFunListView() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -22,7 +25,7 @@ export function OtherFunListView() {
       </View>
 
       <View style={styles.list}>
-        {PartyGameTutorials.map((game, index) => (
+        {ideas.map((game, index) => (
           <Animated.View key={game.id} entering={FadeInUp.delay(index * 35).springify()}>
             <PartyGameCard 
               game={game} 

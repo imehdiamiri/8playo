@@ -82,7 +82,10 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     await visit('drum_challenge');
     await click('drum-start-listening');
     await visible('drum-challenge-tap-btn');
-    await page.waitForFunction(() => document.body.innerText.includes('Keep counting'));
+    await page.waitForFunction(selector => {
+      const drum = document.querySelector(selector);
+      return drum?.textContent.includes('Tap on beat') && drum.getAttribute('aria-disabled') !== 'true';
+    }, {}, byId('drum-challenge-tap-btn'));
     assert.equal(await page.$(byId('drum-timing-line')), null);
     await click('drum-challenge-tap-btn');
     await visible('drum-tap-marker');

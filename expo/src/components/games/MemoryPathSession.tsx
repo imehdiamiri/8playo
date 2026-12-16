@@ -1,4 +1,6 @@
 import { AudioManager } from '@/src/services/AudioManager';
+import { isWeb } from '@/src/utils/platform';
+import { WebMemoryPath } from './WebMemoryBoard';
 import { SecondaryPlayerLabel, useGameActivity } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
 import { elapsedMs } from '@/src/utils/partyRounds';
@@ -33,7 +35,7 @@ export function MemoryPathSession({ session }: Props) {
 
   const [phase, setPhase] = useState<Phase>('ready');
   const [playerIndex, setPlayerIndex] = useState(0);
-  useGameActivity(session.players[playerIndex]?.displayName, phase);
+  useGameActivity(isWeb ? undefined : session.players[playerIndex]?.displayName, phase);
   const [path, setPath] = useState<PathCoord[]>([]);
   const [tileStates, setTileStates] = useState<TileState[][]>([]);
   const [progress, setProgress] = useState(1); // starts at 1 (start tile already known)
@@ -288,6 +290,11 @@ export function MemoryPathSession({ session }: Props) {
   }
 
   if (phase === 'playing') {
+    if (isWeb) return <WebMemoryPath size={GRID} player={players.length > 1 ? player.displayName : undefined}
+      trail={path.slice(0, progress)} goal={path[path.length - 1]} total={stepsToFind}
+      mistakes={attempts} tries={gameMode === 'turnBased' ? turnAttempts : undefined}
+      failed={wrongTile} highlight={highlightIndex} locked={!!wrongTile || isAnimating}
+      time={formatTime(elapsed)} onTap={handleTap}/>;
     return (
       <View style={s.container}>
         <View style={s.topBar}>

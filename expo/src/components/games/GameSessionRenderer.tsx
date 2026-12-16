@@ -6,6 +6,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ReverseSingingSession } from './ReverseSingingSession';
 import { GuessTheSecondsSession } from './GuessTheSecondsSession';
 import { PassGuessSession } from './PassGuessSession';
+import { PartySession } from './PartySession';
 import { ImposterSession } from './ImposterSession';
 
 import { MemoryGridSession } from './MemoryGridSession';
@@ -28,6 +29,10 @@ interface Props {
 
 export function GameSessionRenderer({ session, game }: Props) {
   switch (game.id) {
+    case 'mind_sync':
+    case 'wrong_answers_only':
+    case 'secret_mission':
+      return <PartySession session={session} />;
     case 'reverse_singing':
       return <ReverseSingingSession session={session} />;
     case 'guess_the_seconds':

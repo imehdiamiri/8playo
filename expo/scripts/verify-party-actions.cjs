@@ -19,6 +19,7 @@ const group = prefix => `[data-testid^="${prefix}"]`;
     const count = selector => page.$$eval(selector, els => els.length);
     const capture = async name => {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), name + ' bounds');
+      if (name.startsWith('pass-guess-')) await new Promise(resolve => setTimeout(resolve, 480));
       await page.screenshot({ path: output + '/' + name + '.png' });
     };
     const start = async (game, players) => {
@@ -36,6 +37,12 @@ const group = prefix => `[data-testid^="${prefix}"]`;
         await click('setup-player-' + (players > current ? 'plus' : 'minus'));
       }
       assert.equal(await count(inputs), players);
+      const names = ['Mila', 'Noah', 'Aria', 'Leo', 'Nina', 'Kai'];
+      for (const [index, input] of (await page.$$(inputs)).entries()) {
+        await input.evaluate(el => { el.focus(); el.select(); });
+        await page.keyboard.type(names[index]);
+      }
+      if (game === 'draw_rush') await page.click('::-p-text(Free Draw)');
       await click('setup-start-button');
       await wait('session-exit-button');
     };
@@ -52,10 +59,23 @@ const group = prefix => `[data-testid^="${prefix}"]`;
       await page.mouse.up();
     };
     const strokes = () => canvas.$$eval('svg path', paths => paths.map(el => el.getAttribute('d')));
-    await draw(48);
-    await draw(122);
+    // Four freehand paths give the restore assertion corners and curves.
+    const sketch = [
+      [[62, 267], [292, 267], [246, 320], [107, 320], [62, 267]],
+      [[172, 247], [172, 94], [72, 247], [172, 247]],
+      [[191, 118], [191, 247], [275, 247], [191, 118]],
+      [[73, 349], [116, 338], [157, 349], [200, 337], [246, 349], [281, 340]],
+    ];
+    for (const path of sketch) {
+      for (const [i, [x, y]] of path.entries()) {
+        await page.mouse.move(bounds.x + x, bounds.y + y, { steps: i ? 5 : 1 });
+        if (!i) await page.mouse.down();
+      }
+      await page.mouse.up();
+    }
+    await capture('draw-workspace');
     const before = await strokes();
-    assert.equal(before.length, 2);
+    assert.equal(before.length, sketch.length);
     await click('draw-rush-clear');
     await wait('draw-rush-restore');
     assert.deepEqual(await strokes(), []);
@@ -94,51 +114,55 @@ const group = prefix => `[data-testid^="${prefix}"]`;
     console.log('Truth or Dare: both choices directly below player, pass and repeat PASS');
 
     await page.setViewport({ width: 390, height: 844 });
+    const fears = ['Empty pools', 'Clowns', 'Talking dolls', 'Tiny spiders', 'Elevators', 'My own shadow'];
     for (const players of [3, 6]) {
       await start('pass_guess', players);
       await click('pass-guess-start-round');
       for (let p = 0; p < players; p++) {
         await click('game-ready-button');
         await wait('pass-guess-answer-input');
-        await page.type(byId('pass-guess-answer-input'), 'Answer ' + (p + 1));
+        await page.type(byId('pass-guess-answer-input'), fears[p]);
         await click('pass-guess-submit-answer');
       }
       await click('game-ready-button');
-      await wait('pass-guess-submit-guesses');
+      const active = byId('pass-guess-active-answer');
       const chip = group('pass-guess-chip-');
-      if (players === 3) {
-        assert.equal(await count(chip), 4);
-        continue;
-      }
-      assert.equal(await count(chip), 0);
-      assert.equal(await count(group('pass-guess-pick-')), players - 1);
-      await click('pass-guess-pick-0');
-      await wait('pass-guess-picker');
+      const answer = () => page.$eval(active, el => el.textContent);
+      const choose = async index => { await (await page.$$(chip))[index].click(); };
+      await wait('pass-guess-active-answer');
+      assert.equal(await count(active), 1);
       assert.equal(await count(chip), players - 1);
-      await capture('pass-guess-names');
-      await page.keyboard.press('Escape');
-      await absent('pass-guess-picker');
+      const first = await answer();
+      await click('pass-guess-next');
+      assert.notEqual(await answer(), first);
+      await click('pass-guess-previous');
+      assert.equal(await answer(), first);
+      const answers = new Set();
       for (let i = 0; i < players - 1; i++) {
-        await click('pass-guess-pick-' + i);
-        await wait('pass-guess-picker');
-        const choices = await page.$$(chip);
-        await choices[i].click();
-        await absent('pass-guess-picker');
+        assert.equal(await count(byId('pass-guess-submit-guesses')), 0);
+        answers.add(await answer());
+        if (i === 1) await capture('pass-guess-names-' + players);
+        await choose(i);
       }
-      await capture('pass-guess-matches');
-      const first = byId('pass-guess-pick-0');
-      const initial = await page.$eval(first, e => e.textContent);
-      await page.focus(first);
+      assert.equal(answers.size, players - 1);
+      assert(!answers.has(fears[0]), 'Do not reveal the active player’s own answer');
+      await wait('pass-guess-submit-guesses');
+      await capture('pass-guess-matches-' + players);
+      await click('pass-guess-next');
+      assert.equal(await answer(), first);
+      // Swapping two assigned names preserves a complete one-to-one match.
+      await (await page.$$(chip))[1].focus();
       await page.keyboard.press('Enter');
-      await wait('pass-guess-picker');
-      await (await page.$$(chip))[1].click();
-      await absent('pass-guess-picker');
-      assert.notEqual(await page.$eval(first, e => e.textContent), initial);
+      const selected = index => page.$$eval(chip, (els, i) => els[i].textContent.includes('✓'), index);
+      assert(await selected(1));
+      await click('pass-guess-next');
+      assert(await selected(0));
       await click('pass-guess-submit-guesses');
       await wait('game-ready-button');
       assert.equal(await count(chip), 0);
+      assert.equal(await count(active), 0);
     }
-    console.log('Pass & Guess: small-group chips, large-group picker, escape, reassignment and privacy PASS');
+    console.log('Pass & Guess: one answer at a time, navigation, author swaps and privacy PASS');
 
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await start('ten_tangle', 4);

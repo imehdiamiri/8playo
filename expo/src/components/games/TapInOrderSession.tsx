@@ -31,7 +31,7 @@ const DEFAULT_TILES = 8;
 function WebTarget({ preview, number }: { preview: boolean; number: number }) {
   return (
     <View testID="tap-prompt" style={st.prompt} accessibilityLiveRegion="polite">
-      {preview ? <Text style={st.promptLabel}>Memorize the numbers</Text> : <>
+      {preview ? <Text style={st.memoLabel}>Memorize the numbers</Text> : <>
         <Text style={st.promptLabel}>Next</Text>
         <View style={st.target}>
           <Text testID="tap-next-number" style={st.targetNumber}>{number}</Text>
@@ -167,7 +167,8 @@ export function TapInOrderSession({ session }: Props) {
   // Single-device preview animation
   useEffect(() => {
     if (isMultiplayer) return;
-    if (phase === 'preview' && previewLeft > 0) {
+    if (phase === 'preview' && previewTotal > 0) {
+      const end = performance.now() + previewTotal * 1000;
       progressAnim.setValue(0);
       Animated.timing(progressAnim, {
         toValue: 1,
@@ -176,18 +177,16 @@ export function TapInOrderSession({ session }: Props) {
       }).start();
 
       previewRef.current = setInterval(() => {
-        setPreviewLeft(prev => {
-          const next = +(prev - 0.1).toFixed(1);
-          if (next <= 0) {
-            setPhase('playing');
-            return 0;
-          }
-          return next;
-        });
+        const remaining = Math.max(0, end - performance.now());
+        setPreviewLeft(remaining / 1000);
+        if (!remaining) setPhase('playing');
       }, 100);
     }
-    return () => { if (previewRef.current) clearInterval(previewRef.current); };
-  }, [isMultiplayer, phase, previewLeft, previewTotal, progressAnim]);
+    return () => {
+      if (previewRef.current) clearInterval(previewRef.current);
+      progressAnim.stopAnimation();
+    };
+  }, [isMultiplayer, phase, previewTotal, progressAnim]);
 
   // Single-device play timer
   useEffect(() => {
@@ -705,7 +704,8 @@ export function TapInOrderSession({ session }: Props) {
     const previewProgress = isPreview ? 1.0 - (previewLeft / previewTotal) : progressVal;
 
     return (
-      <PhaseTransition phaseKey={`play-${phase}-${playerIndex}`} type="fade" style={st.container}>
+      <PhaseTransition phaseKey={isWeb ? `board-${playerIndex}` : `play-${phase}-${playerIndex}`} type="fade"
+        style={[st.container, isWeb && { justifyContent: 'center' }]}>
         {/* Header */}
         {!isWeb && <View style={st.topBar}>
           <View style={{ flex: 1 }}>
@@ -716,8 +716,13 @@ export function TapInOrderSession({ session }: Props) {
           </View>
         </View>}
 
-        {/* Stats row - matches iOS statCard layout */}
-        <View style={[st.statsRow, isWeb && { paddingVertical: 8 }, wide && st.sideStats]}>
+        {isWeb && isPreview && <>
+          {!wide && <View style={st.previewSpace}>
+            <Text style={st.previewTime}>{previewLeft.toFixed(1)}s</Text>
+          </View>}
+          <WebTarget preview number={nextExpected} />
+        </>}
+        {(!isWeb || !isPreview) && <View style={[st.statsRow, isWeb && { paddingVertical: 8, maxWidth: 464 }, wide && st.sideStats]}>
           <View testID={isWeb ? 'tap-mistakes' : undefined} style={[st.statCard, { backgroundColor: 'rgba(255,59,48,0.1)' }]}>
             <View style={st.statCardInner}>
               <IconSymbol name="xmark.circle.fill" size={12} color={isWeb ? WebDesign.error : Colors.red} />
@@ -741,11 +746,11 @@ export function TapInOrderSession({ session }: Props) {
             </View>
             <Text style={st.statLbl}>{isPreview ? 'Preview' : 'Time'}</Text>
           </View>
-        </View>
+        </View>}
 
         {/* Progress bar */}
-        {!wide && <View style={[st.progWrap, isWeb && { paddingBottom: 0 }]}>
-          <View style={st.progBg}>
+        {!wide && <View style={[st.progWrap, isWeb && { maxWidth: 464, paddingBottom: isPreview ? 12 : 0 }]}>
+          <View style={[st.progBg, isWeb && { backgroundColor: '#373F59' }]}>
             <Animated.View style={[st.progFill, {
               width: isWeb && isPreview ? `${previewProgress * 100}%` : progressAnim.interpolate({
                 inputRange: [0, 1],
@@ -754,14 +759,14 @@ export function TapInOrderSession({ session }: Props) {
               backgroundColor: isPreview ? undefined : isWeb ? WebDesign.success : Colors.green,
             }]}>
               {isPreview && (
-                <LinearGradient colors={[Colors.orange,'#FF2D55']} start={{x:0,y:0}} end={{x:1,y:0}}
+                <LinearGradient colors={isWeb ? ['#FFD583','#FFB955'] : [Colors.orange,'#FF2D55']} start={{x:0,y:0}} end={{x:1,y:0}}
                   style={{ flex: 1, borderRadius: 3 }} />
               )}
             </Animated.View>
           </View>
         </View>}
 
-        {isWeb && <WebTarget preview={isPreview} number={nextExpected} />}
+        {isWeb && !isPreview && <WebTarget preview={false} number={nextExpected} />}
         {/* Grid */}
         <GameGrid columns={GRID_SIZE} width={gridW} gap={spacing}>
           {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, idx) => {
@@ -776,7 +781,12 @@ export function TapInOrderSession({ session }: Props) {
             let borderColor = 'rgba(255,255,255,0.2)';
             let numColor = 'rgba(255,255,255,0.8)';
 
-            if (isPreview && isSelected) {
+            if (isWeb) {
+              const visible = (isPreview && isSelected) || tappedCorrect;
+              colors = isWrong ? ['#712A42', '#521D36'] : visible ? ['#1A4145', '#19393D'] : ['#30364C', '#24293D'];
+              borderColor = isWrong ? WebDesign.error : visible ? '#41B7AD' : '#535C79';
+              numColor = '#68EEE0';
+            } else if (isPreview && isSelected) {
               colors = ['rgba(255,149,0,0.55)', 'rgba(255,149,0,0.3)'];
               borderColor = 'rgba(255,149,0,0.6)';
               numColor = 'white';
@@ -788,7 +798,7 @@ export function TapInOrderSession({ session }: Props) {
               colors = ['rgba(255,59,48,0.45)', 'rgba(255,59,48,0.22)'];
               borderColor = 'rgba(255,59,48,0.5)';
             }
-            if (isWrong) borderColor = 'rgba(255,59,48,1)';
+            if (!isWeb && isWrong) borderColor = 'rgba(255,59,48,1)';
 
             return (
               <Pressable key={idx} testID={`tap-cell-${idx}`} accessibilityRole="button" onPress={() => handleTap(idx)}
@@ -796,9 +806,9 @@ export function TapInOrderSession({ session }: Props) {
                 disabled={isPreview || isTapped}
                 style={{ width: tileSz, height: tileSz }}>
                 <LinearGradient colors={colors} start={{x:0,y:0}} end={{x:1,y:1}}
-                  style={[st.tile, { borderColor }, isWrong && { transform: [{ scale: 0.92 }] }]}>
+                  style={[st.tile, { borderColor }, isWeb && { borderWidth: 1, borderRadius: Math.min(16, tileSz * .22) }, isWrong && { transform: [{ scale: 0.92 }] }]}>
                   {isPreview && num !== undefined && (
-                    <Text style={[st.tileNum, { color: numColor }]}>{num}</Text>
+                    <Text style={[st.tileNum, { color: numColor }, isWeb && { fontSize: Math.min(24, tileSz * .5) }]}>{num}</Text>
                   )}
                   {!isPreview && tappedCorrect && num !== undefined && (
                     <Text style={[st.tileNum, { color: numColor, fontSize: 20 }]}>{num}</Text>
@@ -812,6 +822,13 @@ export function TapInOrderSession({ session }: Props) {
           })}
         </GameGrid>
 
+        {isWeb && isPreview && (
+          <Pressable accessibilityRole="button" testID="tap-hide-numbers"
+            onPress={() => setPhase('playing')}
+            style={({ pressed }) => [st.hideNumbers, wide && st.sideGiveUp, pressed && { opacity: .8 }]}>
+            <Text style={st.hideText}>Hide numbers</Text>
+          </Pressable>
+        )}
         {/* Give Up button */}
         {phase === 'playing' && (
           <Pressable style={[st.giveUp, isWeb && st.webGiveUp, wide && st.sideGiveUp]}
@@ -877,6 +894,12 @@ export function TapInOrderSession({ session }: Props) {
 const st = StyleSheet.create({
   container: { flex: 1, backgroundColor: isWeb ? '#0B0E16' : '#000' },
   prompt: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  memoLabel: { color: '#FFD483', fontSize: 13, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
+  previewSpace: { height: 64, alignItems: 'center', justifyContent: 'flex-end' },
+  previewTime: { ...WebDesign.numbers, fontSize: 16, fontWeight: '700', color: '#BBC4DD' },
+  hideNumbers: { ...WebDesign.action, borderColor: '#9A79FA', borderWidth: 1, width: '90%', maxWidth: 400,
+    alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginTop: 12, paddingVertical: 12 },
+  hideText: { color: '#FFF', fontSize: 17, textAlign: 'center', fontFamily: 'Viral-Black' },
   promptLabel: { color: '#F4F7FC', fontFamily: 'Viral-Bold', fontSize: 18 },
   target: { minWidth: 48, height: 40, paddingHorizontal: 8, borderRadius: 12, backgroundColor: WebDesign.primary, justifyContent: 'center' },
   targetNumber: { ...WebDesign.numbers, color: '#FFF', fontSize: 26, fontFamily: 'Viral-Black', textAlign: 'center' },
