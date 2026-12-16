@@ -1,4 +1,6 @@
-// Static Chromium preview. There is no server, account or network dependency.
+// Historical A/B/C comparison. Requires the proposal export from 04f8e7e
+// with both dice modes. For the approved release use verify-web-toss.cjs,
+// verify-web-sand.cjs, verify-web-wheel.cjs and verify-web-tools.cjs.
 // From expo/ with EXPO_REVIEW_DIR pointing at an export and ffmpeg on PATH:
 // node scripts/review-tool-motion.cjs ABC all film
 const { openReviewLibrary } = require('./open-review-library.cjs');

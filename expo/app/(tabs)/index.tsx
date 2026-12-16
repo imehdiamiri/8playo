@@ -16,6 +16,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuthStore } from '@/src/store/useAuthStore';
 import { getPlayerCountText, GamesDefinitions, GameMode, GameModeDetails } from '@/src/models/AppModels';
 import { GameCardView } from '@/components/ui/GameCardView';
+import { AudioManager } from '@/src/services/AudioManager';
 import { GameLibraryWebStyles } from '@/src/components/GameLibraryWebStyles';
 import { OtherFunListView } from '@/src/components/games/OtherFunListView';
 
@@ -168,7 +169,10 @@ export default function GamesScreen() {
                   <TouchableOpacity
                     activeOpacity={0.8}
                     accessibilityLabel={`Open ${game.id.name}, ${getPlayerCountText(game.id.minPlayers, game.id.maxPlayers)}`}
-                    onPress={() => router.push(`/game/${game.id.id}` as any)}
+                    onPress={() => {
+                      if (Platform.OS === 'web') void AudioManager.play('buttonTap', .6);
+                      router.push(`/game/${game.id.id}` as any);
+                    }}
                     testID={`game-card-touch-${game.id.id}`}
                     accessibilityRole="button"
                   >

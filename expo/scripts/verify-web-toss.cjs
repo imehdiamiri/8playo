@@ -50,16 +50,18 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
     const reduced = enabled => page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:enabled?'reduce':'no-preference'}]);
 
     await visit('dice');
+    assert.equal(await page.$('[data-testid^="dice-style-"]'), null);
+    assert.equal(await page.$eval(id('dice-stage'), el => getComputedStyle(el).borderRadius), '50%');
+    assert.equal(await page.$eval('.die-face span', el => getComputedStyle(el).backgroundColor), 'rgb(64, 36, 121)');
     await fit('die','dice-roll-btn');
+    await click('dice-count-btn-2');
+    await capture('dice-pair');
     await click('dice-count-btn-4');
     await fit('dice','dice-roll-btn');
-    for (const mode of ['tumble','bounce']) {
-      await click('dice-style-' + mode);
-      const faces = await run('dice','dice-roll-btn',mode);
-      assert.equal(faces.length,4);
-      assert(faces.every(n => n >= 1 && n <= 6));
-      assert.equal(Number(await read('dice-total-value')),faces.reduce((a,b) => a + b));
-    }
+    const faces = await run('dice','dice-roll-btn','bounce');
+    assert.equal(faces.length,4);
+    assert(faces.every(n => n >= 1 && n <= 6));
+    assert.equal(Number(await read('dice-total-value')),faces.reduce((a,b) => a + b));
     await reduced(true);
     await click('dice-roll-btn');
     assert(await page.$(id('dice-roll-btn') + ':enabled'));
@@ -87,10 +89,11 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
       });
       assert.deepEqual(pips,[value]);
     }
-    console.log('Dice: both motion paths, count, reduced motion, totals and sizing PASS');
+    console.log('Dice: purple stage, bounce, count, reduced motion, totals and sizing PASS');
 
     await reduced(false);
     await visit('coin');
+    assert.equal(await page.$eval(id('coin-flip-btn'), el => getComputedStyle(el).borderRadius), '16px');
     await fit('coin','coin-flip-btn');
     await click('coin-count-btn-2');
     await fit('coins','coin-flip-btn');

@@ -32,6 +32,17 @@ const PRESETS = [
 // ScrollView's momentum callbacks are not delivered on web. Snap once the
 // stream of scroll events settles, and sync presets without an animated race.
 const web = Platform.OS === 'web';
+const pickerWidth = 320;
+const webPrimary = {
+  borderRadius: 29,
+  backgroundImage: 'linear-gradient(102deg, #5020BF, #6E48ED 65%, #623BD8)',
+  boxShadow: '0 5px 22px #624CCC25, inset 0 0 0 1px #AD93FF',
+};
+const dialSurface = {
+  borderRadius: 999,
+  backgroundImage: 'radial-gradient(ellipse at 50% 50%, #352565, #181828 70%, #121328)',
+  boxShadow: '0 0 0 1px #8F78E0, 0 0 0 9px #31275677, 0 0 76px #7B53F148',
+};
 const ITEM_HEIGHT = web ? WebDesign.touchSize : 44;
 const values = Array.from({ length: 60 }, (_, index) => index);
 function WheelPicker({ title, value, onChange }: {
@@ -109,9 +120,10 @@ function TimerDial({ size, time, ...sand }: Omit<React.ComponentProps<typeof Web
     const to = element.getBoundingClientRect();
     readyBounds.current = phase === 'setup' ? to : null;
     if (!from?.width || !to.width || phase !== 'running') return;
+    const dx = from.left - to.left + (from.width - to.width) / 2;
     const dy = from.top - to.top + (from.height - to.height) / 2;
     const movement = element.animate([
-      { transform: `translateY(${dy}px) scale(${from.width / to.width})` },
+      { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width})` },
       { transform: 'none' },
     ], { duration: 300, easing: 'cubic-bezier(.2,.7,.2,1)' });
     return () => movement.cancel();
@@ -122,19 +134,19 @@ function TimerDial({ size, time, ...sand }: Omit<React.ComponentProps<typeof Web
   const tick = Math.PI * 248 / 60;
   return (
     <div ref={frame}>
-      <View testID="hourglass-dial" style={[styles.dial, { width: size, height: size }]}
+      <View testID="hourglass-dial" style={[styles.dial, dialSurface, { width: size, height: size }]}
         accessibilityRole="progressbar" accessibilityLabel="Time remaining"
         aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={remaining} aria-valuetext={time}>
         <Svg width={size} height={size} viewBox="0 0 288 288" style={StyleSheet.absoluteFill}>
           <Circle cx={144} cy={144} r={134} stroke="#333E4A" strokeWidth={4} fill="none" />
-          <Circle cx={144} cy={144} r={134} stroke={color} strokeWidth={4} fill="none"
+          <Circle cx={144} cy={144} r={134} stroke="#B6A1FF" strokeWidth={4} fill="none"
             strokeDasharray={[circumference, circumference]} strokeDashoffset={circumference * (1 - fraction)}
             transform="rotate(-90 144 144)" />
           <Circle cx={144} cy={144} r={124} stroke={color} strokeWidth={6} fill="none"
             strokeDasharray={[2, tick - 2]} opacity={0.62} />
         </Svg>
         <WebHourglass {...sand} height={size * 0.43} />
-        <Text testID="hourglass-timer-text" style={[styles.timeText, { fontSize: size * 0.17, color: finished ? color : 'white' }]}>
+        <Text testID="hourglass-timer-text" style={[styles.timeText, { fontSize: size * 0.17, color: '#EDE8FF' }]}>
           {time}
         </Text>
       </View>
@@ -225,21 +237,23 @@ export default function HourglassToolScreen() {
   const animatedContainerStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scaleSV.value }]
   }));
-  const dialSize = Math.max(140, Math.min(
-    phase === 'setup' ? 288 : 376,
-    width - 32,
-    height - insets.bottom - (phase === 'setup' ? 430 : 220),
-  ));
+  const landscapeSetup = web && phase === 'setup' && width >= 540 && height < 568;
+  const available = height - insets.top - insets.bottom;
+  const dialSize = landscapeSetup
+    ? Math.max(112, Math.min(288, width - pickerWidth - 32, available - 198))
+    : Math.max(140, Math.min(phase === 'setup' ? 288 : 376, width - 32, available - (phase === 'setup' ? 430 : 220)));
 
   return (
-    <ScrollView style={[{ flex: 1 }, web && { backgroundColor: '#090911' }]} contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-      {web && <Animated.View testID="hourglass-stage" style={[styles.webStage, animatedContainerStyle]}>
+    <ScrollView style={[{ flex: 1 }, web && { backgroundColor: '#090911' }]}
+      contentContainerStyle={[styles.container, landscapeSetup && styles.landscape]} showsVerticalScrollIndicator={false}>
+      {web && <Animated.View testID="hourglass-stage"
+        style={[styles.webStage, landscapeSetup && { paddingBottom: 90 + insets.bottom }, animatedContainerStyle]}>
         <TimerDial size={dialSize} time={timeString} total={totalSet} remaining={remaining} phase={phase}
           deadline={deadline} pausedMs={pausedMs} reducedMotion={reducedMotion} />
       </Animated.View>}
       {/* Configuration */}
       {!isRunning && !isPaused && !isAlarming && (
-        <View style={styles.configSection}>
+        <View style={[styles.configSection, landscapeSetup && { width: pickerWidth }]}>
           <View key={presetRevision} style={styles.pickersRow}>
             {web && <View pointerEvents="none" style={styles.webBand} />}
             <WheelPicker title="MIN" value={minutes} onChange={setMinutes} />
@@ -291,7 +305,8 @@ export default function HourglassToolScreen() {
       </>}
 
       {/* Controls */}
-      <View style={[styles.controlsRow, { paddingBottom: Math.max(web ? 16 : 28, insets.bottom + 12) }]}>
+      <View style={[styles.controlsRow, landscapeSetup && styles.landscapeControls,
+        { paddingBottom: Math.max(web ? 16 : 28, insets.bottom + 12) }]}>
         {isAlarming ? (
           <ControlButton title="Stop" icon="stop.fill" colors={['#CC2E36', '#B2361C']} onPress={cancel} />
         ) : isRunning ? (
@@ -301,36 +316,45 @@ export default function HourglassToolScreen() {
           </>
         ) : isPaused ? (
           <>
-          <ControlButton title="Resume" icon="play.fill" colors={web ? [WebDesign.primary, '#6035C6'] : ['#1873D1', '#2156C5']} onPress={start} />
+            <ControlButton title="Resume" icon="play.fill" colors={['#1873D1', '#2156C5']} onPress={start} primary />
             <ControlButton title="Cancel" icon="xmark" colors={['#565B70', '#414656']} onPress={cancel} />
           </>
         ) : (
-          <ControlButton title="Start" icon="play.fill" colors={web ? [WebDesign.primary, '#6035C6'] : ['#1873D1', '#2156C5']} onPress={start} disabled={totalSet === 0} />
+          <ControlButton title="Start" icon="play.fill" colors={['#1873D1', '#2156C5']} onPress={start} disabled={totalSet === 0} primary />
         )}
       </View>
     </ScrollView>
   );
 }
 
-const ControlButton = ({ title, icon, colors, onPress, disabled, foreground = 'white' }: { title: string, foreground?: string, icon: any, colors: readonly [string, string], onPress: () => void, disabled?: boolean }) => (
-  <Pressable
-    testID={`hourglass-btn-${title.toLowerCase()}`}
-    accessibilityRole="button"
-    onPress={onPress}
-    disabled={disabled}
-    style={({ pressed }) => [
-      styles.controlBtnWrapper,
-      { flex: 1 },
-      pressed && { opacity: 0.8 },
-      disabled && { opacity: 0.5 }
-    ]}
-  >
-    <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.controlBtn}>
-      <IconSymbol name={icon} size={16} color={foreground} weight="heavy" />
-      <Text style={[styles.controlBtnText, { color: foreground }]}>{title}</Text>
-    </LinearGradient>
-  </Pressable>
-);
+const ControlButton = ({ title, icon, colors, onPress, disabled, foreground = 'white', primary }: {
+  title: string; foreground?: string; icon: any; colors: readonly [string, string];
+  onPress: () => void; disabled?: boolean; primary?: boolean;
+}) => {
+  const label = <>
+    <IconSymbol name={icon} size={16} color={foreground} weight="heavy" />
+    <Text style={[styles.controlBtnText, { color: foreground }]}>{title}</Text>
+  </>;
+  return (
+    <Pressable
+      testID={`hourglass-btn-${title.toLowerCase()}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.controlBtnWrapper,
+        { flex: 1 },
+        web && primary && webPrimary,
+        pressed && { opacity: 0.8 },
+        disabled && { opacity: 0.5 }
+      ]}
+    >
+      {web && primary
+        ? <View style={[styles.controlBtn, webPrimary]}>{label}</View>
+        : <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.controlBtn}>{label}</LinearGradient>}
+    </Pressable>
+  );
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -340,12 +364,16 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
+  landscape: {
+    flexDirection: 'row', alignItems: 'center', paddingTop: 0, minHeight: 254, maxWidth: 736,
+  },
+  landscapeControls: { position: 'absolute', left: 0, right: pickerWidth, bottom: 0 },
   configSection: {
     gap: web ? 12 : 10,
     ...(web && { paddingHorizontal: 16 }),
   },
-  webStage: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 16 },
-  dial: { borderRadius: 999, backgroundColor: '#18202D', justifyContent: 'center', alignItems: 'center' },
+  webStage: { flexGrow: 1, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', paddingBottom: 16 },
+  dial: { justifyContent: 'center', alignItems: 'center' },
   webBand: {
     position: 'absolute', left: 8, right: 8, bottom: 8 + ITEM_HEIGHT, height: ITEM_HEIGHT,
     backgroundColor: '#1F3B40', borderRadius: 12, borderWidth: 1, borderColor: '#367470',
@@ -402,14 +430,14 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     borderRadius: 999,
     borderWidth: 1,
-    ...(web && { minHeight: WebDesign.touchSize, paddingHorizontal: 2, borderRadius: 14 }),
+    ...(web && { minHeight: WebDesign.touchSize, paddingHorizontal: 2, borderRadius: 28 }),
   },
   presetBtnActive: {
-    backgroundColor: web ? WebDesign.success : 'white',
+    backgroundColor: web ? '#191A32' : 'white',
     borderColor: web ? WebDesign.success : 'white',
   },
   presetBtnInactive: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: web ? '#191A32' : 'rgba(255,255,255,0.08)',
     borderColor: 'rgba(255,255,255,0.1)',
   },
   presetText: {
@@ -417,7 +445,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   presetTextActive: {
-    color: 'black',
+    color: web ? WebDesign.success : 'black',
   },
   presetTextInactive: {
     color: 'white',

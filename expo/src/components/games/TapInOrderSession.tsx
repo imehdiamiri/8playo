@@ -274,6 +274,7 @@ export function TapInOrderSession({ session }: Props) {
     if (num === multiNextExpected) {
       // Correct
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      if (isWeb) void AudioManager.play('scoreUp', .5);
       const newTapped = new Set(multiTappedCells);
       newTapped.add(cellIndex);
       setMultiTappedCells(newTapped);
@@ -331,6 +332,7 @@ export function TapInOrderSession({ session }: Props) {
     if (num === nextExpected) {
       // Correct
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      if (isWeb) void AudioManager.play('scoreUp', .5);
       const newTapped = new Set(tappedCells);
       newTapped.add(cellIndex);
       setTappedCells(newTapped);

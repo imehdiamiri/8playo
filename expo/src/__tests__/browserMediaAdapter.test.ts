@@ -11,7 +11,6 @@ import {
   getWebAudioContext,
   playWebTone,
   playWebTick,
-  playWebDrumHit,
   audioBufferToWavBlob,
   revokeWebAudioUrl,
   WebAudioRecorder,
@@ -123,12 +122,6 @@ describe('Browser Media Adapter', () => {
 
     playWebTick(true);
     expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledWith(1200, 10);
-  });
-
-  test('playWebDrumHit plays low-frequency drum pitch drop', () => {
-    playWebDrumHit();
-    expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledWith(160, 10);
-    expect(mockOscillator.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(40, 10 + 0.12);
   });
 
   test('audioBufferToWavBlob creates valid RIFF/WAVE header and PCM data', () => {

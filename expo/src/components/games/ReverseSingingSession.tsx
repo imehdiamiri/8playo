@@ -10,6 +10,7 @@ import { AudioStudio, studio, StudioWave } from './AudioStudio';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { shareRecording } from '@/src/utils/shareRecording';
 import { isWeb } from '@/src/utils/platform';
+import { AudioManager } from '@/src/services/AudioManager';
 import { WebAudioRecorder, isWebMediaRecorderSupported, revokeWebAudioUrl } from '@/src/utils/browserMediaAdapter';
 import { slowVoiceWav } from '@/src/utils/slowVoiceWav';
 import { canStartReverseTake } from '@/src/utils/reverseSingingFlow';
@@ -397,6 +398,7 @@ export function ReverseSingingSession({ session }: Props) {
     try {
     await stopPlayback();
     if (isWeb) {
+      AudioManager.stopWebEffects();
       setShareOpen(false);
       if (!isWebMediaRecorderSupported()) {
         setMicError('Microphone recording is not supported in this browser. Please use Chrome, Safari, Firefox, or Edge.');
@@ -512,6 +514,7 @@ export function ReverseSingingSession({ session }: Props) {
         webPlaybackRef.current?.remember(res.reversedWavUri, webRecorderRef.current.reversedBuffer);
         registerTrackedUrl(res.originalWavUri);
         registerTrackedUrl(res.reversedWavUri);
+        void AudioManager.play('takeSaved', .6);
 
         const durSec = Math.max(1, Math.round(res.durationMs / 1000));
         if (player === 1) {
@@ -600,6 +603,7 @@ export function ReverseSingingSession({ session }: Props) {
 
     if (isWeb) {
       try {
+        AudioManager.stopWebEffects();
         const started = await webPlaybackRef.current!.play(uri, rate, () => {
           if (mounted.current && generation === playbackGeneration.current) setIsPlaying(false);
         });

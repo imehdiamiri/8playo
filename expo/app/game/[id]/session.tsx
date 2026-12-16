@@ -17,6 +17,7 @@ import { MultiplayerStatusBanner } from '@/src/components/MultiplayerStatusBanne
 import { GameSkipProvider, useSkipState } from '@/src/contexts/GameSkipContext';
 import { resetWebScrollOffsets } from '@/src/components/ResponsiveWebContainer';
 import { Games, GameMode } from '@/src/models/AppModels';
+import { AudioManager } from '@/src/services/AudioManager';
 
 export default function GameSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -31,8 +32,12 @@ export default function GameSessionScreen() {
   useFocusEffect(useCallback(() => {
     // A game is left only through its explicit, confirmed Exit action.
     const back = BackHandler.addEventListener('hardwareBackPress', () => true);
-    return () => { back.remove(); };
-  }, []));
+    if (Platform.OS === 'web') AudioManager.setWebScene(id);
+    return () => {
+      back.remove();
+      if (Platform.OS === 'web') AudioManager.setWebScene();
+    };
+  }, [id]));
 
   useEffect(() => {
     if (isExitingRef.current) return;

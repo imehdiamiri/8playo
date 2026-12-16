@@ -4,7 +4,8 @@ import { useSettingsStore } from '@/src/store/useSettingsStore';
 
 /**
  * Safe haptics wrapper that no-ops on web.
- * Also automatically plays corresponding sound effects via AudioManager.
+ * Preserve native audio feedback. Web games own their cues explicitly so
+ * haptics cannot double a hit or signal a hidden timer or reaction target.
  */
 
 const isNative = Platform.OS !== 'web';
@@ -29,6 +30,7 @@ export const NotificationFeedbackType = {
 };
 
 export async function impactAsync(style?: string) {
+  if (!isNative) return;
   if (style === ImpactFeedbackStyle.Heavy) {
     AudioManager.play('buttonTap', 0.8);
   } else if (style === ImpactFeedbackStyle.Medium) {
@@ -43,6 +45,7 @@ export async function impactAsync(style?: string) {
 }
 
 export async function notificationAsync(type?: string) {
+  if (!isNative) return;
   if (type === NotificationFeedbackType.Success) {
     AudioManager.play('success');
   } else if (type === NotificationFeedbackType.Error) {
@@ -57,6 +60,7 @@ export async function notificationAsync(type?: string) {
 }
 
 export async function selectionAsync() {
+  if (!isNative) return;
   AudioManager.play('buttonTap', 0.5);
   
   if (HapticsModule && useSettingsStore.getState().isVibrationEnabled) {

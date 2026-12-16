@@ -1,5 +1,12 @@
 # Release log
 
+### December 16, 2026 — Approved web tools and sounds
+
+- Checkpoint `checkpoint/web-tools-04f8e7e`. Applied Tools, Coin, Wheel and Teams A, Dice C with Bounce only, and Hourglass C. Both Bottle modes and artwork are unchanged. The A/B/C review script targets the historical preview export only.
+- Bundled 12 short, web-specific CC0 recording edits for six tools. See `expo/assets/sounds/tools/web/SOURCES.md` for measured levels and timing. Each of the 16 games has an assigned instrument and tuning. Removed implicit web sounds from haptics after reproducing overlapping feedback. Keep the microphone, playback, listening targets and hidden timers clear of incidental effects.
+- Local checks passed with `npm run typecheck`, `npm test -- --silent --runInBand` (434 tests in 63 suites) and one-off `expo export --platform web` (91 routes). Chrome with local fixtures passed verify-web-tools, -toss, -sand and -wheel, including small landscape and reduced motion. The final audio pass covered verify-web-tool-sounds, -game-sounds and -studios, including mute, Back, real buffer starts, distinct feedback, a synthetic microphone, slow playback and isolated target tones. `node scripts/preview-approved-sounds.cjs .expo/8playo-sounds.html --screens` produces the offline gallery after those checks. Seven captures and 22 playable samples verified.
+- Hosting target https://8playo.com/tools. Deployment pending service confirmation. No mobile OTA, store, signing or backend actions. Physical phones and Safari were not exercised.
+
 ### December 16, 2026 — Web tool motion proposals
 
 - Isolated on `codex/tools-motion-review` from `checkpoint/web-tools-1d229de`, after recording the live Bottle receipt. No Hosting, mobile, store or backend release of these proposals. Waiting for the owner's style and dice motion selections.

@@ -61,7 +61,7 @@ export function WebHourglass({ height, phase, total, deadline, pausedMs, reduced
   const initial = sandProfiles(1);
   return (
     <svg aria-hidden="true" data-testid="hourglass-sand" viewBox="0 0 112 184"
-      width={height * 112 / 184} height={height}>
+      width={height * 112 / 184} height={height} style={{ filter: 'hue-rotate(202deg) saturate(1.5)' }}>
       <defs>
         <clipPath id={id + 'body'}><path d={glass} /></clipPath>
         <linearGradient id={id + 'metal'}>

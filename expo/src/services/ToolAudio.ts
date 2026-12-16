@@ -3,15 +3,9 @@ import { Platform } from 'react-native';
 import { Asset } from 'expo-asset';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { TOOL_AUDIO_PROFILE, toolTickVolume, type ToolKind, type ToolCue } from './ToolSoundDesign';
+import { toolClips as assets } from './ToolClips';
+import { AudioManager } from './AudioManager';
 
-const assets = {
-  wheel: [require('@/assets/sounds/tools/wheel-tick.wav'), require('@/assets/sounds/tools/wheel-end.wav')],
-  bottle: [require('@/assets/sounds/tools/bottle-tick.wav'), require('@/assets/sounds/tools/bottle-end.wav')],
-  coin: [require('@/assets/sounds/tools/coin-tick.wav'), require('@/assets/sounds/tools/coin-end.wav')],
-  dice: [require('@/assets/sounds/tools/dice-tick.wav'), require('@/assets/sounds/tools/dice-end.wav')],
-  teams: [require('@/assets/sounds/tools/teams-tick.wav'), require('@/assets/sounds/tools/teams-end.wav')],
-  hourglass: [require('@/assets/sounds/tools/hourglass-tick.wav'), require('@/assets/sounds/tools/hourglass-end.wav')],
-};
 let context: AudioContext | undefined;
 
 /** One screen owns its recorded effects, one-shot motions and deferred work. */
@@ -58,9 +52,13 @@ export class ToolAudio {
 
   tick() {
     const profile = TOOL_AUDIO_PROFILE[this.kind];
-    if (!this.active || !profile.repeated || Date.now() - this.lastTick < profile.interval) return;
-    this.lastTick = Date.now();
-    this.cue('tick', profile.volume * toolTickVolume((Date.now() - this.startedAt) / this.duration));
+    const now = Date.now();
+    if (!this.active || !profile.repeated || now - this.lastTick < profile.interval) return;
+    const elapsed = now - this.startedAt;
+    // The last detent can share a frame with the landing. Let the catch play alone.
+    if (Platform.OS === 'web' && this.kind === 'wheel' && elapsed >= this.duration - profile.interval) return;
+    this.lastTick = now;
+    this.cue('tick', profile.volume * toolTickVolume(elapsed / this.duration));
   }
 
   finish() {
@@ -70,10 +68,13 @@ export class ToolAudio {
     this.cue('end', TOOL_AUDIO_PROFILE[this.kind].endVolume);
   }
 
-  cue(cue: ToolCue = 'tick', volume = TOOL_AUDIO_PROFILE[this.kind].volume) {
+  cue(cue?: ToolCue, volume = TOOL_AUDIO_PROFILE[this.kind].volume) {
     if (!this.enabled || !useSettingsStore.getState().isSoundEnabled) return;
     if (Platform.OS === 'web') {
       if (typeof window === 'undefined' || document.hidden) return;
+      // Editing a count or preset should never trigger the full motion recording.
+      if (!cue) { void AudioManager.play('buttonTap', 0.55); return; }
+      const requestedAt = Date.now();
       try {
         const AudioCtor = window.AudioContext ?? (window as any).webkitAudioContext;
         if (!AudioCtor) return;
@@ -84,6 +85,9 @@ export class ToolAudio {
         const generation = this.generation;
         const play = (buffer: AudioBuffer) => {
           if (!this.enabled || generation !== this.generation || document.hidden || !useSettingsStore.getState().isSoundEnabled) return;
+          // Keep physical impacts in sync even if the first download was late.
+          const offset = Math.max(0, Date.now() - requestedAt) / 1000;
+          if (offset >= buffer.duration || (offset > 0.12 && buffer.duration < 1)) return;
           const source = ctx.createBufferSource();
           const gain = ctx.createGain();
           source.buffer = buffer;
@@ -92,7 +96,7 @@ export class ToolAudio {
           source.connect(gain).connect(ctx.destination);
           this.nodes.add(source);
           source.onended = () => { this.nodes.delete(source); source.disconnect(); gain.disconnect(); };
-          source.start();
+          source.start(0, offset);
         };
         const buffer = this.buffers.get(cue);
         if (buffer) play(buffer);

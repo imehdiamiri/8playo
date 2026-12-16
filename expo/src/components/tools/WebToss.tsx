@@ -6,7 +6,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useToolAudio } from '@/src/hooks/useToolAudio';
 import { WebDesign } from '@/src/theme/WebDesign';
 import * as Haptics from '@/src/utils/preferredHaptics';
-import { dieFaces, landing, randomIndex, tossFrames, type RollStyle, type TossKind } from '@/src/utils/toss';
+import { dieFaces, landing, randomIndex, tossFrames, type TossKind } from '@/src/utils/toss';
 
 const coinFaces = [
   require('@/assets/images/tools/coin-heads.webp'),
@@ -51,7 +51,6 @@ export default function WebToss({ kind }: { kind: TossKind }) {
   const stage = useRef<HTMLButtonElement>(null);
   const active = useRef<Animation[] | null>(null);
   const [rolling, setRolling] = useState(false);
-  const [style, setStyle] = useState<RollStyle>('tumble');
   const [faces, setFaces] = useState([1]);
   const [hasResult, setHasResult] = useState(false);
   const [stats, setStats] = useState([0, 0]);
@@ -81,8 +80,7 @@ export default function WebToss({ kind }: { kind: TossKind }) {
 
   async function toss() {
     if (active.current || !stage.current) return;
-    // Commit the outcomes once before starting motion. Frame rate, roll style
-    // and reduced-motion preferences cannot change which faces win.
+    // Select each outcome once, independently of frame rate or reduced motion.
     const next = faces.map(() => randomIndex(coin ? 2 : 6) + 1);
     const running: Animation[] = [];
     active.current = running;
@@ -94,7 +92,7 @@ export default function WebToss({ kind }: { kind: TossKind }) {
     try {
       if (!reduce && typeof stage.current.animate === 'function') {
         stage.current.querySelectorAll('.piece').forEach((piece, i) => {
-          const { motion, shadow } = tossFrames(kind, style, faces[i], next[i], i);
+          const { motion, shadow } = tossFrames(kind, faces[i], next[i], i);
           const delay = i * 35;
           const options = { duration: duration - delay, delay, fill: 'forwards' as const };
           running.push(piece.querySelector('.rotor')!.animate(motion, options));
@@ -119,7 +117,7 @@ export default function WebToss({ kind }: { kind: TossKind }) {
 
   const coinResult = hasResult ? faces.map(f => f === 1 ? 'Heads' : 'Tails').join(' · ') : 'Tap to flip';
   return (
-    <div className="web-toss" style={{ paddingBottom:Math.max(bottom + 12, 28) }}>
+    <div className={coin ? 'web-toss' : 'web-toss dice-tool'} style={{ paddingBottom:Math.max(bottom + 12, 28) }}>
       <style>{css}</style>
       {coin && (
         <div className="scores">
@@ -140,18 +138,6 @@ export default function WebToss({ kind }: { kind: TossKind }) {
           </button>
         ))}
       </div>
-      {!coin && (
-        <div className="segment" role="group" aria-label="Roll style">
-          {(['tumble', 'bounce'] as const).map(item => (
-            <button key={item} data-testid={'dice-style-' + item} aria-pressed={item === style}
-              disabled={rolling} onClick={() => setStyle(item)}>
-              <IconSymbol name={item === 'tumble' ? 'arrow.triangle.2.circlepath' : 'chevron.up'} size={17}
-                color={style === item ? '#fff' : WebDesign.accent} />
-              {item === 'tumble' ? 'Tumble' : 'Bounce'}
-            </button>
-          ))}
-        </div>
-      )}
       <button ref={stage} className="stage" data-testid={kind + '-stage'} disabled={rolling}
         aria-label={action} onClick={toss}>
         <div className={`pieces ${kind} count-${count}`} aria-hidden="true">
@@ -228,16 +214,34 @@ const css = `
 .web-toss .coin-face { backface-visibility:hidden }
 .web-toss .die-core { position:absolute; inset:4.9%; background:#DFD4BF; backface-visibility:hidden }
 .web-toss .die-face { position:absolute; inset:0; border-radius:12%; backface-visibility:hidden;
-  background:linear-gradient(140deg,#FFFCF2,#F3EBDD 45%,#E7DCCB 80%,#D7C6AD);
+  background:linear-gradient(140deg,#FFF,#DCD6FF);
   box-shadow:inset .012em .018em .024em #FFFDF4, inset -.018em -.024em .04em #9C876999,
     0 0 .01em .004em #C6B79F }
 .web-toss .die-face span { position:absolute; width:18%; height:18%; margin:-9%; border-radius:50%;
-  background:radial-gradient(circle at 65% 75%,#48433F,#211F1D 68%);
+  background:#402479;
   box-shadow:inset .009em .016em .018em #0C0909,0 .01em .012em white }
+.dice-tool .segment button { background:#191A32; color:#EDE8FF; border:1px solid #302253; border-radius:28px }
+.dice-tool .segment [aria-pressed=true] { background:#302253; color:#EDE8FF;
+  border-color:#302253; box-shadow:inset 0 0 0 1px #B6A1FFAA }
+.dice-tool .primary { border-radius:29px; background:linear-gradient(102deg,#5020BF,#6E48ED 65%,#623BD8);
+  box-shadow:0 5px 22px #624CCC25, inset 0 0 0 1px #AD93FF }
+.dice-tool .result { background:#191A32; border-radius:36px; border:1px solid #B6A1FF66; width:fit-content;
+  max-width:95%; align-self:center; padding:0 24px; margin-top:4px }
+.dice-tool .result span,.dice-tool .result span + b { color:#EDE8FF }
+.dice-tool .stage { border-radius:50%; width:100%; max-width:358px; max-height:350px; margin:auto;
+  position:relative; isolation:isolate; overflow:visible;
+  background:radial-gradient(ellipse at 50% 50%,#352565,#181828 70%,#121328);
+  box-shadow:0 0 0 1px #57477A,inset 0 0 70px #583AC233 }
+.dice-tool .stage::before,.dice-tool .stage::after { content:""; position:absolute; pointer-events:none;
+  z-index:-1; border-radius:50%; inset:10px; border:1px dashed #B39BF877 }
+.dice-tool .stage::after { inset:29px; border:1px solid #8147E855 }
 @media (max-height:480px) and (min-width:540px) {
   .web-toss { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(260px,1fr);
     grid-template-rows:auto auto 1fr auto; max-width:880px; gap:4px 12px }
   .web-toss .stage { grid-column:1; grid-row:1/5 }
+  .dice-tool { grid-template-rows:auto 1fr auto }
+  .dice-tool .stage { grid-row:1/4; height:100% }
+  .dice-tool .result { justify-self:center }
   .web-toss .result { min-height:34px }
   .web-toss .result span + b { font-size:32px }
   .web-toss .primary { margin-top:0 }

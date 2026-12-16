@@ -8,7 +8,7 @@ jest.mock('@/src/components/games/PhaseTransition',()=>({PhaseTransition:'Phase'
 jest.mock('@/src/components/games/SharedGameComponents',()=>({GamePassPhoneView:'Ready',GamePlayerCompleteView:'Complete',GameResultsScreen:'Results',playSharedSound:()=>{}}));
 jest.mock('@/src/contexts/GameSkipContext',()=>({useRegisterSkip:()=>()=>{}}));
 jest.mock('@/src/utils/safeHaptics',()=>({notificationAsync:()=>{},impactAsync:()=>{},selectionAsync:()=>{},NotificationFeedbackType:{},ImpactFeedbackStyle:{}}));
-jest.mock('@/src/services/AudioManager',()=>({AudioManager:{play:jest.fn()}}));
+jest.mock('@/src/services/AudioManager',()=>({AudioManager:{play:jest.fn(),stopWebEffects:jest.fn()}}));
 jest.mock('react-native-svg', () => ({ __esModule: true, default: 'Svg', Path: 'Path' }));
 const {ColorTrapSession}=require('@/src/components/games/ColorTrapSession');
 jest.mock('@/src/services/GameAudio',()=>({Audio:{}}));
@@ -86,13 +86,13 @@ describe('web attempt feedback', () => {
 });
 test.each(['whitney','metronome'])('Drum %s plays one web hit for an accepted tap, not two rapid taps', async drumMode => {
  jest.useFakeTimers(); let screen;
- const {playWebDrumHit}=require('@/src/utils/browserMediaAdapter'); playWebDrumHit.mockClear();
+ const {AudioManager}=require('@/src/services/AudioManager'); AudioManager.play.mockClear();
  await act(async()=>{screen=create(React.createElement(DrumChallengeSession,{session:{players:[{id:'a',displayName:'Alice'}],gameConfig:{drumMode}}}));});
  await act(async()=>screen.root.findByType('Ready').props.onReady());
  await act(async()=>jest.advanceTimersByTime(require('@/src/utils/metronomeChallenge').metronomePlan('4/4').audibleMs));
  const tap=screen.root.findByProps({testID:'drum-challenge-tap-btn'}).props.onPress;
  await act(async()=>{tap();tap();});
- expect(playWebDrumHit).toHaveBeenCalledTimes(1);
+ expect(AudioManager.play.mock.calls.filter(([cue]) => cue === 'drumHit')).toHaveLength(1);
  await act(async()=>screen.unmount()); jest.useRealTimers();
 });
 test.each(['4/4','3/4','6/8','8/8'])('Metronome %s waits through listening and scores one tap after four silent bars', async rhythm => {

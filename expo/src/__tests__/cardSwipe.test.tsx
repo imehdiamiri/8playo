@@ -1,4 +1,6 @@
 import React from 'react';
+import { AudioManager } from '../services/AudioManager';
+jest.mock('../services/AudioManager', () => ({ AudioManager: { play: jest.fn() } }));
 import { useCustomCardsStore } from '../store/useCustomCardsStore';
 import { useSavedCardsStore } from '../store/useSavedCardsStore';
 import { AccessibilityInfo, Animated } from 'react-native';
@@ -159,11 +161,14 @@ test('two favorites share a single destination face and a single favorite has no
 });
 
 test('cancelled right drags retain the current card', async () => {
+  jest.mocked(AudioManager.play).mockClear();
   await press('deck-next-button'); await finish();
   const current = card('front-card');
   await act(async () => current.props.onPanResponderMove(null, { dx: 40, dy: 0 }));
   await act(async () => current.props.onPanResponderRelease(null, { dx: 40, dy: 0 }));
   await finish();
+  expect(AudioManager.play).toHaveBeenCalledTimes(1);
+  expect(AudioManager.play).toHaveBeenCalledWith('cardSlide', .58);
   expect(card('front-card')).toBe(current);
   expect(faceID(current)).toBe('card-face-b');
   expect(pose(card('previous-card')).opacity).toBe(0);

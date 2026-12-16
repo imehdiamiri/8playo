@@ -3,6 +3,7 @@ import { bottleLanding } from '@/src/utils/partyRounds';
 import { Colors } from '@/src/theme/Colors';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { isWeb } from '@/src/utils/platform';
+import { AudioManager } from '@/src/services/AudioManager';
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing, runOnJS } from 'react-native-reanimated';
@@ -185,6 +186,7 @@ export function SpinBottleSession({ session }: Props) {
     if (players.length === 0) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     setPhase('spinning');
+    if (isWeb) void AudioManager.play('bottleSpin', .75);
 
     const target = Math.floor(Math.random() * players.length);
     const newAngle = bottleLanding(bottleAngleRef.current, target, players.length);
@@ -193,6 +195,7 @@ export function SpinBottleSession({ session }: Props) {
     const onSpinDone = () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSelectedIdx(target);
+      if (isWeb) void AudioManager.play('match', .65);
       setPhase(isWeb ? 'choosing' : 'landed');
     };
     bottleAnim.value = withTiming(
@@ -205,6 +208,7 @@ export function SpinBottleSession({ session }: Props) {
   const handleChoose = (c: Choice) => {
     setChoice(c);
     generatePrompt(c, true);
+    if (isWeb) void AudioManager.play('cardSlide', .6);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setPhase('prompt');
   };
