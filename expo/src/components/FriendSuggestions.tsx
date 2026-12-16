@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { HorizontalStrip } from './HorizontalStrip';
 import { useFriendsStore } from '@/src/store/useFriendsStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { friendNameKey } from '@/src/utils/friendNames';
@@ -43,12 +44,7 @@ export function FriendSuggestions({
         <IconSymbol name="person.2.fill" size={11} color="rgba(255,255,255,0.35)" />
         <Text style={styles.label}>Quick Add</Text>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-      >
+      <HorizontalStrip id="quick-add" label="friends" contentContainerStyle={styles.scroll}>
         {available.map(friend => (
           <TouchableOpacity
             key={friend.id}
@@ -62,7 +58,7 @@ export function FriendSuggestions({
             <Text style={styles.chipText} numberOfLines={1}>{friend.name}</Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </HorizontalStrip>
     </View>
   );
 }

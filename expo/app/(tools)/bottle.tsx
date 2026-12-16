@@ -29,6 +29,7 @@ import { CurrentTurnPill, BeerBottleView } from '@/src/components/games/SharedGa
 import { useToolAudio } from '@/src/hooks/useToolAudio';
 import { useFocusEffect } from 'expo-router';
 import { FriendSuggestions } from '@/src/components/FriendSuggestions';
+import { HorizontalStrip } from '@/src/components/HorizontalStrip';
 
 export default function BottleToolScreen() {
   const toolAudio = useToolAudio('bottle');
@@ -161,7 +162,7 @@ export default function BottleToolScreen() {
       {/* Name Chips */}
       {names.length > 0 && (
         <View style={styles.chipsContainer}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
+          <HorizontalStrip id="bottle-names" label="players" contentContainerStyle={styles.chipsScroll}>
             {names.map((name, i) => (
               <View key={`${name}-${i}`} testID={`bottle-name-chip-${i}`} style={[
                 styles.chip,
@@ -175,7 +176,7 @@ export default function BottleToolScreen() {
                   testID={`bottle-remove-${i}`} selected={selectedIndex === i} />
               </View>
             ))}
-          </ScrollView>
+          </HorizontalStrip>
         </View>
       )}
 

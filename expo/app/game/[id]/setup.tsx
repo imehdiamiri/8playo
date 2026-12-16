@@ -407,20 +407,20 @@ export default function GameSetupScreen() {
               <IconSymbol name="square.grid.3x3.fill" size={16} color="#5AC8FA" />
               <Text style={[st.cardTitle, { color: '#5AC8FA' }]}>Board Size</Text>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {GRID_SIZES.map(sz => {
-                  const sel = mgGridSize === sz.id;
-                  return (
-                    <TouchableOpacity key={sz.id} onPress={() => setMgGridSize(sz.id)}
-                      style={[st.optionChip, sel && st.optionChipSelected, sel && { borderColor: 'rgba(90,200,250,0.5)', backgroundColor: 'rgba(90,200,250,0.2)' }]}>
-                      <Text style={[st.optionChipTitle, sel && { color: '#fff' }]}>{sz.title}</Text>
-                      <Text style={[st.optionChipSub, sel && { color: 'rgba(255,255,255,0.7)' }]}>{sz.subtitle}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </ScrollView>
+            <View style={st.memoryChoices}>
+              {GRID_SIZES.map(sz => {
+                const sel = mgGridSize === sz.id;
+                return (
+                  <TouchableOpacity key={sz.id} onPress={() => setMgGridSize(sz.id)}
+                    accessibilityRole="button" accessibilityState={{ selected: sel }}
+                    accessibilityLabel={`${sz.title.replace('×', ' by ')}, ${sz.subtitle}`}
+                    style={[st.optionChip, st.memoryChoice, { minWidth: 84 }, sel && { borderColor: 'rgba(90,200,250,0.5)', backgroundColor: 'rgba(90,200,250,0.2)' }]}>
+                    <Text style={[st.optionChipTitle, sel && { color: '#fff' }]}>{sz.title}</Text>
+                    <Text style={[st.optionChipSub, sel && { color: 'rgba(255,255,255,0.7)' }]}>{sz.subtitle}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
         )}
 
@@ -452,19 +452,19 @@ export default function GameSetupScreen() {
                 <IconSymbol name="square.grid.3x3" size={16} color="#00C7BE" />
                 <Text style={[st.cardTitle, { color: '#00C7BE' }]}>Grid Size</Text>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {MP_DIFFICULTIES.map(diff => {
-                    const sel = mpDifficulty === diff.id;
-                    return (
-                      <TouchableOpacity key={diff.id} onPress={() => setMpDifficulty(diff.id)}
-                        style={[st.optionChip, sel && { borderColor: diff.color + '80', backgroundColor: diff.color + '33' }]}>
-                        <Text style={[st.optionChipTitle, sel && { color: '#fff' }]}>{diff.gridSize}×{diff.gridSize}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </ScrollView>
+              <View style={st.memoryChoices}>
+                {MP_DIFFICULTIES.map(diff => {
+                  const sel = mpDifficulty === diff.id;
+                  return (
+                    <TouchableOpacity key={diff.id} onPress={() => setMpDifficulty(diff.id)}
+                      accessibilityRole="button" accessibilityState={{ selected: sel }}
+                      accessibilityLabel={`${diff.gridSize} by ${diff.gridSize}`}
+                      style={[st.optionChip, st.memoryChoice, sel && { borderColor: diff.color + '80', backgroundColor: diff.color + '33' }]}>
+                      <Text style={[st.optionChipTitle, sel && { color: '#fff' }]}>{diff.gridSize}×{diff.gridSize}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
 
             {/* Path Length stepper */}
@@ -705,7 +705,8 @@ const st = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 15, fontWeight: '600' },
 
-  // Option chips (horizontal scroll pickers) 
+  memoryChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  memoryChoice: { flexGrow: 1, maxWidth: 104, minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
   optionChip: {
     alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10,
     borderRadius: 12, minWidth: 56,
