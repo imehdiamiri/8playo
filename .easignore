@@ -43,4 +43,6 @@ GoogleService-Info.plist
 /.security/
 
 # Local Play Console data safety export
+/data_safety_export.csv
+/.security-emulators.json
 /docs/store-assets/android/data_safety_export.csv

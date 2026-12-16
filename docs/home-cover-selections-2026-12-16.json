@@ -54,6 +54,23 @@
   },
   "assets": [
     {
+      "id": "reverse_singing",
+      "title": "Reverse Singing",
+      "style": "D",
+      "index": 0,
+      "row": 1,
+      "column": 1,
+      "crop": {
+        "x": 3,
+        "y": 3,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/reverse-singing.webp",
+      "sha256": "f8fdf21b65820d78469855516636406878c8b8187e0f8ebc56ec1f010d636c3d",
+      "bytes": 18748
+    },
+    {
       "id": "guess_the_seconds",
       "title": "Guess the Seconds",
       "style": "D",
@@ -171,6 +188,40 @@
       "asset": "expo/assets/images/covers/color-match.webp",
       "sha256": "e3e271a206ab07cd3ebe332605281d30e66d7fb513430aa1f81457b01cae1589",
       "bytes": 13814
+    },
+    {
+      "id": "sound_match",
+      "title": "Sound Match",
+      "style": "D",
+      "index": 8,
+      "row": 3,
+      "column": 1,
+      "crop": {
+        "x": 3,
+        "y": 515,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/sound-match.webp",
+      "sha256": "e363b58eb9a80299b5c2fa5fe141c10dac1764109e60961733f998b092116315",
+      "bytes": 15558
+    },
+    {
+      "id": "memory_path",
+      "title": "Memory Path",
+      "style": "D",
+      "index": 9,
+      "row": 3,
+      "column": 2,
+      "crop": {
+        "x": 387,
+        "y": 515,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/memory-path.webp",
+      "sha256": "9771a462181f8069abd68ca3d57021d0c4d12dab2a90b7f9b74312ccaa7b5e9f",
+      "bytes": 13910
     },
     {
       "id": "tap_in_order",

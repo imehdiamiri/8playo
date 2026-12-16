@@ -1,5 +1,16 @@
 # Release log
 
+### December 16, 2026 — complete library and navigation
+
+- Recovery tag `checkpoint/2026-12-16-before-library-completion` at `65724dba`. Filled the three remaining gradient tiles from sheet D (Reverse Singing, Sound Match, Memory Path), made cover assets required, and raised border contrast for all 16 cards. No game-detail or logo change. Replaced the static tab bar with the compact design, original per-tab colors, a raised active glyph and reduced-motion support.
+- Expo typecheck and targeted Jest tests (71 tests in 8 suites) passed. The mobile runtime, dependencies, account requirements and game rules are unchanged. Added local report exclusions to the build archive. See subsequent receipts for public release status. No real-device verification in this batch.
+
+### December 16, 2026 — phase one deployment
+
+- Recovery tag `checkpoint/2026-12-16-before-phase-one` at `745d951c`. Merged [PR 5](https://github.com/imehdiamiri/8playo/pull/5) at `65724dba1a0781b576121237ad74f6fd849f8228`. [Main CI](https://github.com/imehdiamiri/8playo/actions/runs/49815097697) passed scope, app, backend and Firebase Hosting. Verified https://8playo.com/ci-release.json, live entry SHA-256 `d2163883fea127afe62472ce98f8d20ff7c1cf7aac3044b2ef702cbbdeb72b11`, both studio markers, 13/13 cover files and links, game routes and policies.
+- EAS Update with production environment and iOS only for runtime `1.4.0-free.1` build 18, group `2be2a37b-717d-4883-833c-bbfc71415807`, update `01a27f33-cfa5-7cf1-9092-a17ae65dcb6e`. SDK 58 preview with APP_VARIANT=expo-go, branch expo-go-sdk58 group `bf0901da-f958-4f62-919f-a341c694803b`, Android `01a27f36-1f6f-7ef9-8345-77141b26949e`, iOS `01a27f36-1f6f-7137-8c8e-95c8309590c6`. Verified EAS delivery IDs and bundled assets. Android build 10 requested as `e8a75e9d-a9ed-4e90-a827-e44fa0ff813e`. No standalone Android OTA or public store release.
+- App Store Connect build 18 processed and assigned to 8Playo Internal QA. Selected in 1.4.0 manual-release draft with updated free iOS notes. Physical iPhone video and review checks pending. Play production access granted. Staged worldwide targeting in Publishing overview, with no submission.
+
 ### December 16, 2026 — Sound Match G and Reverse Singing H
 
 - Branch `codex/home-cover-selection`, draft PR #5. Recovery tag `checkpoint/2026-12-16-before-audio-ui` at `1c34e850`.

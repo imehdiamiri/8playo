@@ -19,11 +19,12 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true, default: { View: 'AnimatedView' }, useSharedValue: value => ({ value }),
-  useAnimatedStyle: () => ({}), withTiming: value => value,
+  useAnimatedStyle: fn => fn(), useReducedMotion: () => false, withTiming: value => value,
+  Easing: { bezier: () => x => x },
 }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' } }));
-jest.mock('@/components/ui/icon-symbol', () => ({ IconSymbol: 'Icon' }));
-jest.mock('@/src/components/LiquidGlass', () => ({ LiquidGlass: 'Glass' }));
+jest.mock('react-native-svg', () => ({ __esModule: true, default: 'Svg', Circle: 'Circle', Path: 'Path' }));
+jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'Gradient' }));
 
 // Keep the SDK's real screen option processing and redirect hook. Only isolate
 // navigator contexts/native views; a permissive router mock missed this migration.
@@ -74,6 +75,22 @@ test.each(['undeclared', 'href-null'])('SDK 58 reproduces the home redirect for 
   let screen;
   await act(async () => { screen = create(React.createElement(Probe, { screens })); });
   expect(mockReplace).toHaveBeenCalledWith('/index');
+  await act(async () => screen.unmount());
+});
+
+test.each([0, 1, 2, 3])('route %i raises only the active icon and keeps the section color', async index => {
+  const props = { state: { routes, index }, descriptors: descriptorsFor(declarations()) };
+  let screen;
+  await act(async () => { screen = create(Layout().props.tabBar(props)); });
+  const buttons = screen.root.findAllByType('Pressable');
+  const active = index === 3 ? 0 : index;
+  expect(buttons.map(b => b.props.accessibilityState.selected)).toEqual([0, 1, 2].map(i => i === active));
+  expect(buttons.map(b => b.findByType('Gradient').props.colors[1])).toEqual(['#0A84FF', '#66D4CF', '#FF375F']);
+  for (const [i, button] of buttons.entries()) {
+    const [icon, chip] = button.findAllByType('AnimatedView');
+    expect(icon.props.style[1].transform[0].translateY).toBe(i === active ? -6 : 4);
+    expect(chip.props.style[1].opacity).toBe(i === active ? 1 : 0);
+  }
   await act(async () => screen.unmount());
 });
 

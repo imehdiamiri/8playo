@@ -333,13 +333,13 @@ export const GameLibrary: GameType[] = baseGameLibrary;
 export interface GameDefinition {
   id: GameType;
   accentName: string;
-  /** Optional home tile artwork, independent of the game detail hero. */
-  cover?: number;
+  /** Home tile artwork, independent of the game detail hero. */
+  cover: number;
 }
 
 const baseGamesDefinitions: GameDefinition[] = [
   // ── Free games first ──
-  { id: Games.reverseSinging, accentName: 'pink' },
+  { id: Games.reverseSinging, accentName: 'pink', cover: require('@/assets/images/covers/reverse-singing.webp') },
   { id: Games.guessTheSeconds, accentName: 'cyan', cover: require('@/assets/images/covers/guess-the-seconds.webp') },
   { id: Games.imposter, accentName: 'red', cover: require('@/assets/images/covers/imposter.webp') },
   { id: Games.memoryGrid, accentName: 'blue', cover: require('@/assets/images/covers/memory-grid.webp') },
@@ -347,9 +347,9 @@ const baseGamesDefinitions: GameDefinition[] = [
   { id: Games.eyeSight, accentName: 'cyan', cover: require('@/assets/images/covers/eye-sight.webp') },
   { id: Games.drumChallenge, accentName: 'pink', cover: require('@/assets/images/covers/drum-challenge.webp') },
   { id: Games.colorMatch, accentName: 'green', cover: require('@/assets/images/covers/color-match.webp') },
-  { id: Games.soundMatch, accentName: 'pink' },
+  { id: Games.soundMatch, accentName: 'pink', cover: require('@/assets/images/covers/sound-match.webp') },
   // ── Premium games ──
-  { id: Games.memoryPath, accentName: 'orange' },
+  { id: Games.memoryPath, accentName: 'orange', cover: require('@/assets/images/covers/memory-path.webp') },
   { id: Games.tapInOrder, accentName: 'teal', cover: require('@/assets/images/covers/tap-in-order.webp') },
   { id: Games.colorTrap, accentName: 'red', cover: require('@/assets/images/covers/color-trap.webp') },
   { id: Games.drawRush, accentName: 'blue', cover: require('@/assets/images/covers/draw-rush.webp') },

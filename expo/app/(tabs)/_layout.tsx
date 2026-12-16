@@ -4,42 +4,70 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Path } from 'react-native-svg';
 import * as Haptics from '@/src/utils/preferredHaptics';
 import Animated, {
+  Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors, platformShadow } from '@/src/theme/Colors';
-import { LiquidGlass } from '@/src/components/LiquidGlass';
+import { Colors } from '@/src/theme/Colors';
 
 const TAB_ITEMS = [
-  { name: 'index', label: 'Games', icon: 'gamecontroller.fill', accent: Colors.blue },
-  { name: 'tools', label: 'Tools', icon: 'wrench.and.screwdriver.fill', accent: Colors.mint },
-  { name: 'friends', label: 'Friends', icon: 'person.2.fill', accent: Colors.pink },
+  { name: 'index', label: 'Games', colors: ['#3B9DFF', Colors.blue, '#0C63CC'], labelColor: '#45A2FF' },
+  { name: 'tools', label: 'Tools', colors: ['#85DDD9', Colors.mint, '#509EA8'], labelColor: '#8BDEDB' },
+  { name: 'friends', label: 'Friends', colors: ['#FF5F7F', Colors.pink, '#C12A55'], labelColor: '#FF6785' },
 ] as const;
 
-function TabIndicator({ focused, color }: { focused: boolean; color: string }) {
-  const scale = useSharedValue(focused ? 1 : 0.6);
-  const opacity = useSharedValue(focused ? 1 : 0);
+type TabItem = typeof TAB_ITEMS[number];
+
+function TabIcon({ focused, item }: { focused: boolean; item: TabItem }) {
+  const reduced = useReducedMotion();
+  const lift = useSharedValue(focused ? 1 : 0);
+  const chip = useSharedValue(focused ? 1 : 0);
 
   useEffect(() => {
-    opacity.value = withTiming(focused ? 1 : 0, { duration: 220 });
-    scale.value = withTiming(focused ? 1 : 0.6, { duration: 180 });
-  }, [focused, opacity, scale]);
+    const target = focused ? 1 : 0;
+    lift.value = reduced ? target : withTiming(target, {
+      duration: 320, easing: Easing.bezier(0.22, 1.48, 0.4, 1),
+    });
+    chip.value = reduced ? target : withTiming(target, { duration: 170 });
+  }, [focused, reduced, lift, chip]);
 
-  const aStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ scaleX: scale.value }],
+  const iconStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: 4 - 10 * lift.value }, { scale: 0.82 + 0.18 * lift.value }],
   }));
+  const chipStyle = useAnimatedStyle(() => ({
+    opacity: chip.value,
+    transform: [{ scale: 0.55 + 0.45 * chip.value }],
+  }));
+  const stroke = !focused ? '#E4E3EE' : item.name === 'tools' ? '#072E32' : '#FFF';
 
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.activeIndicator, { backgroundColor: color }, aStyle]}
-    />
+    <Animated.View pointerEvents="none" style={[styles.icon, iconStyle]}>
+      <Animated.View style={[styles.chip, chipStyle]}>
+        <LinearGradient colors={item.colors} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.disc} />
+      </Animated.View>
+      {/* Positioned sibling keeps the glyph above the animated disc on web. */}
+      <View style={styles.glyph} testID={`tab-glyph-${item.name}`}>
+      <Svg width={26} height={26} viewBox="0 0 24 24" stroke={stroke}
+        strokeWidth={1.7} fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {item.name === 'index' && <>
+          <Path d="M7.3 5.5h9.4c2.6 0 3.6 2 4.1 4.5l1.2 6.4c.6 3.2-2.1 4.8-4.3 2.6l-2.8-3H9l-2.8 3c-2.2 2.2-4.9.6-4.3-2.6L3.1 10c.5-2.5 1.6-4.5 4.2-4.5Z" />
+          <Path d="M6.3 10.8h4m-2-2v4m7.3-.9h.1m2-2.3h.1" strokeWidth={2} />
+        </>}
+        {item.name === 'tools' && <Path d="M4 2.7 2.5 4.2l2.1 3.5 1.6.3 8.3 8.3-.3 1.7 3.6 3.5a2.6 2.6 0 0 0 3.7-3.7L18 14.2l-1.7.3L8 6.2l-.3-1.6-3.7-2Zm6 11-6.7 6.7a2.2 2.2 0 0 1 0-3.1L8 12.6m4.3-4.2 1-1A4.8 4.8 0 0 1 19 2.5l-3.1 3.2.5 2.1 2.1.5 3-3.1a4.7 4.7 0 0 1-5.1 5.6l-1.2 1.3" />}
+        {item.name === 'friends' && <>
+          <Circle cx={9} cy={7.5} r={3.8} />
+          <Path d="M2.2 20.7v-1.3c0-3.4 2.9-5.4 6.8-5.4s6.8 2 6.8 5.4v1.3M15.4 4a3.8 3.8 0 0 1 0 7.2m2 3.2c2.7.7 4.4 2.1 4.4 5v1.3" />
+        </>}
+      </Svg>
+      </View>
+    </Animated.View>
   );
 }
 
@@ -71,21 +99,17 @@ function CustomTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabB
   return (
     <View style={[styles.tabBarOuterWrapper, { bottom }]} pointerEvents="box-none">
       <View testID="bottom-tab-bar" style={styles.tabBarContainer} pointerEvents="box-none">
-        <LiquidGlass
-          variant="chrome"
-          radius={24}
-          specular
-          shadow
-          style={styles.tabBarShell}
-        >
+        <View style={styles.tabBarShell}>
+          <LinearGradient pointerEvents="none" colors={['#282937', '#20212C']}
+            start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.pill} />
           <View style={styles.tabBarContent}>
             {state.routes
               .filter((r) => TAB_ITEMS.some((t) => t.name === r.name))
               .map((route) => {
                 const item = TAB_ITEMS.find((t) => t.name === route.name);
                 if (!item) return null;
-                const realIndex = state.routes.findIndex((r) => r.key === route.key);
-                const isFocused = state.index === realIndex;
+                const active = state.routes[state.index];
+                const isFocused = active?.key === route.key || (active?.name === 'game/[id]' && route.name === 'index');
                 const { options } = descriptors[route.key];
 
                 const onPress = () => {
@@ -110,37 +134,27 @@ function CustomTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabB
                   }
                 };
 
-                const tint = isFocused ? item.accent : 'rgba(255,255,255,0.65)';
-
                 return (
                   <Pressable
                     key={route.key}
                     testID={`tab-btn-${route.name}`}
                     onPress={onPress}
-                    android_ripple={{
-                      color: 'rgba(10,132,255,0.20)',
-                      borderless: false,
-                    }}
                     accessibilityRole="button"
                     accessibilityState={{ selected: isFocused }}
+                    {...(Platform.OS === 'web' ? { 'aria-current': isFocused ? 'page' as const : undefined } : {})}
                     accessibilityLabel={options.tabBarAccessibilityLabel ?? item.label}
                     style={({ pressed }) => [styles.tabItem, pressed && styles.tabItemPressed]}
                   >
-                    <View style={styles.tabContent}>
-                      <IconSymbol size={25} name={item.icon as any} color={tint} />
-                      <Text
-                        style={[styles.label, { color: tint }]}
-                        numberOfLines={1}
-                      >
-                        {item.label}
-                      </Text>
-                      <TabIndicator focused={isFocused} color={item.accent} />
-                    </View>
+                    <TabIcon item={item} focused={isFocused} />
+                    <Text style={[styles.label, isFocused && { color: item.labelColor, fontWeight: '700' }]}
+                      numberOfLines={1} maxFontSizeMultiplier={1.25}>
+                      {item.label}
+                    </Text>
                   </Pressable>
                 );
               })}
           </View>
-        </LiquidGlass>
+        </View>
       </View>
     </View>
   );
@@ -168,57 +182,70 @@ const styles = StyleSheet.create({
   },
   tabBarContainer: {
     width: '100%',
-    maxWidth: 440,
+    maxWidth: 420,
     paddingHorizontal: 16,
-    height: 64,
-    ...platformShadow(18, '#000', 0.5, 28),
   },
   tabBarShell: {
-    flex: 1,
-    borderRadius: 24,
-    overflow: 'hidden',
+    // Include the raised part in the hit area while keeping the visible bar compact.
+    height: 72,
+  },
+  pill: {
+    position: 'absolute',
+    left: 0, right: 0, bottom: 0,
+    height: 58,
+    borderRadius: 40,
+    borderWidth: 1,
+    borderColor: '#FFFFFF19',
+    boxShadow: '0px 12px 25px rgba(3, 3, 7, 0.46)',
   },
   tabBarContent: {
     flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingHorizontal: 6,
-    paddingTop: 4,
-    paddingBottom: 4,
+    paddingHorizontal: 5,
   },
   tabItem: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: 14,
-    overflow: 'hidden',
+    paddingBottom: 6,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
   },
   tabItemPressed: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    opacity: 0.75,
   },
-  tabContent: {
-    minWidth: 64,
-    height: 56,
-    paddingHorizontal: 14,
+  icon: {
+    position: 'absolute',
+    bottom: 20,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
-    paddingBottom: 5,
   },
-  activeIndicator: {
+  glyph: {
+    position: 'relative',
+    zIndex: 1,
+    width: 26,
+    height: 26,
+  },
+  chip: {
     position: 'absolute',
-    bottom: 2,
-    width: 22,
-    height: 3,
-    borderRadius: 2,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    borderColor: '#222332',
+    borderWidth: 3,
+    boxShadow: '0px 5px 15px rgba(20, 14, 45, 0.56)',
+  },
+  disc: {
+    flex: 1,
+    borderRadius: 22,
+    borderTopWidth: 1,
+    borderColor: '#FFFFFF50',
   },
   label: {
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.6)',
-    fontSize: 11,
-    letterSpacing: 0.2,
+    fontWeight: '500',
+    color: '#E4E3EE',
+    fontSize: 12,
+    lineHeight: 16,
     includeFontPadding: false,
   },
 });
