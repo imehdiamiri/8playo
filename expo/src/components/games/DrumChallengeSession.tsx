@@ -1,6 +1,6 @@
 import { useGameActivity, GAME_UI } from './GameActivity';
 import React, { useState, useRef, useCallback, useEffect, useContext } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Animated, {
   SharedValue,
   useSharedValue, useAnimatedStyle, withTiming, withSpring,
@@ -448,6 +448,12 @@ export function DrumChallengeSession({ session }: Props) {
   const drumAnimStyle = useAnimatedStyle(() => ({ transform: [{ scale: drumScale.value }] }));
   const glowStyle = useAnimatedStyle(() => ({ opacity: drumGlow.value }));
 
+  if (isWeb && modeKey === 'metronome' && (phase === 'listening' || (solo && phase === 'ready'))) {
+    const ready = phase === 'ready';
+    return <WebDrumPad rhythm={plan.rhythm.title} attempt={attemptIdx + 1}
+      ready={ready} silent={silent} error={audioError}
+      start={startListening} tap={handleDrumTap} disabled={tapped || !silent} />;
+  }
   if (phase === 'ready') {
     // Web audio needs a user gesture. A failed attempt also needs a manual retry.
     if (solo && (isWeb || audioError)) {
@@ -741,7 +747,47 @@ function WaveBar({ index, anim }: { index: number; anim: SharedValue<number> }) 
   return <Animated.View style={[st.waveBar, style]} />;
 }
 
+function WebDrumPad({ rhythm, attempt, ready, silent, error, start, tap, disabled }: {
+  rhythm: string; attempt: number; ready: boolean; silent: boolean; error?: string | null;
+  start: () => void; tap: () => void; disabled: boolean;
+}) {
+  const { width, height } = useWindowDimensions();
+  const split = height < 480 && width > 510;
+  const size = Math.max(132, Math.min(264, width - 64, height - (split ? 152 : 338)));
+  const label = ready ? 'Start beat' : silent ? 'Tap on beat' : 'Listen…';
+  const finish = { backgroundColor: '#FFCBD5', backgroundImage: 'radial-gradient(circle at 55% 42%, #FFF2EC, #FFC0CD 72%)' };
+  const cue = ready ? 'Find the missing beat' : silent ? 'Keep the pulse' : 'Listen to 4 bars';
+  return <ScrollView style={st.webSurface} contentContainerStyle={[st.webPad, split && { flexDirection: 'row' }]}>
+    <Text style={[st.webKicker, split && { display: 'none' }]}>{rhythm} · Attempt {attempt} / {ATTEMPTS_PER_PLAYER}</Text>
+    <Pressable testID={ready ? 'drum-start-listening' : 'drum-challenge-tap-btn'} key={ready ? 'start' : 'hit'}
+      accessibilityRole="button" accessibilityLabel={label}
+      onPressIn={ready ? undefined : tap} onPress={ready ? start : tap} disabled={!ready && disabled}
+      style={({ pressed }) => [st.webHead, { width: size, height: size, transform: [{ translateY: pressed ? 4 : 0 }] }]}>
+      <View style={[st.webSkin, finish]}>
+        <IconSymbol name={ready ? 'play.fill' : silent ? 'bolt.fill' : 'waveform'} color="#381E32" size={size * 0.18} />
+        <Text style={[st.webHeadText, { fontSize: Math.min(26, size * 0.107) }]}>{label}</Text>
+      </View>
+    </Pressable>
+    <View style={st.webDirections}>
+      {split && <Text style={st.webKicker}>{rhythm} · Attempt {attempt} / {ATTEMPTS_PER_PLAYER}</Text>}
+      <Text style={st.webInstruction}>{cue}</Text>
+      <Text style={st.webNote}>{error?.replace('Start Listening', 'Start beat') || (ready ? 'Listen to 4 bars. Count 4 silent bars, then tap once.' :
+        silent ? 'Count 4 silent bars, then tap once.' : 'Keep counting when the sound stops.')}</Text>
+    </View>
+  </ScrollView>;
+}
+
 const st = StyleSheet.create({
+  webSurface: { flex: 1, backgroundColor: GameDesign.background },
+  webPad: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 16 },
+  webKicker: { fontFamily: 'Viral-Bold', color: '#FDA7BE', fontSize: 15, letterSpacing: 1, textAlign: 'center' },
+  webHead: { backgroundColor: '#523654', borderWidth: 2, borderColor: '#FFC0C5', padding: 7, borderRadius: 150,
+    marginBottom: 12, shadowOffset: { width: 0, height: 10 }, shadowColor: '#A9526C', shadowOpacity: 1, shadowRadius: 0 },
+  webSkin: { flex: 1, width: '100%', borderRadius: 150, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  webHeadText: { fontFamily: 'Viral-Black', color: '#381E32', textAlign: 'center' },
+  webDirections: { maxWidth: 340, flexShrink: 1, gap: 10, alignItems: 'center' },
+  webInstruction: { fontFamily: 'Viral-Bold', fontSize: 25, color: GameDesign.text, textAlign: 'center' },
+  webNote: { color: GameDesign.muted, textAlign: 'center', fontSize: 16, lineHeight: 23 },
   webFeedback: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16, gap: 8, width: '100%', maxWidth: GameDesign.contentWidth, alignSelf: 'center' },
   webDelta: { ...WebDesign.numbers, fontFamily: 'Viral-Black', fontSize: 36, textAlign: 'center' },
   timingPanel: { ...WebDesign.panel, padding: 16, width: '100%', marginVertical: 12, gap: 20 },

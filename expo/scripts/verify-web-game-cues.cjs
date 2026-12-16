@@ -9,7 +9,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 450));
 
 async function verifyColorIntro(page, click) {
   await page.goto('https://layout.invalid/game/color_match', { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector(id('color-intro-steps'));
+  await page.waitForSelector(id('game-guide-friends'));
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [...widths, [360, 740], [568, 320], [768, 1024]]) {
     await page.setViewport({ width, height });
@@ -17,21 +17,24 @@ async function verifyColorIntro(page, click) {
     const boxes = await page.evaluate(() => {
       const box = key => document.querySelector('[data-testid="' + key + '"]').getBoundingClientRect().toJSON();
       return ['game-detail-hero-img', 'instruction-step-1', 'instruction-step-2', 'instruction-step-3',
-        'game-detail-play-solo', 'game-detail-mode-singleDevice', 'bottom-tab-bar'].map(box);
+        'game-detail-play-solo', 'game-guide-friends', 'bottom-tab-bar'].map(box);
     });
     const [cover, look, mix, compare, solo, group, menu] = boxes;
     console.log('Color intro', width, 'cover', Math.round(cover.width), 'group clearance', Math.round(menu.top - group.bottom));
     assert(cover.width > 100 && Math.abs(cover.width * 250 / 378 - cover.height) < 1);
-    assert(look.right < mix.left && mix.right < compare.left && look.top === compare.top);
-    assert(solo.height >= 48 && group.height >= 48 && (solo.bottom < group.top || solo.right < group.left));
+    assert(look.bottom < mix.top && mix.bottom < compare.top);
+    assert(solo.height >= 48 && group.height >= 48 && (group.bottom < solo.top || group.right < solo.left));
     assert(boxes.every(rect => rect.left >= -1 && rect.right <= width + 1));
     await page.screenshot({ path: '.expo/color-intro-' + width + '.png' });
-    assert(group.bottom <= menu.top + 1, 'group action above tab bar');
+    assert(Math.max(group.bottom,solo.bottom) <= menu.top + 1, 'mode and action above tab bar');
   }
+  await click('game-guide-friends');
+  assert.equal(await page.$(id('game-detail-play-solo')), null);
   await click('game-detail-mode-singleDevice');
   await page.waitForSelector(id('setup-start-button'));
   assert.equal(new URL(page.url()).pathname, '/game/color_match/setup');
   await click('setup-back-btn');
+  await click('game-guide-solo');
   await click('game-detail-play-solo');
   await page.waitForSelector(id('color-match-guess-swatch'));
   assert.equal(new URL(page.url()).pathname, '/game/color_match/session');
@@ -88,7 +91,10 @@ async function verifyTapOrder(page, click) {
   const preview = await page.$$eval('[data-testid^="tap-cell-"]', cells =>
     Object.fromEntries(cells.filter(cell => cell.textContent).map(cell => [cell.textContent, cell.dataset.testid])));
   assert(preview[1] && preview[2], 'Numbers 1 and 2 appear during the preview');
-  await page.waitForSelector(id('tap-next-number'));
+  await settle();
+  await page.screenshot({ path: '.expo/tap-preview.png' });
+  await click('tap-hide-numbers');
+  await page.waitForSelector(id('tap-next-number'), { timeout: 2000 });
   await settle();
   assert.equal(await page.$eval(id('tap-next-number'), el => el.textContent), '1');
   assert(!await page.$eval(id(preview[1]), el => el.getAttribute('aria-label').endsWith(', 1')),

@@ -1,7 +1,7 @@
 import { AudioManager } from '@/src/services/AudioManager';
 import { useGameActivity, GAME_UI } from './GameActivity';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, withSequence, Easing, cancelAnimation } from 'react-native-reanimated';
 import { Colors } from '@/src/theme/Colors';
 import { GameDesign } from '@/src/theme/GameDesign';
@@ -297,6 +297,9 @@ export function ReactionTimeSession({ session }: Props) {
         );
       }
 
+      if (isWeb && (multiSubPhase === 'waiting' || multiSubPhase === 'init' || multiSubPhase === 'go')) {
+        return <WebSignal ready={multiSubPhase === 'go'} onTap={handleMultiScreenPress} />;
+      }
       // Waiting (Red)
       if (multiSubPhase === 'waiting' || multiSubPhase === 'init') {
         return (
@@ -423,6 +426,9 @@ export function ReactionTimeSession({ session }: Props) {
     );
   }
 
+  if (isWeb && (phase === 'waiting' || phase === 'go')) {
+    return <WebSignal ready={phase === 'go'} onTap={handleScreenPress} attempts={currentRecord.attempts} />;
+  }
   // ─── WAITING (RED) ───
   if (phase === 'waiting') {
     return (
@@ -458,19 +464,7 @@ export function ReactionTimeSession({ session }: Props) {
           {foul ? 'Too early' : `${lastMs} ms`}
         </Text>
         <Text style={st.feedbackTip}>{foul ? 'Wait for green before tapping.' : describeTime(lastMs ?? 0)}</Text>
-        <View testID="reaction-attempts" style={st.webAttempts}>
-          {Array.from({ length: ATTEMPTS_PER_PLAYER }, (_, i) => {
-            const attempt = currentRecord.attempts[i];
-            const value = !attempt ? '—' : attempt.ms === null ? 'Too early' : `${attempt.ms} ms`;
-            const color = !attempt ? GameDesign.muted : attempt.ms === null ? WebDesign.error : WebDesign.success;
-            return (
-              <View key={i} style={st.webAttempt}>
-                <Text style={st.attemptLabel}>Attempt {i + 1}</Text>
-                <Text testID={`reaction-attempt-${i + 1}`} style={[st.webAttemptValue, { color }]}>{value}</Text>
-              </View>
-            );
-          })}
-        </View>
+        <WebAttempts attempts={currentRecord.attempts} />
         <Pressable testID="reaction-time-continue-button" accessibilityRole="button"
           style={({ pressed }) => [GAME_UI.primaryButton, WebDesign.action, { width: '100%', opacity: pressed ? 0.8 : 1 }]}
           onPress={continueAfterAttempt}>
@@ -580,6 +574,40 @@ export function ReactionTimeSession({ session }: Props) {
 }
 
 // ─── helpers ───
+function WebSignal({ ready, onTap, attempts }: { ready: boolean; onTap: () => void; attempts?: Attempt[] }) {
+  const { height } = useWindowDimensions();
+  const diameter = Math.min(180, Math.max(84, height - 300));
+  const cue = ready ? '#72EFB3' : '#FF7986';
+  return (
+    <Pressable testID="reaction-time-press" accessibilityRole="button" style={st.webField}
+      onPressIn={onTap} onPress={onTap}>
+      <View style={st.webSignal} pointerEvents="none">
+        <View style={[st.webLight, { backgroundColor: cue, width: diameter, height: diameter, shadowColor: cue }]}>
+          <IconSymbol name={ready ? 'bolt.fill' : 'timer'} size={diameter * 0.43} color="#181322" />
+        </View>
+        <Text accessibilityLiveRegion="assertive" style={st.title}>{ready ? 'TAP!' : 'Wait for green'}</Text>
+      </View>
+      {attempts && <WebAttempts attempts={attempts} />}
+    </Pressable>
+  );
+}
+
+function WebAttempts({ attempts }: { attempts: Attempt[] }) {
+  return <View testID="reaction-attempts" style={st.webAttempts}>
+    {Array.from({ length: ATTEMPTS_PER_PLAYER }, (_, i) => {
+      const attempt = attempts[i];
+      const value = !attempt ? '—' : attempt.ms === null ? 'Too early' : `${attempt.ms} ms`;
+      const color = !attempt ? GameDesign.muted : attempt.ms === null ? WebDesign.error : WebDesign.success;
+      return (
+        <View key={i} style={st.webAttempt}>
+          <Text testID={`reaction-attempt-${i + 1}`} style={[st.webAttemptValue, { color }]}>{value}</Text>
+          <Text style={st.attemptLabel}>Try {i + 1}</Text>
+        </View>
+      );
+    })}
+  </View>;
+}
+
 function bestMs(attempts: Attempt[]): number | null {
   const valid = attempts.map(a => a.ms).filter((m): m is number => typeof m === 'number');
   if (valid.length === 0) return null;
@@ -631,10 +659,13 @@ function AttemptDots({ attempts, total }: { attempts: Attempt[]; total: number }
 }
 
 const st = StyleSheet.create({
+  webField: { flex: 1, alignItems: 'center', paddingHorizontal: 16, backgroundColor: GameDesign.background },
+  webSignal: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
+  webLight: { borderRadius: 100, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.22, shadowRadius: 28 },
   feedback: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16, gap: 8, maxWidth: GameDesign.contentWidth, width: '100%', alignSelf: 'center' },
   webTime: { ...WebDesign.numbers, fontSize: 44, fontFamily: 'Viral-Black', textAlign: 'center' },
   feedbackTip: { fontSize: 16, color: GameDesign.text, textAlign: 'center' },
-  webAttempts: { flexDirection: 'row', gap: 8, width: '100%', marginVertical: 16 },
+  webAttempts: { flexDirection: 'row', gap: 8, width: '100%', maxWidth: 460, marginVertical: 16 },
   webAttempt: { flex: 1, paddingVertical: 12, paddingHorizontal: 4, gap: 4, borderRadius: 16, ...WebDesign.rowOutline, backgroundColor: GameDesign.surface },
   attemptLabel: { ...WebDesign.numbers, color: GameDesign.muted, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   webAttemptValue: { ...WebDesign.numbers, fontSize: 16, fontWeight: '700', textAlign: 'center' },

@@ -580,6 +580,15 @@ export function SoundMatchSession({ session }: Props) {
   const toggleTone = (value: number, target: boolean) =>
     (target ? isPlayingTarget : isPlayingGuess) ? stopActiveSound() : playFrequency(value, 3, target);
 
+  const webPlayback = (target: boolean) => (
+    <Pressable testID={target ? 'sound-match-play-target-button' : 'sound-match-play-guess-button'}
+      accessibilityRole="button" onPress={() => toggleTone(target ? activeTargetFreq : currentGuessFreq, target)}
+      style={({ pressed }) => [st.playTone, compact && { minHeight: 50 }, pressed && { opacity: .82 }]}>
+      <IconSymbol name={playing ? 'stop.fill' : target ? 'waveform' : 'play.fill'} size={23} color="#092737" />
+      <Text style={st.playLabel}>{playing ? 'Stop' : target ? (heardTarget ? 'Play again' : 'Hear target') : 'Play my tone'}</Text>
+    </Pressable>
+  );
+
   return <AudioStudio testID="sound-match-studio" onHeight={setHeight} dragging={isDragging} teal>
     {(!isWeb || maxRounds > 1) && (!short || phase !== 'recreate') && <View style={studio.between}>
       <View style={st.tag}>
@@ -626,21 +635,14 @@ export function SoundMatchSession({ session }: Props) {
         soloFinal ? playAgain : handleContinueFromRoundResult)}
       {soloFinal && <MatchShare game="Sound Match" score={lastResult.score} total={maxRounds > 1 ? scoreboardEntries[0]?.primary : undefined} />}
     </> : <>
-      {isWeb ? <>
-        {!short && <View style={{ gap: 4 }}>
-          <Text style={[studio.title, compact && { fontSize: 21 }]}>{listening ? 'Remember this tone' : 'Match it by ear'}</Text>
-          <Text style={studio.hint}>{listening ? 'Listen closely, then recreate it from memory.' : 'Slide to tune, then play your guess.'}</Text>
-        </View>}
-        <LinearGradient colors={['#1C2031', '#14383E']} testID={listening ? 'sound-match-target-card' : 'sound-match-guess-card'}
-          style={[st.tonePanel, compact && st.compactTone, short && !listening && st.shortTone]}>
-          {(!short || listening) && <StudioWave color={playing ? '#D8FFFA' : '#71E3D5'} height={compact ? 36 : 52}/>}
-          <Pressable testID={listening ? 'sound-match-play-target-button' : 'sound-match-play-guess-button'}
-            accessibilityRole="button" onPress={() => toggleTone(listening ? activeTargetFreq : currentGuessFreq, listening)}
-            style={({ pressed }) => [st.playTone, compact && {minHeight: 50}, pressed && {opacity: .82}]}>
-            <IconSymbol name={playing ? 'stop.fill' : 'play.fill'} size={23} color="#092737" />
-            <Text style={st.playLabel}>{playing ? 'Stop' : listening ? (heardTarget ? 'Play again' : 'Listen') : 'Play my tone'}</Text>
-          </Pressable>
-        </LinearGradient>
+      {isWeb ? listening && <>
+        <View testID="sound-match-target-card" style={[st.tonePanel, compact && st.compactTone]}>
+          <Text style={st.toneTag}>TARGET SOUND</Text>
+          <StudioWave color={playing ? '#D8FFFA' : '#71E3D5'} height={compact ? 46 : 72}/>
+          <Text style={[studio.title, { textAlign: 'center' }]}>Remember this tone</Text>
+          <Text style={[studio.hint, { textAlign: 'center' }]}>Listen now, then match the pitch from memory.</Text>
+        </View>
+        {webPlayback(true)}
       </> : <>
       <View style={{ gap: 4 }}>
         <Text style={[studio.title, compact && { fontSize: 21 }]}>{listening ? 'Remember this tone' : 'Find the same sound'}</Text>
@@ -663,7 +665,14 @@ export function SoundMatchSession({ session }: Props) {
       </View>
       </>}
       {listening ? action('sound-match-ready-button', 'Start matching', handleStartMatch, !heardTarget || toneError) : <>
-        <View style={[studio.panel, isWeb && WebDesign.panel, compact && { padding: 10, gap: 4 }]}>
+        <View testID={isWeb ? 'sound-match-guess-card' : undefined}
+          style={[studio.panel, isWeb && st.guessPanel, compact && { padding: 10, gap: 4 }]}>
+          {isWeb && <>
+            {/* This waveform is intentionally independent of both pitches. */}
+            {!short && <Text style={st.toneTag}>YOUR GUESS</Text>}
+            {height > 380 && <StudioWave color={playing ? '#D8FFFA' : '#71E3D5'} height={compact ? 36 : 72} />}
+            {webPlayback(false)}
+          </>}
           <GameSlider label="Pitch" testID="sound-match-slider-track" value={currentGuessFreq} min={FREQ_MIN} max={FREQ_MAX}
             thumbColor="#101124" onDraggingChange={setIsDragging}
             onChange={value => {
@@ -684,16 +693,17 @@ export function SoundMatchSession({ session }: Props) {
             </Pressable>)}
           </View>
         </View>
-        {action('sound-match-submit-button', 'Submit guess', handleSubmitGuess)}
+        {action('sound-match-submit-button', isWeb ? 'Submit match' : 'Submit guess', handleSubmitGuess)}
       </>}
     </>}
   </AudioStudio>;
 }
 
 const st = StyleSheet.create({
-  tonePanel: { borderRadius: 22, borderColor: '#315160', borderWidth: 1, gap: 26, paddingVertical: 30, paddingHorizontal: 20 },
+  tonePanel: { ...WebDesign.panel, gap: 18, paddingVertical: 28, paddingHorizontal: 16 },
+  toneTag: { color: '#79E2DA', fontFamily: 'Viral-Bold', fontSize: 14, textAlign: 'center', letterSpacing: 1.6 },
+  guessPanel: { ...WebDesign.panel, paddingHorizontal: 14, paddingVertical: 28, gap: 18, backgroundColor: '#1B2030' },
   compactTone: { paddingVertical: 14, gap: 12, paddingHorizontal: 12 },
-  shortTone: { paddingVertical: 4, paddingHorizontal: 4 },
   playTone: { backgroundColor: '#70E0CC', minHeight: 60, borderRadius: 18, gap: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   playLabel: { fontSize: 20, fontFamily: 'Viral-Black', color: '#092737' },
   result: { gap: 14, alignItems: 'center' },

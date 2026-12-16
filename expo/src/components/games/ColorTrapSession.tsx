@@ -18,7 +18,8 @@ import { PhaseTransition } from './PhaseTransition';
 interface Props { session: GameSession; }
 type Phase = 'ready' | 'playing' | 'playerComplete' | 'results';
 
-const PALETTE = [Colors.red, '#007AFF', Colors.green, Colors.yellow, '#AF52DE'];
+const PALETTE = isWeb ? ['#FF8386', '#79B8FF', '#7BE2AF', '#FFD26C', '#CAA7FF']
+  : [Colors.red, '#007AFF', Colors.green, Colors.yellow, '#AF52DE'];
 const PALETTE_NAMES = ['Red', 'Blue', 'Green', 'Yellow', 'Purple'];
 
 // Shape identifies the color, never whether it is safe. Keep this mapping
@@ -34,7 +35,7 @@ const targetName = (index: number) => `${PALETTE_NAMES[index]} ${SHAPES[index].n
 
 function TrapShape({ index, size }: { index: number; size: number }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-    <Path d={SHAPES[index].path} fill="#08080F" />
+    <Path d={SHAPES[index].path} fill="none" stroke="#161A32" strokeWidth={2.2} strokeLinejoin="round" />
   </Svg>;
 }
 
@@ -77,6 +78,12 @@ function generateSpawns(diff: typeof DIFFICULTIES.medium, seed: number): Spawn[]
 
 /** Minimum centre-to-centre distance between circles (in percent of screen) */
 const MIN_DIST_PCT = 22;
+
+// The web board keeps one finger-sized target per slot. An active target
+// retains its slot through a resize and cannot be obscured by a new one.
+const WEB_SLOTS = Array.from({ length: 9 }, (_, i) => ({
+  x: (i % 3 + .5) * 100 / 3, y: (Math.floor(i / 3) + .5) * 100 / 3,
+}));
 
 function seedRng(seed: number) {
   let s = seed;
@@ -146,8 +153,9 @@ function AnimatedCircle({
         <Animated.View pointerEvents="none" style={[st.circleTile, {
           left: finalSize / 2, top: finalSize / 2, width: finalSize, height: finalSize,
           borderRadius: finalSize / 2, backgroundColor: color,
+          borderBottomColor: 'rgba(10,15,36,.16)', borderBottomWidth: 4,
         }, animatedStyle]}>
-          <TrapShape index={tile.colorIndex} size={finalSize * 0.54} />
+          <TrapShape index={tile.colorIndex} size={finalSize * .43} />
         </Animated.View>
       </Pressable>
     );
@@ -216,10 +224,12 @@ export function ColorTrapSession({ session }: Props) {
   const diff = DIFFICULTIES[difficulty];
   const player = players[playerIdx];
 
-  const { width: sw } = useWindowDimensions();
+  const { width: sw, height: sh } = useWindowDimensions();
   const [arena, setArena] = useState({ width: 0, height: 0 });
   const stageWidth = Math.min(sw, 560);
-  const tileSize = Math.min(arena.width || stageWidth, arena.height || stageWidth) * 0.20;
+  const extent = Math.min(arena.width || stageWidth, arena.height || stageWidth);
+  const tileSize = isWeb ? Math.min(94, extent * .26) : extent * .20;
+  const compact = sh < 520;
 
   const startGame = (turnIndex = playerIdx, turnForbidden = forbiddenIdx) => {
     if (gameActiveRef.current || !players[turnIndex]) return;
@@ -262,6 +272,17 @@ export function ColorTrapSession({ session }: Props) {
         let xP = s.xPercent;
         let yP = s.yPercent;
 
+        if (isWeb) {
+          const available = WEB_SLOTS.filter(slot => !activeTilesRef.current.some(tile =>
+            !tile.isHit && tile.xPercent === slot.x && tile.yPercent === slot.y));
+          const slot = available[Math.floor(s.xPercent / 100 * available.length)];
+          if (slot) {
+            activeTilesRef.current.push({ ...s, xPercent: slot.x, yPercent: slot.y,
+              spawnedAt: elapsedRef.current, isHit: false });
+            spawnCursorRef.current++;
+            continue;
+          }
+        }
         // Try to find a non-overlapping position
         let attempts = 0;
         const localRng = seedRng(s.id * 997 + Date.now());
@@ -470,20 +491,34 @@ export function ColorTrapSession({ session }: Props) {
     const forbiddenColor = PALETTE[forbiddenIdx];
     return (
       <PhaseTransition phaseKey="playing" style={st.container}>
-        {/* Compact header with forbidden color accent */}
+        {isWeb ? <View style={[st.scorePanel, compact && st.compactPanel]}>
+          <View style={st.metrics}>
+            {([['Hits', hits], ['Traps', mistakes]] as const).map(([label, value]) =>
+              <View key={label} style={[st.metric, compact && st.compactMetric]}>
+                <Text style={[st.metricValue, compact && { fontSize: 16 }]}>{value}</Text>
+                <Text style={st.metricLabel}>{label}</Text>
+              </View>)}
+          </View>
+          <View style={[st.badge, { backgroundColor: forbiddenColor + '23' }]}>
+            <View testID="color-trap-warning" style={[st.warningDot, { backgroundColor: forbiddenColor }]}>
+              <TrapShape index={forbiddenIdx} size={18} />
+            </View>
+            <Text style={[st.forbiddenBadgeText, { color: forbiddenColor }]}>Avoid {targetName(forbiddenIdx)}</Text>
+          </View>
+          <View style={st.timeStrip}>
+            <Text style={st.metricLabel}>{currentScore} pts</Text>
+            <View style={st.track}>
+              <Animated.View style={[st.timerFill, { backgroundColor: forbiddenColor }, timerAnimatedStyle]} />
+            </View>
+            <Text style={st.metricLabel}>{Math.ceil(timeLeft)}s</Text>
+          </View>
+        </View> : <>
         <View style={[st.header, { borderBottomWidth: 3, borderBottomColor: forbiddenColor + '40' }]}>
           <View style={st.headerLeft}>
             <View style={[st.forbiddenBadge, { backgroundColor: forbiddenColor + '20', borderColor: forbiddenColor + '50' }]}>
-              {isWeb ? <>
-                <View testID="color-trap-warning" style={[st.warningDot, { backgroundColor: forbiddenColor }]}>
-                  <TrapShape index={forbiddenIdx} size={16} />
-                </View>
-                <Text style={[st.forbiddenBadgeText, { color: '#FFF' }]}>Avoid {targetName(forbiddenIdx)}</Text>
-              </> : <>
                 <IconSymbol name="xmark" size={11} color={forbiddenColor} weight="black" />
                 <View style={[st.forbiddenDot, { backgroundColor: forbiddenColor }]} />
                 <Text style={[st.forbiddenBadgeText, { color: forbiddenColor }]}>{PALETTE_NAMES[forbiddenIdx]}</Text>
-              </>}
             </View>
           </View>
           <View style={st.headerRight}>
@@ -521,8 +556,10 @@ export function ColorTrapSession({ session }: Props) {
           )}
         </View>
 
+        </>}
+
         {/* Arena */}
-        <View style={[st.arena, { flex: 1, marginBottom: 24 }]} onLayout={({ nativeEvent }) => setArena(nativeEvent.layout)}>
+        <View style={[st.arena, { flex: 1, marginBottom: 24 }, isWeb && st.webArena]} onLayout={({ nativeEvent }) => setArena(nativeEvent.layout)}>
           {activeTiles.map(tile => (
             <AnimatedCircle
               key={tile.id}
@@ -535,7 +572,7 @@ export function ColorTrapSession({ session }: Props) {
             />
           ))}
         </View>
-
+        {isWeb && !compact && <Text style={st.arenaHint}>Tap every other shape.  ·  Missed {misses}</Text>}
       </PhaseTransition>
     );
   }
@@ -586,6 +623,19 @@ export function ColorTrapSession({ session }: Props) {
 
 const st = StyleSheet.create({
   container: { flex: 1, backgroundColor: isWeb ? '#0B0E16' : '#000' },
+
+  scorePanel: { alignSelf: 'center', width: '100%', maxWidth: 500, alignItems: 'center', padding: 16, gap: 12 },
+  compactPanel: { flexDirection: 'row', maxWidth: 720, gap: 8, paddingVertical: 6 },
+  metrics: { flexDirection: 'row', gap: 8, flexGrow: 1, alignSelf: 'stretch' },
+  metric: { ...WebDesign.panel, flex: 1, backgroundColor: '#1C2132', paddingVertical: 9, justifyContent: 'center', alignItems: 'center', gap: 3 },
+  compactMetric: { flexDirection: 'row', paddingVertical: 3, borderRadius: 12 },
+  metricLabel: { ...WebDesign.numbers, color: '#D6DDEF', fontSize: 13, fontWeight: '600' },
+  metricValue: { ...WebDesign.numbers, color: '#FFA99D', fontFamily: 'Viral-Black', fontSize: 23 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 6, paddingRight: 13, paddingVertical: 4, borderRadius: 20 },
+  timeStrip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', flexGrow: 1, gap: 10 },
+  track: { height: 4, flex: 1, overflow: 'hidden', backgroundColor: '#393D54', borderRadius: 2 },
+  webArena: { maxHeight: 520, width: '96%', maxWidth: 500, marginHorizontal: 0, marginBottom: 4 },
+  arenaHint: { ...WebDesign.numbers, color: '#BDC5DD', textAlign: 'center', fontSize: 14, paddingVertical: 14 },
 
   // ─── Ready Screen ───
   readyScreen: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 24, paddingBottom: 40, paddingTop: 20, maxWidth: 560, width: '100%', alignSelf: 'center',

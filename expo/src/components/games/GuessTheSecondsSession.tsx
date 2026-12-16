@@ -12,7 +12,6 @@ import { ResultsScoreboard, RankEntry } from './ResultsScoreboard';
 import { AudioManager } from '@/src/services/AudioManager';
 import { PhaseTransition } from './PhaseTransition';
 import { LiquidGlass } from '@/src/components/LiquidGlass';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRegisterSkip } from '@/src/contexts/GameSkipContext';
 import Animated, { FadeInUp, FadeInDown, ZoomIn, useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence, withSpring } from 'react-native-reanimated';
 
@@ -80,6 +79,7 @@ const initialSync: SyncState = {
 };
 
 const web = Platform.OS === 'web';
+const orbFill = { backgroundColor: '#101021', backgroundImage: 'radial-gradient(circle at 38% 18%, #294150, #101021 74%)' };
 
 export function GuessTheSecondsSession({ session }: Props) {
   const players = session.players;
@@ -351,11 +351,45 @@ export function GuessTheSecondsSession({ session }: Props) {
     ? 'Waiting for the current player…'
     : null;
 
+  const webControls = web && !isFinished && sync.turnPhase !== 'reveal';
+  const counting = sync.turnPhase === 'running';
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView style={web && { backgroundColor: GameDesign.background }}
+      contentContainerStyle={[styles.container, webControls && styles.webControls]}>
 
       {/* Header Card */}
-      <LiquidGlass radius={24} style={styles.card}>
+      {webControls ? (
+        <View style={styles.webStage}>
+          <Text style={styles.webLabel}>Round {currentRoundNumber} / {roundsPerPlayer}</Text>
+          <Text style={styles.webCue}>STOP AT</Text>
+          <View style={styles.webSelector}>
+            <Pressable style={[styles.webStep, !canEditTargetTime && { opacity: 0.35 }]}
+              testID="guess-seconds-minus" accessibilityRole="button" accessibilityLabel="Decrease target time"
+              onPress={() => adjustTargetTime(-1)} disabled={!canEditTargetTime}>
+              <IconSymbol name="minus" size={22} color="white" />
+            </Pressable>
+            <View style={[styles.webOrb, orbFill]}>
+              <Text testID="guess-seconds-target" adjustsFontSizeToFit numberOfLines={1} style={styles.webTarget}>
+                {displayedTargetTime.toFixed(2)}
+              </Text>
+              <Text style={styles.webUnit}>seconds</Text>
+            </View>
+            <Pressable style={[styles.webStep, !canEditTargetTime && { opacity: 0.35 }]}
+              testID="guess-seconds-plus" accessibilityRole="button" accessibilityLabel="Increase target time"
+              onPress={() => adjustTargetTime(1)} disabled={!canEditTargetTime}>
+              <IconSymbol name="plus" size={22} color="white" />
+            </Pressable>
+          </View>
+          <Text style={styles.webHint}>{turnHint || 'Count in your head. No clock.'}</Text>
+          <Pressable key={sync.turnPhase} accessibilityRole="button" disabled={!isLocalActive}
+            testID={counting ? 'guess-seconds-stop-button' : 'guess-seconds-start-button'}
+            style={({ pressed }) => [styles.webStart, counting && { backgroundColor: '#CE324F' },
+              { opacity: !isLocalActive ? 0.5 : pressed ? 0.82 : 1 }]}
+            onPress={counting ? stopTurn : startTurn}>
+            <Text style={[styles.webStartText, counting && { color: 'white' }]}>{counting ? 'Stop' : 'Start'}</Text>
+          </Pressable>
+        </View>
+      ) : <LiquidGlass radius={24} style={styles.card}>
         <View style={[styles.headerRow, web && { gap: 8, justifyContent: 'space-between' }]}>
           <Text style={styles.roundText}>
             {isFinished ? 'All rounds complete' : `Round ${currentRoundNumber} / ${roundsPerPlayer}`}
@@ -380,7 +414,7 @@ export function GuessTheSecondsSession({ session }: Props) {
           </>}
         </View>
         {turnHint && <Text style={styles.waitingHint}>{turnHint}</Text>}
-      </LiquidGlass>
+      </LiquidGlass>}
 
       {/* Turn Result Banner */}
       {sync.turnPhase === 'reveal' && sync.lastResult && (
@@ -441,7 +475,7 @@ export function GuessTheSecondsSession({ session }: Props) {
       )}
 
       {/* Control Card */}
-      {!isFinished && sync.turnPhase !== 'reveal' && (
+      {!web && !isFinished && sync.turnPhase !== 'reveal' && (
         <PhaseTransition phaseKey={sync.turnPhase} type="scale">
         <LiquidGlass radius={24} style={styles.card}>
           <Text style={styles.sectionTitle}>Target Time</Text>
@@ -599,6 +633,18 @@ export function GuessTheSecondsSession({ session }: Props) {
 }
 
 const styles = StyleSheet.create({
+  webControls: { flexGrow: 1, maxWidth: 480, paddingBottom: 16 },
+  webStage: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
+  webCue: { fontFamily: 'Viral-Bold', fontSize: 15, letterSpacing: 2, color: '#83E6FB' },
+  webSelector: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  webStep: { ...WebDesign.panel, width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  webOrb: { width: 228, flexShrink: 1, aspectRatio: 1, borderRadius: 160, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: '#83E6FB', paddingHorizontal: 8, shadowColor: '#83E6FB', shadowOpacity: 0.16, shadowRadius: 32 },
+  webTarget: { ...WebDesign.numbers, color: '#83E6FB', fontFamily: 'Viral-Black', fontSize: 44 },
+  webUnit: { color: GameDesign.text, fontSize: 16 },
+  webHint: { color: GameDesign.muted, fontSize: 16, textAlign: 'center' },
+  webStart: { width: '100%', minHeight: 92, alignItems: 'center', justifyContent: 'center', backgroundColor: '#83E6FB', borderRadius: 24 },
+  webStartText: { fontFamily: 'Viral-Bold', fontSize: 26, color: '#14192B' },
   webFeedback: { alignItems: 'center', gap: 8 },
   webLabel: { fontSize: 14, fontWeight: '600', color: GameDesign.muted },
   webDelta: { ...WebDesign.numbers, color: GameDesign.text, fontSize: 32, fontFamily: 'Viral-Black', textAlign: 'center' },

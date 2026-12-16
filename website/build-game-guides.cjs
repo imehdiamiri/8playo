@@ -11,9 +11,14 @@ function records(file, name) {
   for (const statement of source.statements.filter(ts.isVariableStatement)) {
     const declaration = statement.declarationList.declarations.find(item => item.name.getText(source) === name);
     if (!declaration) continue;
+    if (!ts.isObjectLiteralExpression(declaration.initializer)) throw Error('Expected literal catalog: ' + name);
     return declaration.initializer.properties.map(entry => {
+      if (!ts.isPropertyAssignment(entry) || !ts.isObjectLiteralExpression(entry.initializer)) {
+        throw Error('Expected literal entry in ' + name + ': ' + entry.getText(source).slice(0, 60));
+      }
       const fields = { key: entry.name.text };
       for (const field of entry.initializer.properties) {
+        if (!ts.isPropertyAssignment(field)) continue;
         if (ts.isStringLiteral(field.initializer) || ts.isNumericLiteral(field.initializer)) fields[field.name.text] = field.initializer.text;
       }
       return fields;
@@ -24,10 +29,17 @@ function records(file, name) {
 
 module.exports = function buildGuides(publicDir) {
   const hints = new Map(records('constants/GameHints.ts', 'GAME_HINTS').map(h => [h.key, h.tip]));
-  const games = records('models/AppModels.ts', 'Games').map(game => {
+  const catalog = ['sharedGames', 'webPartyGames'].flatMap(name => records('models/AppModels.ts', name));
+  if (new Set(catalog.map(game => game.id)).size !== hints.size || catalog.length !== hints.size) {
+    throw Error('Web game list and guides must match one-to-one');
+  }
+  const coverDir = path.join(publicDir, 'assets/assets/images/covers');
+  const covers = fs.readdirSync(coverDir);
+  const games = catalog.map(game => {
     const slug = game.id.replaceAll('_', '-');
-    const image = '/images/heroes/' + slug + '.webp';
-    if (!hints.has(game.id) || !game.name || !game.shortDescription || !fs.existsSync(path.join(publicDir, image))) throw Error('Incomplete guide: ' + slug);
+    const cover = covers.find(file => file.startsWith(slug + '.') && file.endsWith('.webp'));
+    if (!hints.has(game.id) || !game.name || !game.shortDescription || !game.minPlayers || !game.maxPlayers || !cover) throw Error('Incomplete guide: ' + slug);
+    const image = '/assets/assets/images/covers/' + cover;
     return { ...game, image, url: '/games/' + (slug === 'spin-bottle' ? 'truth-or-dare' : slug) };
   });
   const style = 'body{margin:0;background:#090910;color:#faf9ff;font:18px/1.55 system-ui,sans-serif}main,header{max-width:850px;margin:auto;padding:20px}a{color:#c3b0ff}header{border-bottom:1px solid #333}header img{width:108px;vertical-align:middle}h1{line-height:1.1;font-size:clamp(32px,6vw,56px)}.hero{width:100%;max-height:350px;object-fit:cover;border-radius:18px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}.cards a{display:block;background:#1c1828;border-radius:16px;overflow:hidden;text-decoration:none}.cards img{display:block;width:100%;aspect-ratio:1.8;object-fit:cover}.cards strong{display:block;padding:12px}.play{display:inline-block;padding:12px 22px;color:white;background:#6344b6;border-radius:12px;text-decoration:none}li{margin-bottom:.55em}';

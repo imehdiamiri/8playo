@@ -1,6 +1,8 @@
 import { GAME_SOUND_FILES, GAME_SAMPLE_RATE, GAME_VOICES, type GameSoundId, synthesizeGameCue } from '../services/GameSoundDesign';
 import { Games } from '../models/AppModels';
 
+jest.mock('react-native', () => ({ Platform: { OS: 'web' } }));
+
 test('all games have an individual instrument and tuning', () => {
   expect(Object.keys(GAME_VOICES).sort()).toEqual(Object.values(Games).map(game => game.id).sort());
   const cues = Object.keys(GAME_VOICES).map(id => synthesizeGameCue('match', id));

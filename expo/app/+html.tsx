@@ -18,6 +18,7 @@ export default function Root({ children }: PropsWithChildren) {
       <meta name="apple-mobile-web-app-capable" content="yes" />
       <meta name="apple-mobile-web-app-status-bar-style" content="black" />
       <link rel="manifest" href="/manifest.webmanifest" />
+      <link rel="preload" href="/assets/fonts/vazir/Vazir-Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       <meta property="og:site_name" content="8Playo" />
       <meta property="og:title" content="8Playo — Party Games with Friends" />
       <meta name="google-adsense-account" content="ca-pub-9376144248169220" />
@@ -25,6 +26,18 @@ export default function Root({ children }: PropsWithChildren) {
       <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
       <ScrollViewStyleReset />
       <style dangerouslySetInnerHTML={{ __html: `
+        @font-face {
+          font-family: Vazir;
+          src: url('/assets/fonts/vazir/Vazir-Regular.woff2') format('woff2');
+          font-weight: 400;
+          font-display: swap;
+        }
+        @font-face {
+          font-family: Vazir;
+          src: url('/assets/fonts/vazir/Vazir-Bold.woff2') format('woff2');
+          font-weight: 700;
+          font-display: swap;
+        }
         html, body, #root {
           touch-action: pan-x pan-y !important;
           background-color: #08080F;

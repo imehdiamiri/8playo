@@ -70,14 +70,14 @@ async function verifyWidth(page, click, width, height) {
   };
 
   await visit('/', 'games-grid');
-  await loadedArt(page, covers, 16);
+  await loadedArt(page, covers, 19);
   const tiles = await checkEdges(page, byId('library-tile'), { square: true });
-  assert.equal(tiles.length, 16);
+  assert.equal(tiles.length, 19);
   const games = await page.$$eval('[data-testid^="game-card-touch-"]', buttons => buttons.map(el => ({
     id: el.dataset.testid.slice('game-card-touch-'.length),
     src: el.querySelector('[data-testid="library-card-cover"] img').src,
   })));
-  assert.equal(new Set(games.map(game => game.src)).size, 16);
+  assert.equal(new Set(games.map(game => game.src)).size, 19);
   await capture('home');
   for (const { id, src } of games) {
     assert(new URL(src).pathname.includes('/images/covers/' + id.replaceAll('_', '-') + '.'), id + ' cover');
@@ -94,6 +94,26 @@ async function verifyWidth(page, click, width, height) {
     assert.equal(art.src, src, id + ' uses the exact same hero as the tile');
     assert(art.ratioError < 1, id + ' preserves the natural artwork aspect ratio');
     await checkEdges(page, byId('game-detail-hero'));
+    const launch = await page.evaluate(() => {
+      const rect = key => document.querySelector('[data-testid="' + key + '"]')?.getBoundingClientRect();
+      const actions = [rect('game-detail-mode-singleDevice'), rect('game-detail-play-solo')].filter(Boolean);
+      return {
+        steps: document.querySelectorAll('[data-testid^="instruction-step-"]').length,
+        actions: actions.length,
+        gap: rect('bottom-tab-bar').top - actions[0].bottom,
+        hasChoice: !!rect('game-guide-friends'),
+        solo: !!rect('game-detail-play-solo'),
+      };
+    });
+    assert.equal(launch.actions, 1, id + ' has one start action');
+    assert.equal(launch.steps, 3, id + ' has a complete guide');
+    assert(launch.gap >= 4, id + ' menu clearance at ' + width + ' was ' + launch.gap);
+    assert.equal(launch.hasChoice, launch.solo);
+    if (launch.solo) {
+      await click('game-guide-friends');
+      await page.waitForSelector(byId('game-detail-mode-singleDevice'), { visible: true });
+      assert.equal(await page.$(byId('game-detail-play-solo')), null);
+    }
     if (id === 'memory_path') {
       await capture('hero');
       const clearance = await page.evaluate(() => {
@@ -129,7 +149,7 @@ async function verifyWidth(page, click, width, height) {
       await page.waitForFunction(() => document.querySelector('[data-testid="cards-topic-strip"]').scrollLeft > 0);
     }
   }
-  console.log(`${width}x${height}: 16 matching heroes, 7 category rows, topic outlines and geometry PASS`);
+  console.log(`${width}x${height}: 19 matching heroes, 7 category rows, topic outlines and geometry PASS`);
 }
 
 (async () => {

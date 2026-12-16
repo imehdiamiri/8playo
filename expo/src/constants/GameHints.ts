@@ -3,6 +3,18 @@ import { Colors } from '@/src/theme/Colors';
  * Short action steps for every game. The separator creates numbered guide rows.
  */
 export const GAME_HINTS: Record<string, { icon: string; title: string; tip: string; accent: string }> = {
+  mind_sync: {
+    icon: 'bubble.left.and.bubble.right.fill', title: 'Mind Sync', accent: '#BCA7FF',
+    tip: 'The two players on screen read the same prompt. | Say one answer each out loud on GO. No hints! | Mark a match for one team point. Take turns in new pairs.',
+  },
+  wrong_answers_only: {
+    icon: 'questionmark.circle.fill', title: 'Wrong Answers Only', accent: '#FFBB83',
+    tip: 'A friend reads the questions and keeps score. | Answer fast. Tap Valid for a wrong answer or Pass for a true one. | Take one timed turn each. The most wrong answers wins.',
+  },
+  secret_mission: {
+    icon: 'lock.fill', title: 'Secret Mission', accent: '#66D4CF',
+    tip: 'Read your mission in private. Hide it before passing the phone. | Start the timer and chat. Try to finish your task without being caught. | Reveal each mission together. Score a point for every undetected success.',
+  },
   reverse_singing: {
     icon: 'waveform.circle.fill',
     title: 'How Reverse Singing Works',

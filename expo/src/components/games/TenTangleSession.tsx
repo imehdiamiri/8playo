@@ -252,6 +252,62 @@ export function TenTangleSession({ session }: Props) {
   }
 
   // ═══ GUESSER GUESSING ═══
+  if (isWeb && phase === 'guesserGuessing') {
+    return (
+      <PhaseTransition phaseKey={phase} type="slideUp" style={st.webRanking}>
+        <ScrollView contentContainerStyle={st.webBody}>
+          <Text style={st.webTag}>RANK THE REACTIONS</Text>
+          <Text style={[st.title, { textAlign: 'center', fontSize: 25 }]}>{scenario}</Text>
+          <View style={st.webPanel}>
+            <View style={st.webScale}>
+              <Text style={st.webEndpoint}>1 · Disaster</Text>
+              <Text style={st.webEndpoint}>{maxNumber} · Perfect</Text>
+            </View>
+            <View style={{ flexDirection: 'row' }}>
+              <View style={st.webNames}>
+                {nonGuessers.map(p => (
+                  <View key={p.id} testID={`ten-tangle-row-${p.id}`}
+                    style={[st.webRow, swappedRows?.includes(p.id) && st.changedRow]}>
+                    <Text numberOfLines={2} style={st.webName}>{p.displayName}</Text>
+                    {swappedRows?.includes(p.id) && (
+                      <Text testID={`ten-tangle-changed-${p.id}`} accessibilityLiveRegion="polite" style={st.changedText}>
+                        {guesses[p.id] === null ? 'Choose again' : `Now ${guesses[p.id]}`}
+                      </Text>
+                    )}
+                  </View>
+                ))}
+              </View>
+              {/* Scroll all ranks as one matrix so names never move off screen. */}
+              <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, flexDirection: 'column' }}>
+                {nonGuessers.map(p => (
+                  <View key={p.id} style={[st.webRow, st.webChoices, swappedRows?.includes(p.id) && st.changedRow]}>
+                    {nonGuessers.map((_, idx) => {
+                      const n = idx + 1;
+                      const selected = guesses[p.id] === n;
+                      const used = !selected && Object.values(guesses).includes(n);
+                      return (
+                        <Pressable key={n} testID={`ten-tangle-num-${p.id}-${n}`} accessibilityRole="button"
+                          accessibilityLabel={`${p.displayName} · ${n}${used ? ', swap number' : ''}`}
+                          accessibilityState={{ selected }} onPress={() => selectNumber(p.id, n)}
+                          style={[st.numBtn, st.webNumber, selected && st.webSelected]}>
+                          <Text style={[st.numBtnTx, WebDesign.numbers, { color: selected ? '#251E34' : '#F4F7FC' }]}>{n}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+          <Text style={st.webHint}>Pick a number to swap two actors.</Text>
+        </ScrollView>
+        <Pressable testID="ten-tangle-submit-guesses" accessibilityRole="button" disabled={!allGuessed}
+          style={[st.btn, { marginTop: 20 }, !allGuessed && { opacity: 0.5 }]} onPress={handleSubmitGuesses}>
+          <Text style={st.btnTx}>Lock ranking</Text>
+        </Pressable>
+      </PhaseTransition>
+    );
+  }
   if (phase === 'guesserGuessing') {
     return (
       <PhaseTransition phaseKey={phase} type="slideUp" style={st.container}>
@@ -260,15 +316,8 @@ export function TenTangleSession({ session }: Props) {
           <Text style={[st.sub, { textAlign: 'center', marginBottom: 20 }]}>Assign a number from 1 to {maxNumber} to each actor</Text>
           {nonGuessers.map(p => (
             <View key={p.id} testID={`ten-tangle-row-${p.id}`}
-              style={[st.guessRow, isWeb && st.webRow, swappedRows?.includes(p.id) && st.changedRow]}>
-              <View style={isWeb && st.webRowTitle}>
-                <Text style={[st.guessName, isWeb && { flexShrink: 1, marginBottom: 0 }]}>{p.displayName}</Text>
-                {swappedRows?.includes(p.id) && (
-                  <Text testID={`ten-tangle-changed-${p.id}`} accessibilityLiveRegion="polite" style={st.changedText}>
-                    {guesses[p.id] === null ? 'Choose again' : `Now ${guesses[p.id]}`}
-                  </Text>
-                )}
-              </View>
+              style={st.guessRow}>
+              <View><Text style={st.guessName}>{p.displayName}</Text></View>
               <View style={st.guessChoices}>
                 {Array.from({ length: maxNumber }, (_, i) => i + 1).map(n => {
                   const sel = guesses[p.id] === n;
@@ -281,9 +330,9 @@ export function TenTangleSession({ session }: Props) {
                       onPress={() => selectNumber(p.id, n)}
                       accessibilityLabel={`${p.displayName} · ${n}${used ? ', swap number' : ''}`}
                       accessibilityState={{ selected: sel }}
-                      style={[st.numBtn, isWeb && st.webNumber, used && { opacity: isWeb ? 0.75 : 0.55 },
-                        sel && (isWeb ? st.webSelected : { backgroundColor: Colors.orange, borderColor: Colors.orange })]}>
-                      <Text style={[st.numBtnTx, isWeb && WebDesign.numbers, sel && { color: '#fff' }]}>{n}</Text>
+                      style={[st.numBtn, used && { opacity: 0.55 },
+                        sel && { backgroundColor: Colors.orange, borderColor: Colors.orange }]}>
+                      <Text style={[st.numBtnTx, sel && { color: '#fff' }]}>{n}</Text>
                     </Pressable>
                   );
                 })}
@@ -403,12 +452,22 @@ const st = StyleSheet.create({
   scenarioCard: { backgroundColor: 'rgba(255,204,0,0.12)', borderRadius: 20, padding: 24, marginTop: 20, borderWidth: 1, borderColor: 'rgba(255,204,0,0.3)', width: '100%', maxWidth: 600, alignSelf: 'center' },
   scenarioText: { color: '#fff', fontSize: 20, fontFamily: 'Viral-Black', textAlign: 'center', lineHeight: 28 },
   guessRow: { marginBottom: 16 },
-  webRow: { ...WebDesign.panel, padding: 12 },
-  webRowTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 },
-  changedRow: { borderColor: WebDesign.success, backgroundColor: '#133032' },
-  changedText: { ...WebDesign.numbers, color: WebDesign.success, fontSize: 13, fontWeight: '700' },
-  webNumber: { ...WebDesign.rowOutline, width: WebDesign.touchSize, height: WebDesign.touchSize },
-  webSelected: { backgroundColor: WebDesign.primary, borderColor: WebDesign.accent },
+  webRanking: { flex: 1, width: '100%', maxWidth: 720, padding: 16, alignSelf: 'center' },
+  webBody: { flexGrow: 1, gap: 14, justifyContent: 'center' },
+  webTag: { color: '#BEA2FF', fontSize: 12, letterSpacing: 1.6, fontWeight: '700', textAlign: 'center' },
+  webPanel: { ...WebDesign.panel, backgroundColor: '#1B2030', padding: 10, gap: 12 },
+  webScale: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 4 },
+  webEndpoint: { color: '#F4F7FC', fontWeight: '700', fontSize: 14 },
+  webNames: { width: '26%', maxWidth: 150 },
+  webName: { fontSize: 15, lineHeight: 18, color: '#FFF', fontWeight: '700' },
+  webRow: { height: 62, justifyContent: 'center', paddingHorizontal: 4, borderTopLeftRadius: 12, borderBottomLeftRadius: 12 },
+  webChoices: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 0, justifyContent: 'space-evenly',
+    borderTopLeftRadius: 0, borderBottomLeftRadius: 0, borderTopRightRadius: 12, borderBottomRightRadius: 12 },
+  changedRow: { backgroundColor: '#4D446B' },
+  changedText: { ...WebDesign.numbers, color: '#BDF8EE', fontSize: 12, fontWeight: '700' },
+  webNumber: { ...WebDesign.rowOutline, width: WebDesign.touchSize, height: WebDesign.touchSize, backgroundColor: '#282F45' },
+  webSelected: { backgroundColor: '#BEA2FF', borderColor: '#CEB8FF' },
+  webHint: { color: '#B9C5DA', fontSize: 15, lineHeight: 21, textAlign: 'center' },
   guessChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   guessName: { color: '#fff', fontSize: 20, fontFamily: 'Viral-Black', marginBottom: 8 },
   numBtn: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.15)' },

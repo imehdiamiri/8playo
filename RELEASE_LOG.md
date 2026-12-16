@@ -1,5 +1,13 @@
 # Release log
 
+### December 16, 2026 — One-phone games, Guide A and Persian typography
+
+- Started at `checkpoint/web-party-12c6690` on `codex/party-games-and-preview`. Guide A covers 19 web games. Gameplay A applies to 17 selections including Mind Sync, Wrong Answers Only and Secret Mission. Pass & Guess uses B. The existing Reverse Singing studio stays in place. Shared dialog alternatives remain outside the app.
+- Added offline one-phone content, turn controls, timers, local scoring and replay. Secret roles only appear on hold. Persian translations and language buttons in decks and Imposter use locally hosted Vazir v30.1.0 under SIL OFL 1.1. Source and license at https://github.com/rastikerdar/vazirmatn/tree/v30.1.0.
+- Local `npm run typecheck`, `npm test -- --silent --runInBand` (445 tests before the extra board suite), one-off `expo export --platform web` (100 routes), and Chrome fixtures passed. Checks included verify-library-art, -navigation-layout (66 setup cases), -start-flow, -party-games, -web-tools, -web-game-cues, -timing-games, -web-studios, -web-game-sounds, -audio-handoff and -party-actions. All 19 guide screens captured on web. Final copy aligns Imposter and Pass & Guess with their new controls.
+- Web-only release target https://8playo.com. No backend deployment, Expo update, native build or store submission. No physical phone or Safari validation. The web export logs the existing missing iOS AdMob ID warning. The iOS build configuration filters out this plugin. Recheck before a native release.
+- [PR #7](https://github.com/imehdiamiri/8playo/pull/7) initially stopped before Hosting because the static guide reader could not parse the web catalog spread. It now reads two literal catalogs and uses the same exported covers as the library. A local check verified 19 public pages, images, player counts, Play links and sitemap entries. A small-screen Persian card transition changed height during testing. Use the same preloaded regular face for deck labels and text. The targeted 27-test rerun passed.
+
 ### December 16, 2026 — Approved web tools and sounds
 
 - Checkpoint `checkpoint/web-tools-04f8e7e`. Applied Tools, Coin, Wheel and Teams A, Dice C with Bounce only, and Hourglass C. Both Bottle modes and artwork are unchanged. The A/B/C review script targets the historical preview export only.

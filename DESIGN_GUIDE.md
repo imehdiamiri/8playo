@@ -1,11 +1,34 @@
 # 8Playo design guide
 
-**Web baseline · v1.1 · 2026-12-16**
+**Web baseline · v1.2 · 2026-12-16**
 
 Use this guide when adding a game, deck, tool or shared screen. The web library
 and its artwork are the visual reference. Apply the S4–S18 decisions below.
 The separate Arcade, Pop and Focus explorations remain proposals. Do not publish a
 mobile build or Expo update while web review is in progress.
+
+## Web game decisions
+
+Use Guide A for all 19 games. Reuse the library cover, explain the action in
+three verb-led steps, and show one primary action. Only games that can start
+solo offer the Solo / With friends switch. Starting solo skips the setup form.
+Keep the last two library entries Pass & Guess and Ten Tangle.
+
+Use the A gameplay layouts for the three one-phone party games and the
+fourteen existing games selected on December 16. Pass & Guess uses B, with
+one answer at a time and visible name choices. Keep the existing Reverse
+Singing studio. Shared dialogs, alerts and general account screens await
+separate decisions.
+
+- Keep a secret out of the document and accessibility tree until a deliberate
+  hold. Hide on release, cancellation or focus loss. Keep all five language
+  choices available without indicating who the imposter is.
+- Use the bundled Vazir regular and bold faces for Persian translations and
+  Persian language labels. Set RTL only on that text. Keep the English fallback
+  left-to-right. The font license ships in the same web asset directory.
+- Never expose the Sound Match target through frequency text or wave shape.
+  Use a stable symbol for each color in Color Trap, and reveal only visited
+  steps in Memory Path. Keep preview timing separate from the scored round.
 
 ## Start with the shared parts
 
@@ -75,7 +98,10 @@ outlines do not replace keyboard focus, text labels or clear selection states.
    ratio on the web hero from first paint and reserve space before decoding.
    Avoid title text baked into images, busy overlays, spoilers and alternate
    artwork during loading. Keep player and device information clear of the subject.
-   Show instructions here once, with a direct solo action where supported.
+   Use [Guide A](expo/src/components/games/WebGameGuide.tsx) on web. Register
+   [three action and description pairs](expo/src/constants/WebGameGuides.ts)
+   per ID. Lead with what to do, then how to play, then how to finish or score.
+   Never require a tutorial step before the main action.
 3. **Setup.** Use a 680 px form. Prioritize players and rules. Keep a single
    Start action in a reserved footer clear of scrollable fields. Preserve
    settings on return. Hide controls that cannot affect the selected mode.
@@ -97,7 +123,7 @@ outlines do not replace keyboard focus, text labels or clear selection states.
 
 | Screen | Guidance for future features |
 | --- | --- |
-| S4 · Introduction | Show the game loop with three short, illustrated verbs. Offer direct solo play when supported. Keep group setup a distinct action. On short screens move metadata beside the art. |
+| S4 · Introduction · Guide A | Always show one action. When solo is supported, a Solo / With friends selector switches between Play solo and Set up game. Group games omit the selector. Keep the player range on the cover. Short screens combine the step title and explanation, then use a single row of controls in landscape. |
 | S5 · Setup | Keep related options in one panel. Show what the selected mode changes. Above Start, summarize players, grid dimensions and moves the player must make. Exclude an already revealed starting tile. Preserve custom settings when reopening. |
 | S6 · Recording | In the mimic step, stack two full-width pads for reverse playback and recording. Put original and half-speed playback below. Keep playback, stop and retry state explicit. Never imply a demo recording is a real one. |
 | S7–S8 · Color | Keep the large swatch in view. Give each setting an icon, value and an independent drag target. Put the two result swatches side by side with one actionable difference. |
@@ -156,6 +182,8 @@ node scripts/verify-web-sand.cjs
 node scripts/verify-web-wheel.cjs
 node scripts/verify-web-tool-sounds.cjs
 node scripts/verify-web-game-sounds.cjs
+node scripts/verify-start-flow.cjs
+node scripts/verify-party-games.cjs
 node scripts/verify-web-account-screens.cjs
 ```
 

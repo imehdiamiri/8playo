@@ -26,7 +26,7 @@ export function CardLanguageButtons({ selected, onSelect, active = true }: { sel
       accessibilityLabel={`Translate to ${language.label}`} accessibilityState={{ checked: selected === language.code }}
       onPress={() => onSelect(selected === language.code ? null : language.code)}
       style={[styles.language, selected === language.code && styles.selected]}>
-      <Text style={[styles.label, selected === language.code && styles.selectedLabel]}>
+      <Text style={[styles.label, selected === language.code && styles.selectedLabel, language.code === 'fa' && styles.persian]}>
         {narrow && !language.rtl ? language.code.toUpperCase() : language.label}
       </Text>
     </Pressable>)}
@@ -39,12 +39,16 @@ export function CardTranslationText({ cardId, language, active = true, compact =
   return <View style={[styles.translation, compact && { marginTop: 8, paddingTop: 8 }]}>
     {text && !compact && <Text style={styles.note}>Translation · preview</Text>}
     <Text testID={active ? 'card-translation-text' : undefined} accessibilityLiveRegion={active ? 'polite' : 'none'}
-      style={[styles.text, compact && { fontSize: 16, lineHeight: 22 }, { writingDirection: rtl ? 'rtl' : 'ltr' }]}>
+      style={[styles.text, compact && { fontSize: 16, lineHeight: 23 }, { writingDirection: text && rtl ? 'rtl' : 'ltr' },
+        !!text && language === 'fa' && styles.persian]}>
       {text || 'Offline translations are available for built-in cards only.'}
     </Text>
   </View>;
 }
 const styles = StyleSheet.create({
+  // Use the same face on the always-visible label, the front and the card underneath.
+  // Loading a different weight on the first swipe can change the number of lines.
+  persian: Platform.OS === 'web' ? { fontFamily: 'Vazir', fontWeight: '400', direction: 'rtl' } : {},
   languages: { zIndex: 3, flexDirection: 'row', paddingHorizontal: Platform.OS === 'web' ? 3 : 8, gap: Platform.OS === 'web' ? 2 : 3, paddingBottom: 8 },
   language: { flex: 1, minHeight: Platform.OS === 'web' ? WebDesign.touchSize : 44, justifyContent: 'center', alignItems: 'center', borderRadius: 10, backgroundColor: '#ECEEF2', paddingHorizontal: 2 },
   selected: { backgroundColor: '#1C293D' },

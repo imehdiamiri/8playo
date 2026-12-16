@@ -61,6 +61,12 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
       await click('card-language-fa');
       await page.waitForSelector(byId('card-translation-text'));
       assert(/[\u0600-\u06ff]/.test(await read('card-translation-text')));
+      assert(await page.$eval(byId('card-translation-text'), async el => {
+        const style = getComputedStyle(el);
+        const faces = await document.fonts.load('400 18px Vazir', el.textContent);
+        return style.fontFamily.includes('Vazir') && style.direction === 'rtl' &&
+          faces.some(face => face.status === 'loaded');
+      }), 'The Persian translation uses the bundled Vazir face and RTL direction');
       await capture('translated');
       await click('deck-add-button');
       await page.waitForSelector(byId('custom-card-prompt'), { visible: true });

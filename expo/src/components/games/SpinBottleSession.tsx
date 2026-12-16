@@ -177,8 +177,13 @@ export function SpinBottleSession({ session }: Props) {
 
   const { width: sw, height: sh } = useWindowDimensions();
   const compactWeb = isWeb && sh < 500;
-  const circleSize = Math.min(sw - 64, 400, isWeb ? Math.max(96, sh - (compactWeb ? 220 : 280)) : sh - 280);
-  const radius = circleSize / 2 - 30;
+  const [availableHeight, setAvailableHeight] = useState(sh);
+  const circleSize = isWeb ? Math.max(78, Math.min(sw - 76, 320, availableHeight - 12))
+    : Math.min(sw - 64, 400, sh - 280);
+  const radius = isWeb ? circleSize * .45 : circleSize / 2 - 30;
+  const nodePitch = 2 * radius * Math.sin(Math.PI / players.length);
+  const numbersOnly = players.length > 8 || circleSize < 190;
+  const nodeSize = Math.min(29, Math.max(14, nodePitch - 2));
 
   const anglePerPlayer = 360 / players.length;
 
@@ -305,9 +310,16 @@ export function SpinBottleSession({ session }: Props) {
   // ═══ CIRCLE SCREEN (idle/spinning/landed/choosing) ═══
   return (
     <View style={st.container}>
-      <AppBackgroundView />
-      {/* Header */}
-      {!compactWeb && <View style={st.header}>
+      {!isWeb && <AppBackgroundView />}
+      {isWeb && !compactWeb && (
+        <View style={[st.header, { alignItems: 'center' }]}>
+          <Text style={st.webMeta}>{players.length} players · {difficulty}</Text>
+          <Pressable style={st.webRestart} accessibilityRole="button" accessibilityLabel="Reset bottle" onPress={handleRestart}>
+            <IconSymbol name="arrow.counterclockwise" size={18} color="#D9DDF2" />
+          </Pressable>
+        </View>
+      )}
+      {!isWeb && <View style={st.header}>
         <View>
           <Text style={st.headerTitle}>
             {phase === 'idle' ? 'Truth or Dare' : phase === 'spinning' ? 'Spinning...' :
@@ -341,8 +353,13 @@ export function SpinBottleSession({ session }: Props) {
       </View>}
 
       {/* Circle */}
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <View style={[st.circleWrap, { width: circleSize, height: circleSize }]}>
+      <View style={{ flex: 1, justifyContent: 'center' }}
+        onLayout={isWeb ? e => setAvailableHeight(e.nativeEvent.layout.height) : undefined}>
+        {isWeb && compactWeb && <Pressable style={[st.webRestart, { position: 'absolute', right: 4, top: 0 }]}
+          accessibilityRole="button" accessibilityLabel="Reset bottle" onPress={handleRestart}>
+          <IconSymbol name="arrow.counterclockwise" size={18} color="#D9DDF2" />
+        </Pressable>}
+        <View style={[st.circleWrap, { width: circleSize, height: circleSize }, isWeb && st.webRing]}>
         {/* Player ring */}
         {players.map((p, i) => {
           const angle = (anglePerPlayer * i - 90) * Math.PI / 180;
@@ -352,12 +369,16 @@ export function SpinBottleSession({ session }: Props) {
           return (
             <View key={p.id} style={[st.playerNode, {
               transform: [{ translateX: x }, { translateY: y }],
-            }]}>
+            }, isWeb && st.webNode, isWeb && { maxWidth: Math.min(112, nodePitch, sw - 2 * Math.abs(x) - 12) },
+              isWeb && numbersOnly && { width: nodeSize, height: nodeSize, paddingHorizontal: 0, paddingVertical: 0 },
+              isWeb && isSelected && { backgroundColor: '#CDADFF' }]}>
               {isSelected && !isWeb ? (
                 <CurrentTurnPill playerName={p.displayName} accent={Colors.green} scale={0.55} />
               ) : (
-                <Text numberOfLines={isWeb ? 1 : undefined} style={[st.playerNodeTx, isSelected && { color: WebDesign.success }]}>
-                  {isWeb && (players.length > 8 || circleSize < 200) ? i + 1 : p.displayName}
+                <Text numberOfLines={isWeb ? 1 : undefined} style={[st.playerNodeTx,
+                  isWeb && { maxWidth: '100%', fontSize: numbersOnly ? Math.min(13, nodeSize * .56) : 13 },
+                  isWeb && isSelected && { color: '#251E34' }]}>
+                  {isWeb && numbersOnly ? i + 1 : p.displayName}
                 </Text>
               )}
             </View>
@@ -366,19 +387,22 @@ export function SpinBottleSession({ session }: Props) {
 
         {/* Bottle */}
         <Animated.View style={[{ alignItems: 'center', justifyContent: 'center' }, bottleStyle]} accessible accessibilityLabel="Spinning bottle">
-          <BeerBottleView width={circleSize * 0.20} />
+          <BeerBottleView width={circleSize * (isWeb ? 0.215 : 0.20)} />
         </Animated.View>
 
         {/* Restart */}
-        <Pressable style={[st.restartBtn, isWeb && st.webRestart]} accessibilityRole="button" accessibilityLabel="Reset bottle" onPress={handleRestart}>
+        {!isWeb && <Pressable style={st.restartBtn} accessibilityRole="button" accessibilityLabel="Reset bottle" onPress={handleRestart}>
           <IconSymbol name="arrow.counterclockwise" size={15} color="#fff" />
-        </Pressable>
+        </Pressable>}
       </View>
       </View>
 
       {/* Action area */}
-      <View style={[st.actionArea, isWeb && st.webActionArea]}>
-        {phase === 'idle' && (
+      <View style={[st.actionArea, isWeb && st.webActionArea, compactWeb && { minHeight: 116, paddingBottom: 4 }]}>
+        {isWeb && !choosingHere && <Text style={[st.selectedName, { textAlign: 'center' }]}>
+          {phase === 'spinning' ? 'Spinning…' : 'Who’s next?'}
+        </Text>}
+        {!isWeb && phase === 'idle' && (
           <Pressable testID="spin-bottle-spin-btn" accessibilityRole="button" onPress={spin}>
             <LinearGradient colors={isWeb ? [WebDesign.primary, WebDesign.primary] : ['rgba(255,59,48,0.9)', 'rgba(255,45,85,0.7)']}
               start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={st.spinBtn}>
@@ -387,7 +411,7 @@ export function SpinBottleSession({ session }: Props) {
             </LinearGradient>
           </Pressable>
         )}
-        {phase === 'spinning' && (
+        {!isWeb && phase === 'spinning' && (
           <Text style={st.spinningTx}>Spinning...</Text>
         )}
         {phase === 'landed' && (
@@ -400,29 +424,36 @@ export function SpinBottleSession({ session }: Props) {
         )}
         {choosingHere && selectedPlayer && (
           <View style={st.webPlayer} testID="spin-bottle-selected">
-            <View style={[st.playerIndex, { backgroundColor: accentColor }]}>
+            {numbersOnly && <View style={[st.playerIndex, { backgroundColor: '#CDADFF' }]}>
               <Text style={st.indexText}>{selectedIdx + 1}</Text>
-            </View>
+            </View>}
             <Text accessibilityLiveRegion="polite" numberOfLines={1} style={st.selectedName}>{selectedPlayer.displayName}</Text>
           </View>
         )}
         {phase === 'choosing' && (
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Pressable testID="spin-bottle-truth-btn" accessibilityRole="button" style={{ flex: 1 }} onPress={() => handleChoose('truth')}>
-              <LinearGradient colors={isWeb ? ['#295DD9', '#1B4CC7'] : ['rgba(0,122,255,0.85)', 'rgba(0,122,255,0.55)']}
+              <LinearGradient colors={isWeb ? [WebDesign.primary, WebDesign.primary] : ['rgba(0,122,255,0.85)', 'rgba(0,122,255,0.55)']}
                 start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[st.choiceBtn, isWeb && st.webChoice]}>
                 <IconSymbol name={"bubble.left.and.bubble.right.fill" as any} size={22} color="#fff" />
                 <Text style={st.choiceBtnTx}>Truth</Text>
               </LinearGradient>
             </Pressable>
             <Pressable testID="spin-bottle-dare-btn" accessibilityRole="button" style={{ flex: 1 }} onPress={() => handleChoose('dare')}>
-              <LinearGradient colors={isWeb ? ['#D42B51', '#B51D46'] : ['rgba(255,59,48,0.85)', 'rgba(255,59,48,0.55)']}
+              <LinearGradient colors={isWeb ? ['#CDADFF', '#CDADFF'] : ['rgba(255,59,48,0.85)', 'rgba(255,59,48,0.55)']}
                 start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[st.choiceBtn, isWeb && st.webChoice]}>
-                <IconSymbol name="flame.fill" size={22} color="#fff" />
-                <Text style={st.choiceBtnTx}>Dare</Text>
+                <IconSymbol name="flame.fill" size={22} color={isWeb ? '#251E34' : '#fff'} />
+                <Text style={[st.choiceBtnTx, isWeb && { color: '#251E34' }]}>Dare</Text>
               </LinearGradient>
             </Pressable>
           </View>
+        )}
+        {isWeb && (!compactWeb || !choosingHere) && (
+          <Pressable testID="spin-bottle-spin-btn" accessibilityRole="button" disabled={phase === 'spinning'}
+            onPress={spin} style={[st.spinBtn, { backgroundColor: choosingHere ? '#282F45' : WebDesign.primary }]}>
+            <IconSymbol name="arrow.trianglehead.2.clockwise.rotate.90" size={18} color="#fff" />
+            <Text style={st.spinBtnTx}>Spin bottle</Text>
+          </Pressable>
         )}
       </View>
     </View>
@@ -430,7 +461,10 @@ export function SpinBottleSession({ session }: Props) {
 }
 
 const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: isWeb ? '#0B0E16' : '#000' },
+  webRing: { borderRadius: 500, borderStyle: 'dashed', borderColor: '#666576', borderWidth: 1, backgroundColor: '#261B38' },
+  webNode: { backgroundColor: '#2A2E41', borderRadius: 18, paddingHorizontal: 7, paddingVertical: 5, justifyContent: 'center' },
+  webMeta: { fontFamily: 'Viral-Bold', fontSize: 16, color: '#CDADFF', textTransform: 'capitalize' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 20, paddingTop: 8, maxWidth: 540, width: '100%', alignSelf: 'center' },
   headerTitle: { color: '#fff', fontSize: 15, fontFamily: 'Viral-Black' },
   headerSub: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 },
@@ -452,13 +486,13 @@ const st = StyleSheet.create({
   choiceBtn: { alignItems: 'center', gap: 6, paddingVertical: 18, borderRadius: 18 },
   choiceBtnTx: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
   // Reserve the same space before and after landing so the ring stays put.
-  webActionArea: { minHeight: 128, paddingBottom: 16, paddingHorizontal: 16, gap: 8, justifyContent: 'flex-end' },
+  webActionArea: { minHeight: 192, paddingBottom: 16, paddingHorizontal: 16, gap: 8, justifyContent: 'center' },
   webPlayer: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   playerIndex: { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
   indexText: { fontWeight: '800', color: '#08080F', ...WebDesign.numbers },
   selectedName: { flexShrink: 1, fontFamily: 'Viral-Black', fontSize: 24, color: '#fff' },
   webChoice: { minHeight: 56, flexDirection: 'row', justifyContent: 'center', paddingVertical: 12, gap: 8, borderRadius: 16 },
-  webRestart: { width: WebDesign.touchSize, height: WebDesign.touchSize, top: 0, right: 0, borderRadius: 24 },
+  webRestart: { width: WebDesign.touchSize, height: WebDesign.touchSize, justifyContent: 'center', alignItems: 'center', borderRadius: 24 },
   // Prompt screen
   promptWrap: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20, gap: 16, maxWidth: 540, width: '100%', alignSelf: 'center' },
   choicePill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },

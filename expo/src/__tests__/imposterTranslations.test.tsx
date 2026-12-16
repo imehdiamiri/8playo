@@ -4,7 +4,7 @@ import { ALL_IMPOSTER_WORDS } from '../content/imposterWords';
 import { IMPOSTER_LANGUAGES, IMPOSTER_TRANSLATIONS, translateImposterWord } from '../content/imposterTranslations';
 import { ImposterWordTranslation } from '../components/games/ImposterWordTranslation';
 
-jest.mock('react-native', () => ({ View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: (styles: unknown) => styles } }));
+jest.mock('react-native', () => ({ Platform: { OS: 'web' }, View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: (styles: unknown) => styles } }));
 jest.mock('react-native-svg', () => ({ __esModule: true, default: 'Svg', Rect: 'Rect', Circle: 'Circle', Path: 'Path' }));
 
 test('every bundled Imposter word has all five offline translations', () => {
@@ -18,6 +18,22 @@ test('every bundled Imposter word has all five offline translations', () => {
 });
 test('unknown words are explicitly unavailable, never fabricated', () => {
   expect(translateImposterWord('__unknown__', 'fa')).toBeNull();
+});
+test('a preselected language only shows a word during a hold and never for the imposter', async () => {
+  let screen: any;
+  const card = (concealed: boolean, word = 'Lightning') => <ImposterWordTranslation word={word} concealed={concealed} />;
+  const translated = () => screen.root.findAllByProps({ testID: 'imposter-translated-word' });
+  await act(async () => { screen = create(card(true)); });
+  await act(async () => screen.root.findByProps({ testID: 'imposter-language-fa' }).props.onPress());
+  expect(translated()).toHaveLength(0);
+  await act(async () => screen.update(card(false)));
+  expect(translated()[0].props.children).toBe(translateImposterWord('Lightning', 'fa'));
+  expect(translated()[0].props.style).toContainEqual(expect.objectContaining({ fontFamily: 'Vazir' }));
+  await act(async () => screen.update(card(true)));
+  expect(translated()).toHaveLength(0);
+  await act(async () => screen.update(card(false, '')));
+  expect(translated()).toHaveLength(0);
+  await act(async () => screen.unmount());
 });
 test('Cricket resolves its insect and sport meanings by category', () => {
   expect(translateImposterWord('Cricket', 'fa', 'animals')).toBe('جیرجیرک');

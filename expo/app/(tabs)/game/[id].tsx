@@ -1,15 +1,11 @@
 import { SCREEN_LAYOUT } from '@/src/theme/ScreenLayout';
-import { WebDesign } from '@/src/theme/WebDesign';
-import { tabContentBottom } from '@/src/utils/mobileLayout';
+import { WebGameGuide } from '@/src/components/games/WebGameGuide';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { Colors } from '@/src/theme/Colors';
 import { AdBanner } from '@/src/components/ads/AdBanner';
 import { useState, useCallback, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Platform, ActivityIndicator, Dimensions, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Platform, ActivityIndicator } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChartNoAxesColumn, Eye, SlidersHorizontal } from 'lucide-react-native';
 
 
 import { AppBackgroundView } from '@/src/components/AppBackgroundView';
@@ -20,15 +16,6 @@ import { getGameInstructions } from '@/src/constants/GameLocalization';
 import { useGameStore } from '@/src/store/useGameStore';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { isWeb } from '@/src/utils/platform';
-import { showToast } from '@/src/components/ToastOverlay';
-
-// Reserve the exact library crop before the browser downloads or decodes it.
-const WEB_COVER_RATIO = 378 / 250;
-const colorSteps = [
-  { label: 'Look', icon: Eye, color: WebDesign.accent },
-  { label: 'Mix', icon: SlidersHorizontal, color: '#71CFFF' },
-  { label: 'Compare', icon: ChartNoAxesColumn, color: WebDesign.success },
-];
 
 export function generateStaticParams(): { id: string }[] {
   return GamesDefinitions.map(game => ({ id: game.id.id }));
@@ -37,9 +24,6 @@ export function generateStaticParams(): { id: string }[] {
 export default function GameDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  
   const gameKey = id ? Object.keys(Games).find(key => Games[key].id === id) : null;
   const game = gameKey ? Games[gameKey] : null;
   const gameDef = id ? GamesDefinitions.find(def => def.id.id === id) : undefined;
@@ -94,20 +78,6 @@ export default function GameDetailScreen() {
     );
   }
 
-  // Helper to get gradient colors for hero section
-  const getGradientColors = (accentName: string): [string, string, string] => {
-    switch (accentName) {
-      case 'pink': return ['rgba(255, 105, 180, 0.95)', 'rgba(255, 59, 48, 0.65)', 'rgba(175, 82, 222, 0.5)'];
-      case 'cyan': return ['rgba(50, 173, 230, 0.95)', 'rgba(0, 199, 190, 0.7)', 'rgba(0, 122, 255, 0.5)'];
-      case 'teal': return ['rgba(48, 176, 199, 0.95)', 'rgba(52, 199, 89, 0.7)', 'rgba(0, 199, 190, 0.45)'];
-      case 'orange': return ['rgba(255, 149, 0, 0.96)', 'rgba(255, 59, 48, 0.72)', 'rgba(255, 204, 0, 0.4)'];
-      case 'red': return ['rgba(255, 59, 48, 0.95)', 'rgba(255, 105, 180, 0.7)', 'rgba(255, 149, 0, 0.45)'];
-      case 'yellow': return ['rgba(255, 204, 0, 0.96)', 'rgba(255, 149, 0, 0.72)', 'rgba(255, 59, 48, 0.4)'];
-      case 'purple': return ['rgba(175, 82, 222, 0.95)', 'rgba(88, 86, 214, 0.8)', 'rgba(255, 105, 180, 0.45)'];
-      default: return ['rgba(0, 122, 255, 0.95)', 'rgba(88, 86, 214, 0.75)', 'rgba(175, 82, 222, 0.45)'];
-    }
-  };
-
   const getAccentColor = (accentName: string): string => {
     // Keep six-digit hex: the instruction badge appends an alpha byte below.
     switch (accentName) {
@@ -124,16 +94,7 @@ export default function GameDetailScreen() {
 
   const supportsSolo = game.minPlayers === 1 && game.supportedModes.includes(GameMode.singleDevice);
   const accentColor = getAccentColor(gameDef.accentName);
-  const heroSource = isWeb ? gameDef.cover : game.heroImageLocal || (game.heroImageURL ? { uri: game.heroImageURL } : null);
-  const showHero = isWeb || heroLoaded;
-  const colorIntro = isWeb && game.id === 'color_match';
-  const splitIntro = colorIntro && (width >= 680 || (width >= 540 && width > height));
-  const available = height - insets.top - tabContentBottom(insets.bottom) - 74;
-  // Reserve the action area before deciding how much width the artwork gets.
-  const shortIntro = colorIntro && available < (splitIntro ? 330 : 404 + (width - 34) / WEB_COVER_RATIO);
-  const sideBadges = shortIntro && !splitIntro && available < 326 + (width - 34) / WEB_COVER_RATIO;
-  const landscape = splitIntro && available < 288;
-
+  const heroSource = game.heroImageLocal || (game.heroImageURL ? { uri: game.heroImageURL } : null);
   const playSolo = () => {
     const { playerName, lastGameConfigs } = useSettingsStore.getState();
     useGameStore.getState().startSingleDeviceSession(game, [playerName.trim() || 'Player 1'], 1, lastGameConfigs[game.id]);
@@ -142,10 +103,6 @@ export default function GameDetailScreen() {
 
   const handleModeSelect = (mode: GameMode) => {
     if (mode === GameMode.multiDevice) {
-      if (isWeb) {
-        showToast.info('Multiplayer modes are supported in the mobile apps. Play 1-Phone mode on web!');
-        return;
-      }
       if (useAuthStore.getState().currentUser?.isAnonymous) { router.push('/auth'); return; }
       router.push(`/game/${id}/lobby/create` as any);
     } else {
@@ -153,12 +110,22 @@ export default function GameDetailScreen() {
     }
   };
 
+  if (isWeb) {
+    return <View style={styles.container}>
+      <AppBackgroundView />
+      <WebGameGuide key={game.id} definition={gameDef} onSolo={playSolo}
+        onBack={() => router.replace('/(tabs)' as any)}
+        onSetup={() => router.push({ pathname: '/game/[id]/setup',
+          params: { id: game.id, mode: GameMode.singleDevice, group: '1' } })} />
+    </View>;
+  }
+
   const artwork = (
-    <View testID="game-detail-hero" style={[styles.heroCard, isWeb && WebDesign.tileOutline, sideBadges && styles.introArt]}>
-      <View style={[styles.heroContainer, { aspectRatio: isWeb ? WEB_COVER_RATIO : heroAspectRatio }]}>
+    <View testID="game-detail-hero" style={styles.heroCard}>
+      <View style={[styles.heroContainer, { aspectRatio: heroAspectRatio }]}>
         {heroSource ? (
           <>
-            {!showHero && (
+            {!heroLoaded && (
               <View style={styles.heroLoadingContainer}>
                 <ActivityIndicator size="large" color="rgba(255,255,255,0.5)" />
               </View>
@@ -167,15 +134,14 @@ export default function GameDetailScreen() {
               key={game.id}
               testID="game-detail-hero-img"
               source={heroSource}
-              defaultSource={isWeb ? gameDef.cover : undefined}
               style={[
                 { width: '100%', height: '100%' },
-                !showHero && { opacity: 0 },
+                !heroLoaded && { opacity: 0 },
               ]}
               resizeMode="cover"
-              onLoad={isWeb ? undefined : onHeroLoad}
+              onLoad={onHeroLoad}
             />
-            {showHero && !colorIntro && (
+            {heroLoaded && (
               <>
                 <LinearGradient
                   colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']}
@@ -202,7 +168,7 @@ export default function GameDetailScreen() {
     <View style={styles.container}>
       <AppBackgroundView />
       
-      <ScreenHeader title={game.name} leftLabel={colorIntro ? undefined : 'Back'} leftIcon="chevron.left"
+      <ScreenHeader title={game.name} leftLabel="Back" leftIcon="chevron.left"
         leftTestID="game-detail-back-btn" onLeftPress={() => {
           if (Platform.OS !== 'web' && router.canGoBack()) router.back();
           else router.replace('/(tabs)' as any);
@@ -210,66 +176,12 @@ export default function GameDetailScreen() {
 
       <ScrollView
         testID="game-detail-scroll"
-        contentContainerStyle={[styles.scrollContent, isWeb && { paddingBottom: tabContentBottom(insets.bottom) },
-          colorIntro && { gap: shortIntro ? 8 : 12 }]}
+        contentContainerStyle={styles.scrollContent}
         contentInsetAdjustmentBehavior="automatic"
       >
-        
-        {colorIntro ? (
-          <View style={splitIntro && styles.introColumns}>
-            <View style={[splitIntro && styles.introArt, sideBadges && styles.shortArt,
-              landscape && { maxWidth: Math.max(144, (available - 36) * WEB_COVER_RATIO) }]}>
-              {artwork}
-              <View style={[styles.badges, sideBadges && styles.shortBadges, landscape && { gap: 4, marginTop: 4 }]}>
-                <View style={[styles.badge, landscape && { paddingHorizontal: 4 }]}>
-                  {!landscape && <IconSymbol name="person.2.fill" size={15} color="white" />}
-                  <Text style={styles.badgeText}>{getPlayerCountText(game.minPlayers, game.maxPlayers)}</Text>
-                </View>
-                <View style={[styles.badge, landscape && { paddingHorizontal: 4 }]}>
-                  {!landscape && <IconSymbol name="iphone" size={15} color="white" />}
-                  <Text style={styles.badgeText}>1 phone</Text>
-                </View>
-              </View>
-            </View>
-            <View style={[styles.introPanel, splitIntro && { flex: 1, marginTop: 0 }, shortIntro && { gap: 8 }]}>
-              <View testID="game-detail-instructions" style={{ gap: 4 }}>
-                {!landscape && <Text style={styles.introHeading}>How close can you get?</Text>}
-                {landscape
-                  ? available >= 196 && <Text style={styles.introBody}>Recreate the color from memory.</Text>
-                  : <Text style={styles.introBody}>Memorize the color. Mix it from memory, then see how close you came.</Text>}
-              </View>
-              <View testID="color-intro-steps" style={styles.stepsRow}>
-                {colorSteps.map(({ label, icon: Icon, color }, index) => (
-                  <View key={label} testID={`instruction-step-${index + 1}`}
-                    style={[styles.colorStep, shortIntro && { minHeight: 56, gap: 4 }]}>
-                    <Icon color={color} size={shortIntro ? 18 : 22} />
-                    <Text style={styles.stepLabel}>{index + 1} · {label}</Text>
-                  </View>
-                ))}
-              </View>
-              <View style={[{ gap: 12, marginTop: 8 }, shortIntro && { gap: 8, marginTop: 12 }, landscape && { flexDirection: 'row' }]}>
-                <TouchableOpacity testID="game-detail-play-solo" accessibilityRole="button" onPress={playSolo}
-                  style={[styles.colorSolo, shortIntro && { minHeight: 48 }, landscape && { flex: 1 }]}>
-                  <IconSymbol name="play.fill" size={24} color="white" />
-                  <Text style={[styles.soloLabel, landscape && { fontSize: 17 }]}>Play Solo</Text>
-                </TouchableOpacity>
-                <TouchableOpacity testID="game-detail-mode-singleDevice" accessibilityRole="button"
-                  onPress={() => handleModeSelect(GameMode.singleDevice)}
-                  style={[styles.colorGroup, shortIntro && { minHeight: 56 }, landscape && styles.sideBySide]}>
-                  <IconSymbol name="person.2.fill" size={22} color="white" />
-                  <View style={landscape ? { flexShrink: 1 } : { flex: 1 }}>
-                    <Text style={styles.groupLabel}>Play together</Text>
-                    {!landscape && <Text style={styles.groupHint}>Choose players and settings</Text>}
-                  </View>
-                  {!landscape && <IconSymbol name="chevron.right" size={20} color="white" />}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        ) : <>
           {artwork}
           <View style={styles.section}>
-            {!supportsSolo && <Text style={styles.sectionTitle}>{isWeb ? 'Ready to play?' : 'Choose a Mode'}</Text>}
+            {!supportsSolo && <Text style={styles.sectionTitle}>Choose a Mode</Text>}
 
             <View style={styles.modesContainer}>
               {supportsSolo && (
@@ -281,7 +193,7 @@ export default function GameDetailScreen() {
                   <IconSymbol name="play.fill" size={28} color="white" />
                 </TouchableOpacity>
               )}
-              {(isWeb ? [GameMode.singleDevice] : game.supportedModes).map(mode => {
+              {game.supportedModes.map(mode => {
                 const modeDetails = GameModeDetails[mode];
                 const modeAccent = modeDetails.accentColor;
                 const isSoloSetup = supportsSolo && mode === GameMode.singleDevice;
@@ -291,7 +203,7 @@ export default function GameDetailScreen() {
                     key={mode}
                     testID={`game-detail-mode-${mode}`}
                     accessibilityRole="button"
-                    style={[styles.modeCard, isWeb && !isSoloSetup && { minHeight: 104, backgroundColor: WebDesign.primary, borderRadius: 20 }]}
+                    style={styles.modeCard}
                     activeOpacity={0.7}
                     onPress={() => handleModeSelect(mode)}
                   >
@@ -308,11 +220,11 @@ export default function GameDetailScreen() {
                     </View>
 
                     <View style={styles.modeTextContainer}>
-                      <Text style={[styles.modeTitle, isWeb && !isSoloSetup && styles.soloTitle]}>
-                        {isSoloSetup ? 'Game Setup' : isWeb ? 'Play Now' : modeDetails.title}
+                      <Text style={styles.modeTitle}>
+                        {isSoloSetup ? 'Game Setup' : modeDetails.title}
                       </Text>
-                      <Text style={[styles.modeSubtitle, isWeb && !isSoloSetup && { color: '#EAF1FF' }]} numberOfLines={2}>
-                        {isSoloSetup ? 'Choose players and settings' : isWeb ? 'Play together on one device' : modeDetails.subtitle}
+                      <Text style={styles.modeSubtitle} numberOfLines={2}>
+                        {isSoloSetup ? 'Choose players and settings' : modeDetails.subtitle}
                       </Text>
                     </View>
 
@@ -338,7 +250,6 @@ export default function GameDetailScreen() {
               ))}
             </View>
           </View>
-        </>}
         {/* Keep ads with the game's instructions, away from navigation/results. */}
         <AdBanner />
       </ScrollView>
@@ -347,26 +258,7 @@ export default function GameDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  introColumns: { flexDirection: 'row', gap: 24, alignItems: 'center', justifyContent: 'center' },
-  introArt: { flex: 1, minWidth: 0 },
-  shortArt: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  shortBadges: { flexDirection: 'column', alignItems: 'flex-start', marginTop: 0 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1E1F30', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16 },
-  badgeText: { ...WebDesign.numbers, fontSize: 12, fontWeight: '600', color: '#F4F7FC' },
-  introPanel: { marginTop: 12, gap: 12, minWidth: 0 },
-  introHeading: { fontFamily: 'Viral-Black', color: 'white', fontSize: 22, lineHeight: 28 },
-  introBody: { fontSize: 15, lineHeight: 21, color: '#C7D0E2' },
-  stepsRow: { flexDirection: 'row', gap: 8 },
-  colorStep: { flex: 1, borderRadius: 16, gap: 8, minHeight: 76, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: WebDesign.panel.backgroundColor },
-  stepLabel: { color: 'white', textAlign: 'center', fontSize: 14, fontFamily: 'Viral-Bold' },
-  colorSolo: { ...WebDesign.action, minHeight: 56, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
-  sideBySide: { flex: 1, minHeight: 48, gap: 8, paddingHorizontal: 4, justifyContent: 'center' },
-  soloLabel: { color: 'white', fontFamily: 'Viral-Black', fontSize: 20 },
-  colorGroup: { ...WebDesign.panel, borderRadius: 16, minHeight: 68, flexDirection: 'row', gap: 12, alignItems: 'center', paddingHorizontal: 16 },
-  groupLabel: { fontFamily: 'Viral-Bold', fontSize: 17, color: 'white' },
-  groupHint: { color: '#C7D0E2', fontSize: 13, lineHeight: 18 },
-  soloCard: { minHeight: 80, backgroundColor: isWeb ? WebDesign.primary : '#2465DC', borderRadius: 20 },
+  soloCard: { minHeight: 80, backgroundColor: '#2465DC', borderRadius: 20 },
   soloTitle: { fontSize: 22, fontWeight: '700' },
   container: {
     flex: 1,
@@ -500,7 +392,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: isWeb ? WebDesign.primary : '#2465DC',
+    backgroundColor: '#2465DC',
     justifyContent: 'center',
     alignItems: 'center',
   },

@@ -2,6 +2,18 @@ import fs from 'fs';
 import path from 'path';
 import { GAME_LIBRARY_CSS } from '../components/GameLibraryWebStyles';
 import { Games, GamesDefinitions } from '../models/AppModels';
+import { webGameGuides } from '../constants/WebGameGuides';
+
+jest.mock('react-native', () => ({ Platform: { OS: 'web' } }));
+
+test('every web game has a three-step guide and a single-phone route', () => {
+  expect(Object.keys(webGameGuides).sort()).toEqual(GamesDefinitions.map(g => g.id.id).sort());
+  for (const { id: game } of GamesDefinitions) {
+    expect(webGameGuides[game.id]).toHaveLength(3);
+    expect(game.supportedModes).toContain('singleDevice');
+  }
+  expect(JSON.stringify(webGameGuides.sound_match)).not.toMatch(/\d+\s*Hz/i);
+});
 
 test('web grid is responsive in the exported HTML without measuring the viewport', () => {
   expect(GAME_LIBRARY_CSS).toContain('display: grid');
@@ -14,7 +26,7 @@ test('web grid is responsive in the exported HTML without measuring the viewport
   expect(source).toContain("if (Platform.OS === 'web') return;");
 });
 
-test('all 16 game heroes have a generated asset and a recorded prompt', () => {
+test('the 16 original native heroes have a generated asset and a recorded prompt', () => {
   const root = path.join(__dirname, '../../..');
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/hero-prompts-2026-09-06.json'), 'utf8'));
   expect(manifest.assets).toHaveLength(16);
@@ -30,7 +42,8 @@ test('all 16 game heroes have a generated asset and a recorded prompt', () => {
 });
 
 test('every home tile has its own illustrated WebP cover', () => {
-  expect(GamesDefinitions).toHaveLength(16);
+  expect(GamesDefinitions).toHaveLength(19);
+  expect(GamesDefinitions.slice(-2).map(item => item.id.id)).toEqual(['pass_guess', 'ten_tangle']);
 
   // Jest maps each imported image to 1, so also check the literal Metro asset paths.
   const model = fs.readFileSync(path.join(__dirname, '../models/AppModels.ts'), 'utf8');

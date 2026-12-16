@@ -4,7 +4,7 @@ import { Colors } from '@/src/theme/Colors';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { shuffled } from '@/src/utils/partyRounds';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { Modal, View, Text, StyleSheet, ScrollView, Pressable, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, TextInput } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ResultsScoreboard, RankEntry } from './ResultsScoreboard';
@@ -25,6 +25,70 @@ interface PassGuessAnswer {
   id: string;
   playerID: string;
   text: string;
+}
+
+
+function AnswerCard({ answers, players, prompt, guesses, statement, assign, submit }: {
+  answers: PassGuessAnswer[];
+  players: GameSession['players'];
+  prompt: string;
+  guesses: Record<string, string>;
+  statement: boolean;
+  assign: (answer: string, player: string) => void;
+  submit: () => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const answer = answers[index];
+  const count = answers.length;
+  const assigned = Object.keys(guesses).length;
+  if (!answer) return null;
+
+  return <View style={styles.webRound}>
+    <ScrollView key={answer.id} contentContainerStyle={styles.answerStage} showsVerticalScrollIndicator>
+      <Text style={styles.webPrompt}>{prompt}</Text>
+      <View style={styles.paper}>
+        <Text style={styles.paperTag}>{statement ? 'STATEMENT' : 'ANSWER'} {index + 1} / {count}</Text>
+        <Text accessibilityLiveRegion="polite" testID="pass-guess-active-answer"
+          style={[styles.paperAnswer, answer.text.length > 35 && { fontSize: 24, lineHeight: 29 }]}>{answer.text}</Text>
+        <Text style={styles.paperHint}>Who wrote this?</Text>
+        <View style={styles.authors}>
+          {players.map(p => {
+            const selected = guesses[answer.id] === p.id;
+            const previous = answers.findIndex(a => guesses[a.id] === p.id);
+            return <Pressable key={p.id} testID={`pass-guess-chip-${answer.id}-${p.id}`}
+              accessibilityRole="button" accessibilityState={{ selected }}
+              accessibilityLabel={p.displayName + (previous >= 0 && !selected ? ', swap with answer ' + (previous + 1) : '')}
+              style={[styles.author, selected && styles.authorSelected]}
+              onPress={() => {
+                assign(answer.id, p.id);
+                // Swapping with an assigned author may free their former answer.
+                const next = previous >= 0 && !guesses[answer.id] ? previous
+                  : answers.findIndex(a => a.id !== answer.id && !guesses[a.id]);
+                if (next >= 0) setIndex(next);
+              }}>
+              <Text style={styles.authorName}>{selected ? '✓ ' : ''}{p.displayName}</Text>
+              {!selected && previous >= 0 && <Text style={styles.previousChoice}>Swap · #{previous + 1}</Text>}
+            </Pressable>;
+          })}
+        </View>
+      </View>
+    </ScrollView>
+    <View style={styles.stepRow}>
+      <Pressable testID="pass-guess-previous" accessibilityRole="button" style={styles.stepButton}
+        onPress={() => setIndex((index + count - 1) % count)}>
+        <Text style={styles.primaryBtnText}>Previous</Text>
+      </Pressable>
+      <Pressable testID="pass-guess-next" accessibilityRole="button" style={styles.stepButton}
+        onPress={() => setIndex((index + 1) % count)}>
+        <Text style={styles.primaryBtnText}>Next</Text>
+      </Pressable>
+    </View>
+    {assigned === count ? (
+      <Pressable testID="pass-guess-submit-guesses" accessibilityRole="button" style={styles.primaryBtn} onPress={submit}>
+        <Text style={styles.primaryBtnText}>Check guesses</Text>
+      </Pressable>
+    ) : <Text style={styles.assignedSummary}>{assigned} of {count} assigned</Text>}
+  </View>;
 }
 
 const PREDEFINED_QUESTIONS = [
@@ -88,9 +152,6 @@ export function PassGuessSession({ session }: Props) {
   const [allPlayerGuesses, setAllPlayerGuesses] = useState<Record<string, Record<string, string>>>({});
   /** Guesses the current active guesser has made */
   const [currentGuesses, setCurrentGuesses] = useState<Record<string, string>>({});
-  // Five or more possible authors per answer would repeat a long grid of names.
-  const useNamePicker = isWeb && session.players.length >= 6;
-  const [openAnswer, setOpenAnswer] = useState<PassGuessAnswer | null>(null);
   const [scores, setScores] = useState<Record<string, number>>({});
 
   const [showPrivacyScreen, setShowPrivacyScreen] = useState(false);
@@ -117,7 +178,7 @@ export function PassGuessSession({ session }: Props) {
 
   // Web keyboard controls
   useEffect(() => {
-    if (!isWeb || typeof window === 'undefined' || openAnswer) return;
+    if (!isWeb || typeof window === 'undefined') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't intercept typing when in text input
@@ -146,7 +207,7 @@ export function PassGuessSession({ session }: Props) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showPrivacyScreen, phase, currentAnswer, currentGuesses, allCurrentAnswersAssigned, visibleAnswers, openAnswer]);
+  }, [showPrivacyScreen, phase, currentAnswer, currentGuesses, allCurrentAnswersAssigned, visibleAnswers]);
 
   const handleStartRound = () => {
     if (playMode === 'classic' && useCustom && !customQuestion.trim()) return;
@@ -204,8 +265,17 @@ export function PassGuessSession({ session }: Props) {
 
   const handleGuessAssign = (answerId: string, playerId: string) => {
     Haptics.selectionAsync(); AudioManager.play('buttonTap', 0.5);
-    setCurrentGuesses(prev => ({ ...prev, [answerId]: playerId }));
-    if (useNamePicker) setOpenAnswer(null);
+    setCurrentGuesses(prev => {
+      const next = { ...prev, [answerId]: playerId };
+      if (isWeb) {
+        const previous = Object.keys(prev).find(id => id !== answerId && prev[id] === playerId);
+        if (previous) {
+          if (prev[answerId]) next[previous] = prev[answerId];
+          else delete next[previous];
+        }
+      }
+      return next;
+    });
   };
 
   const handleSubmitCurrentGuesses = () => {
@@ -423,7 +493,14 @@ export function PassGuessSession({ session }: Props) {
         )}
 
         {/* ══════════════════════════ GUESSING ══════════════════════════ */}
-        {phase === 'hostGuessing' && (
+        {phase === 'hostGuessing' && isWeb && (
+          <AnswerCard key={currentPlayer.id} answers={visibleAnswers}
+            players={session.players.filter(p => p.id !== currentPlayer.id)}
+            prompt={playMode === 'classic' ? activeQuestion : 'Who said it?'}
+            statement={playMode === 'whoSaidIt'} guesses={currentGuesses}
+            assign={handleGuessAssign} submit={handleSubmitCurrentGuesses} />
+        )}
+        {phase === 'hostGuessing' && !isWeb && (
           <View style={{ flex: 1 }}>
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
               {/* Turn header */}
@@ -438,7 +515,7 @@ export function PassGuessSession({ session }: Props) {
                   </Text>
                 </HStack>
                 <Text style={[styles.questionPrompt, { fontSize: 14, marginTop: 10 }]}>
-                  {useNamePicker ? 'Tap each answer to choose a player. Your own answer is hidden.' : playMode === 'whoSaidIt'
+                  {playMode === 'whoSaidIt'
                     ? 'Guess who wrote each statement (yours is hidden).'
                     : 'Guess who wrote each answer (yours is hidden).'}
                 </Text>
@@ -457,23 +534,6 @@ export function PassGuessSession({ session }: Props) {
 
               {visibleAnswers.map((ans, idx) => {
                 const assigned = currentGuesses[ans.id];
-                if (useNamePicker) {
-                  const name = session.players.find(player => player.id === assigned)?.displayName;
-                  return (
-                    <Pressable key={ans.id} testID={`pass-guess-pick-${idx}`} accessibilityRole="button"
-                      accessibilityState={{ expanded: openAnswer?.id === ans.id }}
-                      onPress={() => setOpenAnswer(ans)}
-                      style={[styles.answerButton, assigned && styles.matched]}>
-                      <View style={{ flex: 1, gap: 8 }}>
-                        <Text style={styles.answerText}>{ans.text}</Text>
-                        <Text style={[styles.playerLabel, assigned && { color: WebDesign.success }]}>
-                          {name || 'Choose a player'}
-                        </Text>
-                      </View>
-                      <IconSymbol name="chevron.down" size={18} color={WebDesign.accent} />
-                    </Pressable>
-                  );
-                }
                 return (
                   <View key={ans.id} style={[styles.card, assigned ? styles.cardAssigned : null, { padding: 14 }]}>
                     <View style={styles.answerHeaderRow}>
@@ -521,39 +581,6 @@ export function PassGuessSession({ session }: Props) {
               })}
             </ScrollView>
 
-            {openAnswer && (
-              <Modal transparent visible animationType="none" onRequestClose={() => setOpenAnswer(null)}>
-                <View style={styles.pickerBackdrop}>
-                  <Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={() => setOpenAnswer(null)} />
-                  <View style={styles.pickerPanel} testID="pass-guess-picker">
-                    <HStack>
-                      <Text accessibilityRole="header" style={styles.answerText}>Who wrote this?</Text>
-                      <Pressable accessibilityRole="button" accessibilityLabel="Close player list"
-                        testID="pass-guess-close" onPress={() => setOpenAnswer(null)} style={styles.closePicker}>
-                        <IconSymbol name="xmark" size={18} color="#fff" />
-                      </Pressable>
-                    </HStack>
-                    <Text style={styles.pickerAnswer} numberOfLines={3}>{openAnswer.text}</Text>
-                    <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }}>
-                      {session.players.map((p, index) => {
-                        if (p.id === currentPlayer.id) return null;
-                        const selected = currentGuesses[openAnswer.id] === p.id;
-                        return (
-                          <Pressable key={p.id} testID={`pass-guess-chip-${openAnswer.id}-${p.id}`}
-                            accessibilityRole="button" accessibilityState={{ selected }}
-                            onPress={() => handleGuessAssign(openAnswer.id, p.id)}
-                            style={[styles.playerOption, selected && styles.matched]}>
-                            <View style={[styles.dotIndicator, { backgroundColor: getPlayerColor(index) }]} />
-                            <Text style={[styles.answerText, { flex: 1 }]}>{p.displayName}</Text>
-                            {selected && <IconSymbol name="checkmark" size={18} color={WebDesign.success} />}
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
-                  </View>
-                </View>
-              </Modal>
-            )}
             <View style={styles.stickyBottom}>
               <Pressable
                 testID="pass-guess-submit-guesses"
@@ -713,14 +740,23 @@ const styles = StyleSheet.create({
   answerNumBadgeDone: { backgroundColor: 'rgba(48,209,88,0.15)', borderColor: 'rgba(48,209,88,0.35)' },
   answerNumText: { color: 'rgba(255,255,255,0.55)', fontSize: 10, fontWeight: '700' },
   answerText: { color: 'white', fontSize: 16, fontFamily: 'Viral-Black', lineHeight: 24 },
-  answerButton: { ...WebDesign.panel, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, marginBottom: 12 },
-  playerLabel: { fontWeight: '600', fontSize: 14, lineHeight: 20, color: WebDesign.accent },
-  pickerBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', alignItems: 'center', padding: 16 },
-  pickerPanel: { ...WebDesign.panel, width: '100%', maxWidth: 480, maxHeight: '100%', padding: 16, paddingTop: 8 },
-  closePicker: { width: WebDesign.touchSize, height: WebDesign.touchSize, alignItems: 'center', justifyContent: 'center' },
-  pickerAnswer: { color: '#CED0E4', fontSize: 15, lineHeight: 20, marginBottom: 16 },
-  playerOption: { ...WebDesign.rowOutline, flexDirection: 'row', gap: 12, alignItems: 'center', borderRadius: 12, padding: 12, minHeight: WebDesign.touchSize },
-  matched: { borderColor: WebDesign.success, backgroundColor: '#133032' },
+  webRound: { flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingVertical: 16, gap: 14 },
+  answerStage: { flexGrow: 1, gap: 16 },
+  webPrompt: { fontSize: 23, lineHeight: 27, fontFamily: 'Viral-Bold', color: '#fff', textAlign: 'center' },
+  paper: { flexGrow: 1, padding: 16, borderRadius: 26, backgroundColor: '#F8F7FF', justifyContent: 'center', gap: 15 },
+  paperTag: { textAlign: 'center', color: '#5339AB', letterSpacing: 1.5, fontWeight: '700', fontSize: 13 },
+  paperAnswer: { textAlign: 'center', color: '#1C1B30', fontFamily: 'Viral-Black', fontSize: 34, lineHeight: 39 },
+  paperHint: { color: '#515572', fontSize: 15, textAlign: 'center' },
+  authors: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
+  author: { flexBasis: '46%', flexGrow: 1, minWidth: 0, minHeight: 54, padding: 9, borderRadius: 16,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEECF8', borderWidth: 1, borderColor: '#D8D9EA' },
+  authorName: { fontFamily: 'Viral-Bold', textAlign: 'center', fontSize: 17, color: '#251E34' },
+  authorSelected: { backgroundColor: '#FFD381', borderColor: '#BC8327' },
+  previousChoice: { color: '#5B5084', fontSize: 12 },
+  stepRow: { flexDirection: 'row', gap: 10 },
+  stepButton: { flex: 1, backgroundColor: '#282F45', borderRadius: 17, minHeight: 52, alignItems: 'center',
+    justifyContent: 'center', ...WebDesign.rowOutline },
+  assignedSummary: { minHeight: 48, lineHeight: 48, color: '#C6C9DC', fontSize: 15, textAlign: 'center' },
   
   // Compact Choice Chips Grid Style
   compactChipsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

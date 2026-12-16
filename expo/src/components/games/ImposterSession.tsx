@@ -2,6 +2,8 @@ import { AudioManager } from '@/src/services/AudioManager';
 import { useGameActivity, GAME_UI } from './GameActivity';
 import { ImposterWordTranslation } from './ImposterWordTranslation';
 import { Colors } from '@/src/theme/Colors';
+import { isWeb } from '@/src/utils/platform';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { getImposterOutcome } from '@/src/utils/imposterOutcome';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator } from 'react-native';
@@ -26,6 +28,62 @@ const COLORS = [
 
 function getPlayerColor(index: number) {
   return COLORS[index % COLORS.length];
+}
+
+function PrivateRole({ name, next, word, category, onPass }: {
+  name: string; next?: string; word: string; category: string; onPass: () => void;
+}) {
+  const [holding, setHolding] = useState(false);
+  const [seen, setSeen] = useState(false);
+  function reveal() { setHolding(true); setSeen(true); }
+  function hide() { setHolding(false); }
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.addEventListener('blur', hide);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      window.removeEventListener('blur', hide);
+      document.removeEventListener('visibilitychange', hide);
+    };
+  }, []);
+  return <View style={styles.privacy}>
+    <ScrollView style={styles.rolePanel} contentContainerStyle={styles.privateBody}>
+      {holding ? <>
+        <Text style={styles.privateTag}>{word ? 'SECRET WORD' : 'YOUR ROLE'}</Text>
+        <Text style={styles.privateTitle} testID="imposter-role" accessibilityLiveRegion="polite">{word || 'Imposter'}</Text>
+        <Text style={styles.privateHint}>{word ? 'Give one clue without saying it.' : 'Blend in. Listen for clues.'}</Text>
+      </> : <>
+        <Text style={styles.privateTag}>For {name} only</Text>
+        <IconSymbol name="eye.fill" size={60} color="#FFAD9A" />
+        <Text style={styles.privateTitle}>Find out your role</Text>
+        <Text style={styles.privateHint}>Make sure no one else is looking.</Text>
+      </>}
+      <ImposterWordTranslation word={holding ? word : ''} category={category} concealed={!holding} />
+    </ScrollView>
+    <button type="button" data-testid="imposter-hold-to-reveal"
+      style={{ background: '#FFAD9A', minHeight: 56, borderRadius: 17, border: 0, color: '#251B21',
+        fontFamily: 'Viral-Bold', fontSize: 18, userSelect: 'none', WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none', touchAction: 'none', cursor: 'pointer' }}
+      onPointerDown={event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        reveal();
+      }}
+      onContextMenu={event => event.preventDefault()}
+      onPointerCancel={hide} onPointerUp={hide} onLostPointerCapture={hide} onBlur={hide}
+      onKeyDown={event => {
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+          if (!event.repeat) reveal();
+        }
+      }} onKeyUp={hide}>
+      {holding ? 'Release to hide' : 'Hold to reveal'}
+    </button>
+    <Pressable testID="imposter-got-it-button" accessibilityRole="button" disabled={!seen || holding}
+      style={[styles.privatePass, (!seen || holding) && { opacity: 0.55 }]} onPress={onPass}>
+      <Text style={styles.primaryBtnText}>{next ? 'Hide & pass to ' + next : 'Hide & finish'}</Text>
+    </Pressable>
+  </View>;
 }
 
 export function ImposterSession({ session }: Props) {
@@ -241,6 +299,11 @@ export function ImposterSession({ session }: Props) {
                 }
               }}
             />
+          ) : isWeb ? (
+            <PrivateRole key={currentPlayer.id} name={currentPlayer.displayName}
+              next={roundPlayers[activePlayerIndex + 1]?.displayName}
+              word={currentPlayer.id === imposterId ? '' : secretWord}
+              category={category} onPass={handleGotIt} />
           ) : (
             <ScrollView contentContainerStyle={styles.centerContent}>
               <LiquidGlass radius={24} style={styles.card}>
@@ -542,6 +605,13 @@ export function ImposterSession({ session }: Props) {
 }
 
 const styles = StyleSheet.create({
+  privacy: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', gap: 12, paddingVertical: 16 },
+  rolePanel: { ...WebDesign.panel, flex: 1, backgroundColor: '#1B2030' },
+  privateBody: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 12, padding: 14 },
+  privateTag: { color: '#FFAD9A', fontWeight: '700', fontSize: 13, letterSpacing: 1.5, textAlign: 'center', textTransform: 'uppercase' },
+  privateTitle: { color: '#FFF', fontFamily: 'Viral-Black', fontSize: 30, textAlign: 'center' },
+  privateHint: { color: '#B9C5DA', textAlign: 'center', fontSize: 15, lineHeight: 21 },
+  privatePass: { ...WebDesign.rowOutline, backgroundColor: '#282F45', minHeight: 54, borderRadius: 17, padding: 12, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, paddingHorizontal: 16 },
   scrollContent: { paddingBottom: 40, paddingTop: 20, maxWidth: 600, width: '100%', alignSelf: 'center' },
   centerContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 40, maxWidth: 600, width: '100%', alignSelf: 'center' },

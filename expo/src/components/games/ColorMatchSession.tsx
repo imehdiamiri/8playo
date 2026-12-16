@@ -84,6 +84,37 @@ function WebColorComparison({ result, compact }: { result: PlayerRoundResult; co
   </>;
 }
 
+function WebColorMixer({ color, round, dragging, children, submit }: {
+  color: string; round: string | null; dragging: boolean; children: React.ReactNode; submit: () => void;
+}) {
+  const [area, setArea] = useState({ width: 390, height: 600 });
+  const landscape = area.width >= 560 && area.height < 420;
+  const compact = area.height < 530;
+  // Keep full-width drag tracks even on the smallest portrait screens.
+  const reserved = compact ? 348 : 402;
+  const swatch = Math.max(78, Math.min(210, area.height - reserved));
+  const controls = <View style={[web.controls, compact && { gap: 6, paddingVertical: 8 }]}>
+    {children}
+  </View>;
+  const action = <GameActionButton testID="color-match-submit-button" onPress={submit} />;
+  const preview = <View testID="color-match-guess-swatch" style={[web.mixSwatch, { backgroundColor: color },
+    landscape ? { flex: 1 } : { height: swatch }]} />;
+  return <ScrollView scrollEnabled={!dragging} bounces={false} style={{ flex: 1, backgroundColor: '#0B0E16' }}
+    onLayout={e => setArea(e.nativeEvent.layout)} contentContainerStyle={[web.mixerFrame, compact && { paddingVertical: 8 }]}>
+    <View testID="color-match-studio" style={[web.mixer, landscape && { flexDirection: 'row', maxWidth: 820 }]}>
+      {landscape ? <>
+        <View style={{ flex: 1, gap: WebDesign.actionGap }}>{preview}{action}</View>
+        <View style={{ flex: 1.6 }}>{controls}</View>
+      </> : <>
+        {round && !compact && <Text style={web.mixLabel}>Mix from memory · Round {round}</Text>}
+        {preview}
+        {controls}
+        <View style={{ marginTop: WebDesign.actionGap - 12 }}>{action}</View>
+      </>}
+    </View>
+  </ScrollView>;
+}
+
 export function ColorMatchSession({ session }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const { height: viewportHeight } = useWindowDimensions();
@@ -359,10 +390,8 @@ export function ColorMatchSession({ session }: Props) {
   if (phase === 'recreate') {
     const guessHsl = hsvToHsl(currentGuess.h, currentGuess.s, currentGuess.b);
 
-    return (
-      <MatchStudio scrollEnabled={!isDragging} kind="color" step={1} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-        <MatchPreview color={guessHsl} />
-        <GameControlCard>
+    const sliders = (
+        <>
           {/* Hue Slider */}
           <GameSlider
             onDraggingChange={setIsDragging}
@@ -428,7 +457,16 @@ export function ColorMatchSession({ session }: Props) {
               />
             )}
           />
-        </GameControlCard>
+        </>
+    );
+    if (isWeb) return <WebColorMixer color={guessHsl} dragging={isDragging} submit={handleSubmitGuess}
+      round={maxRounds > 1 ? `${roundIdx + 1} / ${maxRounds}` : null}>
+      {sliders}
+    </WebColorMixer>;
+    return (
+      <MatchStudio scrollEnabled={!isDragging} kind="color" step={1} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
+        <MatchPreview color={guessHsl} />
+        <GameControlCard>{sliders}</GameControlCard>
         <GameActionButton testID="color-match-submit-button" onPress={handleSubmitGuess} />
       </MatchStudio>
     );
@@ -515,6 +553,11 @@ export function ColorMatchSession({ session }: Props) {
 }
 
 const web = StyleSheet.create({
+  mixerFrame: { flexGrow: 1, justifyContent: 'center', padding: 16 },
+  mixer: { width: '100%', maxWidth: 460, alignSelf: 'center', gap: 12 },
+  mixLabel: { color: '#B9ACF9', fontFamily: 'Viral-Bold', fontSize: 16, textAlign: 'center' },
+  mixSwatch: { borderRadius: 22, borderColor: '#FFFFFF36', borderWidth: 1 },
+  controls: { ...WebDesign.panel, backgroundColor: '#1B2030', paddingHorizontal: 12, paddingVertical: 16, gap: 12 },
   result: { padding: 0, gap: 8 },
   meter: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   meterText: { position: 'absolute', top: '16%', bottom: 0, justifyContent: 'center', alignItems: 'center', gap: 2 },
