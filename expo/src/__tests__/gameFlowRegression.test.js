@@ -9,6 +9,7 @@ jest.mock('@/src/components/games/SharedGameComponents',()=>({GamePassPhoneView:
 jest.mock('@/src/contexts/GameSkipContext',()=>({useRegisterSkip:()=>()=>{}}));
 jest.mock('@/src/utils/safeHaptics',()=>({notificationAsync:()=>{},impactAsync:()=>{},selectionAsync:()=>{},NotificationFeedbackType:{},ImpactFeedbackStyle:{}}));
 jest.mock('@/src/services/AudioManager',()=>({AudioManager:{play:jest.fn()}}));
+jest.mock('react-native-svg', () => ({ __esModule: true, default: 'Svg', Path: 'Path' }));
 const {ColorTrapSession}=require('@/src/components/games/ColorTrapSession');
 jest.mock('@/src/services/GameAudio',()=>({Audio:{}}));
 jest.mock('@/src/components/games/ResultsScoreboard',()=>({ResultsScoreboard:'Scoreboard'}));
@@ -21,6 +22,68 @@ jest.mock('@/src/utils/browserRecordingPlayback',()=>({BrowserRecordingPlayback:
 }}));
 jest.mock('@/src/components/games/GameIllustrations',()=>({DrumIllustration:'DrumVector'}));
 const {DrumChallengeSession}=require('@/src/components/games/DrumChallengeSession');
+jest.mock('@/src/hooks/useGameSync', () => ({
+  useGameSync: (_mode, _sync, _setSync, sendAction) => ({ sendAction, isHost: true, isMultiplayer: false }),
+}));
+jest.mock('@/src/store/useMultiplayerStore', () => ({ useMultiplayerStore: () => ({ localPlayerId: 'a' }) }));
+jest.mock('@/src/hooks/useCompetitiveRound', () => ({
+  useCompetitiveRound: () => ({ localPlayerId: 'a', roundState: { scheduledStartAt: 0 }, seed: 0 }),
+}));
+jest.mock('@/src/services/ServerClock', () => ({ getServerNow: Date.now }));
+jest.mock('@/src/components/LiquidGlass',()=>({LiquidGlass:'Glass'}));
+const { GuessTheSecondsSession } = require('@/src/components/games/GuessTheSecondsSession');
+const { ReactionTimeSession } = require('@/src/components/games/ReactionTimeSession');
+
+describe('web attempt feedback', () => {
+  let screen;
+  const find = testID => screen.root.findByProps({ testID });
+  const press = testID => act(async () => find(testID).props.onPress());
+  const advance = ms => act(async () => { jest.advanceTimersByTime(ms); });
+  const start = async (component, id) => {
+    const session = { game: { id }, mode: 'singleDevice', players: [{ id: 'a', displayName: 'Alice' }] };
+    await act(async () => { screen = create(React.createElement(component, { session })); });
+  };
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(async () => {
+    if (screen) await act(async () => screen.unmount());
+    screen = null;
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+  test.each([[14700, '0.3s early'], [15000, 'Right on time!'], [15010, '0.01s late']])(
+    'Guess the Seconds shows the signed difference after %i ms', async (ms, label) => {
+      await start(GuessTheSecondsSession, 'guess_the_seconds');
+      await press('guess-seconds-start-button');
+      await advance(ms);
+      await press('guess-seconds-stop-button');
+      expect(find('guess-seconds-delta').props.children).toBe(label);
+    },
+  );
+  test('Reaction Time shows fouls, pending slots and valid taps in order', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0.5);
+    await start(ReactionTimeSession, 'reaction_time');
+    await act(async () => screen.root.findByType('Ready').props.onReady());
+    await press('reaction-time-press');
+    expect(find('reaction-attempt-1').props.children).toBe('Too early');
+    expect(find('reaction-attempt-2').props.children).toBe('—');
+    await press('reaction-time-continue-button');
+    await advance(5250);
+    await press('reaction-time-press');
+    expect(find('reaction-attempt-1').props.children).toBe('Too early');
+    expect(find('reaction-attempt-2').props.children).toBe('250 ms');
+    expect(find('reaction-attempt-3').props.children).toBe('—');
+  });
+  test.each([[-8000, 0], [-125, 37.5], [0, 50], [125, 62.5], [1500, 100]])(
+    'Drum Challenge plots a signed %i ms offset after the tap', async (ms, left) => {
+      await start(DrumChallengeSession, 'drum_challenge');
+      await act(async () => screen.root.findByType('Ready').props.onReady());
+      await advance(16000 + ms);
+      expect(screen.root.findAllByProps({ testID: 'drum-timing-line' })).toHaveLength(0);
+      await press('drum-challenge-tap-btn');
+      expect(find('drum-tap-marker').props.style[1].left).toBe(`${left}%`);
+    },
+  );
+});
 test.each(['whitney','metronome'])('Drum %s plays one web hit for an accepted tap, not two rapid taps', async drumMode => {
  jest.useFakeTimers(); let screen;
  const {playWebDrumHit}=require('@/src/utils/browserMediaAdapter'); playWebDrumHit.mockClear();
@@ -94,7 +157,6 @@ test('Color Trap completes both players and shows final results',async()=>{
  jest.useRealTimers();
 });
 jest.mock('@/src/components/games/ResultsScoreboard',()=>({ResultsScoreboard:'Scoreboard'}));
-jest.mock('@/src/components/LiquidGlass',()=>({LiquidGlass:'Glass'}));
 jest.mock('@/src/services/ImposterWords',()=>({imposterWordPicker:{draw:async()=> 'Apple'}}));
 jest.mock('@/src/components/games/ImposterWordTranslation',()=>({ImposterWordTranslation:'Translation'}));
 const {ImposterSession}=require('@/src/components/games/ImposterSession');

@@ -1,5 +1,7 @@
 import { useGameActivity } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform, PanResponder, PanResponderInstance } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
@@ -106,6 +108,7 @@ export function DrawRushSession({ session }: Props) {
   const [concept, setConcept] = useState('');
   const [usedConcepts, setUsedConcepts] = useState<Set<string>>(new Set());
   const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [clearedDrawing, setClearedDrawing] = useState<Stroke[] | null>(null);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
   const [brushColor, setBrushColor] = useState('#fff');
   const [brushWidth] = useState(6);
@@ -130,6 +133,23 @@ export function DrawRushSession({ session }: Props) {
 
   const currentStrokeRef = useRef<Stroke | null>(null);
 
+  // Only the completed strokes of this turn can be restored. A new pen
+  // gesture starts a fresh drawing, so restoring can never erase newer work.
+  useEffect(() => {
+    if (!clearedDrawing) return;
+    if (phase !== 'drawing') {
+      setClearedDrawing(null);
+      return;
+    }
+    const timeout = setTimeout(() => setClearedDrawing(null), 5000);
+    return () => clearTimeout(timeout);
+  }, [clearedDrawing, phase]);
+
+  const clearCanvas = () => {
+    if (isWeb && strokes.length) setClearedDrawing(strokes);
+    setStrokes([]);
+  };
+
   const panResponder = useRef<PanResponderInstance>(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -137,6 +157,7 @@ export function DrawRushSession({ session }: Props) {
       onPanResponderGrant: (evt) => {
         const { locationX, locationY } = evt.nativeEvent;
         if (locationX != null && locationY != null && !isNaN(locationX) && !isNaN(locationY)) {
+          if (isWeb) setClearedDrawing(null);
           const newStroke = { color: brushColorRef.current, width: brushWidthRef.current, points: [{ x: locationX, y: locationY }] };
           currentStrokeRef.current = newStroke;
           setCurrentStroke(newStroke);
@@ -395,9 +416,26 @@ export function DrawRushSession({ session }: Props) {
             </HorizontalStrip>
 
             <View style={st.toolsActions}>
-              <Pressable style={st.toolBtn} onPress={() => setStrokes(prev => prev.slice(0,-1))}><IconSymbol name="arrow.uturn.backward" size={18} color="#fff" /></Pressable>
-              <Pressable style={st.toolBtn} onPress={() => setStrokes([])}><IconSymbol name="trash" size={18} color={Colors.red} /></Pressable>
-              <Pressable testID="draw-rush-done-drawing" accessibilityRole="button" style={[st.actionBtn,{backgroundColor:'rgba(52,199,89,0.9)'}]} onPress={handleDoneDrawing}>
+              {clearedDrawing ? (
+                <Pressable testID="draw-rush-restore" accessibilityRole="button" style={st.restore}
+                  onPress={() => { setStrokes(clearedDrawing); setClearedDrawing(null); }}>
+                  <IconSymbol name="arrow.uturn.backward" size={18} color={WebDesign.success} />
+                  <Text accessibilityLiveRegion="polite" style={st.restoreText}>Restore drawing</Text>
+                </Pressable>
+              ) : (
+                <>
+                  <Pressable testID="draw-rush-undo" accessibilityRole="button" accessibilityLabel="Undo last stroke"
+                    style={st.toolBtn} disabled={isWeb && !strokes.length}
+                    onPress={() => setStrokes(prev => prev.slice(0,-1))}>
+                    <IconSymbol name="arrow.uturn.backward" size={18} color="#fff" />
+                  </Pressable>
+                  <Pressable testID="draw-rush-clear" accessibilityRole="button" accessibilityLabel="Clear drawing"
+                    style={st.toolBtn} disabled={isWeb && !strokes.length} onPress={clearCanvas}>
+                    <IconSymbol name="trash" size={18} color={isWeb ? WebDesign.error : Colors.red} />
+                  </Pressable>
+                </>
+              )}
+              <Pressable testID="draw-rush-done-drawing" accessibilityRole="button" style={[st.actionBtn,{backgroundColor:isWeb ? WebDesign.primary : 'rgba(52,199,89,0.9)'}]} onPress={handleDoneDrawing}>
                 <Text style={[st.toolTx,{color:'#fff'}]}>Done ✓</Text>
               </Pressable>
             </View>
@@ -579,7 +617,7 @@ const st = StyleSheet.create({
     overflow: 'hidden',
   },
   canvasContainer: { flex: 1, backgroundColor: '#1C1C1E', width: '100%' },
-  canvas: { flex: 1 },
+  canvas: { flex: 1, ...(isWeb && { touchAction: 'none' as const }) },
   
   drawHeaderOverlay: {
     position: 'absolute',
@@ -613,6 +651,12 @@ const st = StyleSheet.create({
   
   toolsActions: {flexDirection:'row',gap:12,paddingHorizontal:16,maxWidth:640,width:'100%',alignSelf:'center'},
   toolBtn:{alignItems:'center',justifyContent:'center',width:56,height:56,borderRadius:16,backgroundColor:'rgba(255,255,255,0.1)'},
+  restore: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    width: 124, minHeight: 56, paddingHorizontal: 8, borderRadius: 16,
+    backgroundColor: '#163534', borderWidth: 1, borderColor: WebDesign.success,
+  },
+  restoreText: { flexShrink: 1, color: WebDesign.success, fontFamily: 'Viral-Black', fontSize: 15, textAlign: 'center' },
   actionBtn:{flex:1,alignItems:'center',justifyContent:'center',height:56,borderRadius:16},
   toolTx:{fontSize:16,fontFamily:'Viral-Black'},
   

@@ -2,6 +2,8 @@ import { GameGrid } from './GameGrid';
 import { AudioManager } from '@/src/services/AudioManager';
 import { SecondaryPlayerLabel, useGameActivity } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 import { elapsedMs } from '@/src/utils/partyRounds';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions, Animated, ActivityIndicator } from 'react-native';
@@ -25,6 +27,19 @@ interface PlayerResult { playerId: string; missTaps: number; timeMs: number; cor
 
 const DEFAULT_GRID = 5;
 const DEFAULT_TILES = 8;
+
+function WebTarget({ preview, number }: { preview: boolean; number: number }) {
+  return (
+    <View testID="tap-prompt" style={st.prompt} accessibilityLiveRegion="polite">
+      {preview ? <Text style={st.promptLabel}>Memorize the numbers</Text> : <>
+        <Text style={st.promptLabel}>Next</Text>
+        <View style={st.target}>
+          <Text testID="tap-next-number" style={st.targetNumber}>{number}</Text>
+        </View>
+      </>}
+    </View>
+  );
+}
 
 function getConfig(session: GameSession) {
   const g = session.gameConfig?.gridSize ?? DEFAULT_GRID;
@@ -372,9 +387,14 @@ export function TapInOrderSession({ session }: Props) {
   };
 
   const { width: sw, height: sh } = useWindowDimensions();
-  const spacing = 6;
+  // In a short landscape viewport put the stats and Give Up beside the board.
+  const wide = isWeb && sh < 480 && sw >= 568;
+  const spacing = isWeb ? (Math.min(sw, sh) < 420 ? 4 : 8) : 6;
   const maxGridByHeight = Math.max(260, sh - 320);
-  const gridW = Math.min(Math.min(sw - 48, 400), maxGridByHeight);
+  const webRoom = sh - (wide ? 132 : 280) - (players.length > 1 ? 48 : 0);
+  const gridW = isWeb
+    ? Math.min(sw - (wide ? 288 : 32), 400, Math.max(160, webRoom))
+    : Math.min(Math.min(sw - 48, 400), maxGridByHeight);
   const tileSz = Math.floor((gridW - spacing * (GRID_SIZE - 1)) / GRID_SIZE);
 
   // ══════════════════════════════════════════════════════════
@@ -461,14 +481,14 @@ export function TapInOrderSession({ session }: Props) {
       return (
         <PhaseTransition phaseKey={`multi-play-${multiPhase}`} type="fade" style={st.container}>
           {/* Header */}
-          <View style={st.topBar}>
+          {!isWeb && <View style={st.topBar}>
             <View style={{ flex: 1 }}>
               <SecondaryPlayerLabel name={localPlayer?.displayName}><Text style={st.hName}>{localPlayer?.displayName || 'Player'}</Text></SecondaryPlayerLabel>
               <Text style={st.hSub}>
                 {isMultiPreview ? 'Memorize the numbers...' : `Next: ${multiNextExpected} · ${multiMissTaps} mistakes`}
               </Text>
             </View>
-          </View>
+          </View>}
 
           {/* Stats row */}
           <View style={st.statsRow}>
@@ -515,6 +535,7 @@ export function TapInOrderSession({ session }: Props) {
             </View>
           </View>
 
+          {isWeb && <WebTarget preview={isMultiPreview} number={multiNextExpected} />}
           {/* Grid */}
           <GameGrid columns={GRID_SIZE} width={gridW} gap={spacing}>
             {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, idx) => {
@@ -684,28 +705,28 @@ export function TapInOrderSession({ session }: Props) {
     return (
       <PhaseTransition phaseKey={`play-${phase}-${playerIndex}`} type="fade" style={st.container}>
         {/* Header */}
-        <View style={st.topBar}>
+        {!isWeb && <View style={st.topBar}>
           <View style={{ flex: 1 }}>
             <SecondaryPlayerLabel name={player.displayName}><Text style={st.hName}>{player.displayName}</Text></SecondaryPlayerLabel>
             <Text style={st.hSub}>
               {isPreview ? 'Memorize the numbers...' : `Next: ${nextExpected} · ${missTaps} mistakes`}
             </Text>
           </View>
-        </View>
+        </View>}
 
         {/* Stats row - matches iOS statCard layout */}
-        <View style={st.statsRow}>
-          <View style={[st.statCard, { backgroundColor: 'rgba(255,59,48,0.1)' }]}>
+        <View style={[st.statsRow, isWeb && { paddingVertical: 8 }, wide && st.sideStats]}>
+          <View testID={isWeb ? 'tap-mistakes' : undefined} style={[st.statCard, { backgroundColor: 'rgba(255,59,48,0.1)' }]}>
             <View style={st.statCardInner}>
-              <IconSymbol name="xmark.circle.fill" size={12} color={Colors.red} />
-              <Text style={[st.statVal, { color: Colors.red }]}>{missTaps}</Text>
+              <IconSymbol name="xmark.circle.fill" size={12} color={isWeb ? WebDesign.error : Colors.red} />
+              <Text style={[st.statVal, { color: isWeb ? WebDesign.error : Colors.red }]}>{missTaps}</Text>
             </View>
             <Text style={st.statLbl}>Mistakes</Text>
           </View>
           <View style={[st.statCard, { backgroundColor: 'rgba(52,199,89,0.1)' }]}>
             <View style={st.statCardInner}>
-              <IconSymbol name="checkmark.seal.fill" size={12} color={Colors.green} />
-              <Text style={[st.statVal, { color: Colors.green }]}>{correctCount}/{totalTargets}</Text>
+              <IconSymbol name="checkmark.seal.fill" size={12} color={isWeb ? WebDesign.success : Colors.green} />
+              <Text style={[st.statVal, { color: isWeb ? WebDesign.success : Colors.green }]}>{correctCount}/{totalTargets}</Text>
             </View>
             <Text style={st.statLbl}>Correct</Text>
           </View>
@@ -721,14 +742,14 @@ export function TapInOrderSession({ session }: Props) {
         </View>
 
         {/* Progress bar */}
-        <View style={st.progWrap}>
+        {!wide && <View style={[st.progWrap, isWeb && { paddingBottom: 0 }]}>
           <View style={st.progBg}>
             <Animated.View style={[st.progFill, {
-              width: progressAnim.interpolate({
+              width: isWeb && isPreview ? `${previewProgress * 100}%` : progressAnim.interpolate({
                 inputRange: [0, 1],
                 outputRange: ['1%', '100%'],
               }),
-              backgroundColor: isPreview ? undefined : Colors.green,
+              backgroundColor: isPreview ? undefined : isWeb ? WebDesign.success : Colors.green,
             }]}>
               {isPreview && (
                 <LinearGradient colors={[Colors.orange,'#FF2D55']} start={{x:0,y:0}} end={{x:1,y:0}}
@@ -736,8 +757,9 @@ export function TapInOrderSession({ session }: Props) {
               )}
             </Animated.View>
           </View>
-        </View>
+        </View>}
 
+        {isWeb && <WebTarget preview={isPreview} number={nextExpected} />}
         {/* Grid */}
         <GameGrid columns={GRID_SIZE} width={gridW} gap={spacing}>
           {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, idx) => {
@@ -768,6 +790,7 @@ export function TapInOrderSession({ session }: Props) {
 
             return (
               <Pressable key={idx} testID={`tap-cell-${idx}`} accessibilityRole="button" onPress={() => handleTap(idx)}
+                accessibilityLabel={isWeb ? `Row ${Math.floor(idx / GRID_SIZE) + 1}, column ${idx % GRID_SIZE + 1}${(isPreview || tappedCorrect) && num ? ', ' + num : ''}` : undefined}
                 disabled={isPreview || isTapped}
                 style={{ width: tileSz, height: tileSz }}>
                 <LinearGradient colors={colors} start={{x:0,y:0}} end={{x:1,y:1}}
@@ -789,9 +812,10 @@ export function TapInOrderSession({ session }: Props) {
 
         {/* Give Up button */}
         {phase === 'playing' && (
-          <Pressable style={st.giveUp} onPress={handleGiveUp}>
-            <IconSymbol name="flag.fill" size={14} color={Colors.red} />
-            <Text style={st.giveUpTx}>Give Up</Text>
+          <Pressable style={[st.giveUp, isWeb && st.webGiveUp, wide && st.sideGiveUp]}
+            testID={isWeb ? 'tap-give-up' : undefined} accessibilityRole={isWeb ? 'button' : undefined} onPress={handleGiveUp}>
+            <IconSymbol name="flag.fill" size={14} color={isWeb ? WebDesign.error : Colors.red} />
+            <Text style={[st.giveUpTx, isWeb && { color: WebDesign.error }]}>Give Up</Text>
           </Pressable>
         )}
 
@@ -849,7 +873,14 @@ export function TapInOrderSession({ session }: Props) {
 }
 
 const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: isWeb ? '#0B0E16' : '#000' },
+  prompt: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  promptLabel: { color: '#F4F7FC', fontFamily: 'Viral-Bold', fontSize: 18 },
+  target: { minWidth: 48, height: 40, paddingHorizontal: 8, borderRadius: 12, backgroundColor: WebDesign.primary, justifyContent: 'center' },
+  targetNumber: { ...WebDesign.numbers, color: '#FFF', fontSize: 26, fontFamily: 'Viral-Black', textAlign: 'center' },
+  sideStats: { position: 'absolute', left: 16, top: 8, width: 112, paddingHorizontal: 0, flexDirection: 'column', height: 208 },
+  webGiveUp: { minHeight: WebDesign.touchSize, marginTop: 12, marginHorizontal: 0, width: '90%', maxWidth: 400 },
+  sideGiveUp: { position: 'absolute', right: 16, width: 112, top: '40%', marginTop: 0 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   iconBox: { width: 100, height: 100, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   title: { color: '#fff', fontSize: 32, fontFamily: 'Viral-Black', marginTop: 16 },
@@ -871,7 +902,7 @@ const st = StyleSheet.create({
   statCard: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   statCardInner: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statVal: { fontSize: 14, fontFamily: 'Viral-Black', fontVariant: ['tabular-nums'] },
-  statLbl: { color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: '600', marginTop: 2 },
+  statLbl: { color: isWeb ? '#AAB8CD' : 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: '600', marginTop: 2 },
   progWrap: { paddingHorizontal: 16, paddingBottom: 12, maxWidth: 540, width: '100%', alignSelf: 'center' },
   progBg: { height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden' },
   progFill: { height: 6, borderRadius: 3 },

@@ -8,6 +8,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Audio } from '@/src/services/GameAudio';
 import { Colors } from '@/src/theme/Colors';
+import { GameDesign } from '@/src/theme/GameDesign';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ResultsScoreboard, RankEntry } from './ResultsScoreboard';
@@ -533,6 +535,26 @@ export function DrumChallengeSession({ session }: Props) {
 
   // ─── RESULT ───
   if (phase === 'result') {
+    if (isWeb) {
+      return (
+        <ScrollView style={{ backgroundColor: GameDesign.background }} contentContainerStyle={st.webFeedback}>
+          <Text style={st.scaleLabel}>Attempt {attemptIdx + 1} of {ATTEMPTS_PER_PLAYER}</Text>
+          {lastDiff === null ? (
+            <>
+              <Text style={[st.webDelta, { color: WebDesign.error }]}>Missed!</Text>
+              <Text style={st.scaleLabel}>No tap recorded</Text>
+            </>
+          ) : <BeatTiming diffMs={lastDiff} />}
+          <Pressable testID="drum-challenge-next-attempt" accessibilityRole="button"
+            style={({ pressed }) => [GAME_UI.primaryButton, WebDesign.action, { width: '100%', opacity: pressed ? 0.8 : 1 }]}
+            onPress={continueAfterAttempt}>
+            <Text style={[GAME_UI.buttonText, { color: 'white' }]}>
+              {(currentRecord?.attempts.length ?? 0) >= ATTEMPTS_PER_PLAYER ? 'See Result' : 'Next Attempt'}
+            </Text>
+          </Pressable>
+        </ScrollView>
+      );
+    }
     const absDiff = lastDiff != null ? Math.abs(lastDiff) : null;
     const isHit = lastDiff != null;
     const direction = lastDiff != null ? (lastDiff < 0 ? 'early' : lastDiff > 0 ? 'late' : 'perfect') : 'missed';
@@ -631,6 +653,36 @@ export function DrumChallengeSession({ session }: Props) {
 }
 
 // ─── Helpers ───
+// Reveal the signed offset only after the attempt. Expand symmetrically for
+// larger misses so the marker never leaves the track or hides the result.
+function BeatTiming({ diffMs }: { diffMs: number }) {
+  const distance = Math.abs(diffMs);
+  const extent = Math.max(500, Math.ceil(distance / 500) * 500);
+  const offset = 50 + (diffMs / extent) * 50;
+  const result = diffMs === 0 ? 'On the beat!' : `${distance} ms ${diffMs < 0 ? 'early' : 'late'}`;
+  const color = distance <= 80 ? WebDesign.success : WebDesign.accent;
+  return (
+    <>
+      <Text testID="drum-timing-delta" accessibilityLiveRegion="polite" style={[st.webDelta, { color }]}>{result}</Text>
+      <View style={st.timingPanel}>
+        <View style={st.tapLegend}>
+          <View style={[st.dot, { backgroundColor: color }]} />
+          <Text style={st.scaleLabel}>Your tap</Text>
+        </View>
+        <View testID="drum-timing-line" style={st.timingLine}>
+          <View style={st.beatMark} />
+          <View testID="drum-tap-marker" style={[st.tapMark, { left: `${offset}%`, backgroundColor: color }]} />
+        </View>
+        <View style={st.scaleLabels}>
+          <Text style={[st.scaleLabel, { flex: 1, textAlign: 'left' }]}>Early</Text>
+          <Text style={[st.scaleLabel, { color: GameDesign.text }]}>Beat</Text>
+          <Text style={[st.scaleLabel, { flex: 1, textAlign: 'right' }]}>Late</Text>
+        </View>
+      </View>
+    </>
+  );
+}
+
 function bestAbsDiff(attempts: Attempt[]): number | null {
   const valid = attempts.map(a => a.diffMs).filter((m): m is number => m != null);
   if (valid.length === 0) return null;
@@ -689,6 +741,15 @@ function WaveBar({ index, anim }: { index: number; anim: SharedValue<number> }) 
 }
 
 const st = StyleSheet.create({
+  webFeedback: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16, gap: 8, width: '100%', maxWidth: GameDesign.contentWidth, alignSelf: 'center' },
+  webDelta: { ...WebDesign.numbers, fontFamily: 'Viral-Black', fontSize: 36, textAlign: 'center' },
+  timingPanel: { ...WebDesign.panel, padding: 16, width: '100%', marginVertical: 12, gap: 20 },
+  tapLegend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  timingLine: { height: 4, backgroundColor: '#767C98', marginHorizontal: 8, borderRadius: 2 },
+  beatMark: { position: 'absolute', left: '50%', top: -14, width: 2, height: 32, marginLeft: -1, backgroundColor: GameDesign.text },
+  tapMark: { position: 'absolute', top: -6, width: 16, height: 16, borderRadius: 8, borderColor: '#fff', borderWidth: 2, marginLeft: -8 },
+  scaleLabels: { flexDirection: 'row', alignItems: 'center' },
+  scaleLabel: { ...WebDesign.numbers, color: GameDesign.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   container: { flex: 1, backgroundColor: '#000' },
   readyContent: { padding: 20, paddingBottom: 60, alignItems: 'center', gap: 14, maxWidth: 540, width: '100%', alignSelf: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 12, maxWidth: 540, width: '100%', alignSelf: 'center' },

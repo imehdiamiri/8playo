@@ -1,5 +1,6 @@
 import React, { useCallback, useRef } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { WebDesign } from '@/src/theme/WebDesign';
 import type { CardSubtype } from '@/src/models/CardModels';
 import { HorizontalStrip } from '../HorizontalStrip';
 
@@ -41,11 +42,12 @@ const styles = StyleSheet.create({
     maxWidth: 640, alignSelf: 'center', paddingVertical: 4, marginBottom: 14,
     borderRadius: 22, backgroundColor: '#161924',
   },
-  content: { alignItems: 'center', gap: 7, paddingHorizontal: 6 },
+  content: { alignItems: 'center', gap: Platform.OS === 'web' ? 8 : 7, paddingHorizontal: 6 },
   chip: {
-    flexShrink: 0, minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center',
+    flexShrink: 0, minHeight: Platform.OS === 'web' ? WebDesign.touchSize : 44,
+    minWidth: Platform.OS === 'web' ? WebDesign.touchSize : 44, justifyContent: 'center', alignItems: 'center',
     paddingHorizontal: 12, paddingVertical: 8, borderRadius: 22, backgroundColor: '#252836',
-    borderWidth: 1, borderColor: '#3a3c4c',
+    ...(Platform.OS === 'web' ? WebDesign.rowOutline : { borderWidth: 1, borderColor: '#3a3c4c' }),
   },
   active: { backgroundColor: '#fff', borderColor: '#fff' },
   label: { fontFamily: 'Viral-Black', fontSize: 13, color: '#e1e2ec', letterSpacing: 0.2 },

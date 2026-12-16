@@ -1,4 +1,6 @@
 import { SCREEN_LAYOUT } from '@/src/theme/ScreenLayout';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { tabContentBottom } from '@/src/utils/mobileLayout';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Colors } from '@/src/theme/Colors';
 import { AdBanner } from '@/src/components/ads/AdBanner';
@@ -19,6 +21,9 @@ import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { isWeb } from '@/src/utils/platform';
 import { showToast } from '@/src/components/ToastOverlay';
 
+// Reserve the exact library crop before the browser downloads or decodes it.
+const WEB_COVER_RATIO = 378 / 250;
+
 export function generateStaticParams(): { id: string }[] {
   return GamesDefinitions.map(game => ({ id: game.id.id }));
 }
@@ -33,15 +38,13 @@ export default function GameDetailScreen() {
   const gameDef = id ? GamesDefinitions.find(def => def.id.id === id) : undefined;
 
   const [heroLoaded, setHeroLoaded] = useState(false);
-  const [heroAspectRatio, setHeroAspectRatio] = useState(1672 / 941); // Natural ratio of the shared 2026-09 hero set, including SSR.
+  const [heroAspectRatio, setHeroAspectRatio] = useState(1672 / 941);
 
   const onHeroLoad = useCallback(() => setHeroLoaded(true), []);
 
-  // Measure the actual image dimensions to compute a natural aspect ratio
+  // Only the native hero set needs runtime measurements.
   useEffect(() => {
-    if (!game) return;
-    const source = game.heroImageLocal || (game.heroImageURL ? { uri: game.heroImageURL } : null);
-    if (!source) return;
+    if (isWeb || !game) return;
 
     if (game.heroImageLocal) {
       // For local assets, use resolveAssetSource if available
@@ -114,6 +117,8 @@ export default function GameDetailScreen() {
 
   const supportsSolo = game.minPlayers === 1 && game.supportedModes.includes(GameMode.singleDevice);
   const accentColor = getAccentColor(gameDef.accentName);
+  const heroSource = isWeb ? gameDef.cover : game.heroImageLocal || (game.heroImageURL ? { uri: game.heroImageURL } : null);
+  const showHero = isWeb || heroLoaded;
 
   const playSolo = () => {
     const { playerName, lastGameConfigs } = useSettingsStore.getState();
@@ -144,17 +149,18 @@ export default function GameDetailScreen() {
           else router.replace('/(tabs)' as any);
         }} />
 
-      <ScrollView 
-        contentContainerStyle={styles.scrollContent}
+      <ScrollView
+        testID="game-detail-scroll"
+        contentContainerStyle={[styles.scrollContent, isWeb && { paddingBottom: tabContentBottom(insets.bottom) }]}
         contentInsetAdjustmentBehavior="automatic"
       >
         
         {/* Hero Card */}
-        <View testID="game-detail-hero" style={styles.heroCard}>
-          <View style={[styles.heroContainer, { aspectRatio: heroAspectRatio }]}>
-            {(game.heroImageLocal || game.heroImageURL) ? (
+        <View testID="game-detail-hero" style={[styles.heroCard, isWeb && WebDesign.tileOutline]}>
+          <View style={[styles.heroContainer, { aspectRatio: isWeb ? WEB_COVER_RATIO : heroAspectRatio }]}>
+            {heroSource ? (
               <>
-                {!heroLoaded && (
+                {!showHero && (
                   <View style={styles.heroLoadingContainer}>
                     <ActivityIndicator size="large" color="rgba(255,255,255,0.5)" />
                   </View>
@@ -162,15 +168,16 @@ export default function GameDetailScreen() {
                 <Image
                   key={game.id}
                   testID="game-detail-hero-img"
-                  source={game.heroImageLocal ? game.heroImageLocal : { uri: game.heroImageURL! }}
+                  source={heroSource}
+                  defaultSource={isWeb ? gameDef.cover : undefined}
                   style={[
                     { width: '100%', height: '100%' },
-                    !heroLoaded && { opacity: 0 },
+                    !showHero && { opacity: 0 },
                   ]}
                   resizeMode="cover"
-                  onLoad={onHeroLoad}
+                  onLoad={isWeb ? undefined : onHeroLoad}
                 />
-                {heroLoaded && (
+                {showHero && (
                   <>
                     <LinearGradient
                       colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']}
@@ -215,7 +222,7 @@ export default function GameDetailScreen() {
                   key={mode}
                   testID={`game-detail-mode-${mode}`}
                   accessibilityRole="button"
-                  style={[styles.modeCard, isWeb && !isSoloSetup && { minHeight: 104, backgroundColor: '#2465DC', borderRadius: 20 }]}
+                  style={[styles.modeCard, isWeb && !isSoloSetup && { minHeight: 104, backgroundColor: WebDesign.primary, borderRadius: 20 }]}
                   activeOpacity={0.7}
                   onPress={() => handleModeSelect(mode)}
                 >
@@ -270,7 +277,7 @@ export default function GameDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  soloCard: { minHeight: 80, backgroundColor: '#2465DC', borderRadius: 20 },
+  soloCard: { minHeight: 80, backgroundColor: isWeb ? WebDesign.primary : '#2465DC', borderRadius: 20 },
   soloTitle: { fontSize: 22, fontWeight: '700' },
   container: {
     flex: 1,
@@ -404,7 +411,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#2465DC',
+    backgroundColor: isWeb ? WebDesign.primary : '#2465DC',
     justifyContent: 'center',
     alignItems: 'center',
   },

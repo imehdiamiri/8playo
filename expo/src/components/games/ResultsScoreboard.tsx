@@ -2,6 +2,8 @@ import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Share, Platform } from 'react-native';
 import { rankedGroups } from '@/src/utils/partyRounds';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 
 /**
  * Shared modern final scoreboard primitive used across mini-games.
@@ -94,7 +96,7 @@ export function ResultsScoreboard({
     </View>)}
     <View style={styles.actions}>
       {!!onPlayAgain && <TouchableOpacity accessibilityRole="button" style={styles.primaryButton} onPress={onPlayAgain}>
-        <IconSymbol name={playAgainIcon as any} size={20} color="#10151E" />
+        <IconSymbol name={playAgainIcon as any} size={20} color={isWeb ? '#FFFFFF' : '#10151E'} />
         <Text style={styles.buttonText}>{playAgainTitle}</Text>
       </TouchableOpacity>}
       {!!shareGameName && <TouchableOpacity accessibilityRole="button" style={styles.shareButton} onPress={share}>
@@ -113,18 +115,18 @@ const styles = StyleSheet.create({
   subtitle: { color: '#B6C2D5', fontSize: 14, lineHeight: 21, textAlign: 'center' },
   winner: { backgroundColor: '#14251F', borderColor: '#355E4F', borderWidth: 1, borderRadius: 22, padding: 24, alignItems: 'center', gap: 12 },
   winnerHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  winnerName: { color: '#68E8A8', fontSize: 30, fontWeight: '800', textAlign: 'center' },
+  winnerName: { color: isWeb ? WebDesign.success : '#68E8A8', fontSize: 30, fontWeight: '800', textAlign: 'center' },
   score: { color: '#FFFFFF', fontSize: 32, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
   row: { backgroundColor: '#171D28', borderColor: '#2D3545', borderWidth: 1, padding: 16, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   rank: { color: '#8AA698', fontSize: 22, fontWeight: '700', minWidth: 30, fontVariant: ['tabular-nums'] },
   rowBody: { flex: 1, gap: 4, minWidth: 0 },
   name: { color: '#E8EEF7', fontSize: 16, fontWeight: '700' },
-  metric: { color: '#FFFFFF', fontSize: 19, fontWeight: '600' },
+  metric: { color: '#FFFFFF', fontSize: 19, fontWeight: '600', ...(isWeb && WebDesign.numbers) },
   detail: { color: '#AAB8CC', fontSize: 13, lineHeight: 19 },
   skipped: { color: '#C3AD94', fontSize: 14, flexShrink: 1 },
-  actions: { gap: 10, marginTop: 12 },
-  primaryButton: { minHeight: 56, padding: 16, borderRadius: 16, backgroundColor: '#F1F5FA', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  buttonText: { color: '#10151E', fontSize: 17, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  actions: { gap: isWeb ? 12 : 10, marginTop: isWeb ? WebDesign.actionGap : 12 },
+  primaryButton: { minHeight: 56, padding: 16, borderRadius: 16, backgroundColor: isWeb ? WebDesign.primary : '#F1F5FA', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: isWeb ? 8 : 10 },
+  buttonText: { color: isWeb ? '#FFFFFF' : '#10151E', fontSize: 17, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   shareButton: { minHeight: 48, padding: 12, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
 });
 export { Platform };

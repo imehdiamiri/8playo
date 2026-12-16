@@ -16,6 +16,7 @@ import { useRegisterSkip } from '@/src/contexts/GameSkipContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform } from 'react-native';
 import { isWeb } from '@/src/utils/platform';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { playWebTone } from '@/src/utils/browserMediaAdapter';
 
 let FileSystem: any = null;
@@ -566,8 +567,8 @@ export function SoundMatchSession({ session }: Props) {
   const diameter = listening ? Math.min(180, Math.max(110, height - 296)) : Math.min(156, Math.max(88, height - 390));
   const action = (id: string, label: string, onPress: () => void, disabled = false) => (
     <Pressable accessibilityRole="button" testID={id} disabled={disabled} onPress={onPress}
-      style={[st.action, compact && phase === 'roundResult' && compactResult.action, disabled && studio.disabled]}>
-      <LinearGradient colors={['#9270FF', '#694BD9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+      style={[st.action, isWeb && { marginTop: WebDesign.actionGap - 14 }, compact && phase === 'roundResult' && compactResult.action, disabled && studio.disabled]}>
+      <LinearGradient colors={isWeb ? [WebDesign.primary, '#633FC5'] : ['#9270FF', '#694BD9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
         style={[st.actionFill, { minHeight: compact ? 48 : 60 }]}>
         <IconSymbol name={listening ? 'arrow.right' : 'checkmark'} size={21} color="#FFF" />
         <Text style={st.actionText}>{label}</Text>

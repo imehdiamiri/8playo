@@ -46,12 +46,22 @@ export default function Root({ children }: PropsWithChildren) {
           will-change: transform, opacity;
           backface-visibility: hidden;
         }
+        body { font-variant-numeric: tabular-nums; }
+        @media (prefers-reduced-motion: reduce) {
+          [role="button"], [role="slider"], [data-testid="library-tile"] {
+            transition-duration: 0s !important;
+            animation-duration: 0s !important;
+          }
+        }
+        [role="button"]:focus-visible,
+        [role="slider"]:focus-visible,
         [data-testid$="-profile-btn"]:focus-visible,
         [data-testid^="friends-segment-"]:focus-visible,
         [data-testid^="tab-library-"]:focus-visible {
           outline: 2px solid #64B5FF;
           outline-offset: 3px;
         }
+        [role="slider"]:focus-visible { outline-offset: -2px; border-radius: 12px; }
         input, textarea, select { font-size: max(16px, 1em) !important; }
       ` }} />
     </head>

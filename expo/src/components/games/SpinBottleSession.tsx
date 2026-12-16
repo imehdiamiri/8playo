@@ -1,6 +1,8 @@
 import { SecondaryPlayerLabel, useGameActivity, GAME_UI } from './GameActivity';
 import { bottleLanding } from '@/src/utils/partyRounds';
 import { Colors } from '@/src/theme/Colors';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing, runOnJS } from 'react-native-reanimated';
@@ -173,7 +175,8 @@ export function SpinBottleSession({ session }: Props) {
   const bottleStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${bottleAnim.value}deg` }] }));
 
   const { width: sw, height: sh } = useWindowDimensions();
-  const circleSize = Math.min(Math.min(sw - 64, 400), sh - 280);
+  const compactWeb = isWeb && sh < 500;
+  const circleSize = Math.min(sw - 64, 400, isWeb ? Math.max(96, sh - (compactWeb ? 220 : 280)) : sh - 280);
   const radius = circleSize / 2 - 30;
 
   const anglePerPlayer = 360 / players.length;
@@ -190,7 +193,7 @@ export function SpinBottleSession({ session }: Props) {
     const onSpinDone = () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSelectedIdx(target);
-      setPhase('landed');
+      setPhase(isWeb ? 'choosing' : 'landed');
     };
     bottleAnim.value = withTiming(
       newAngle,
@@ -247,7 +250,8 @@ export function SpinBottleSession({ session }: Props) {
   };
 
   const selectedPlayer = players[selectedIdx];
-  useGameActivity(selectedPlayer?.displayName, phase);
+  const choosingHere = isWeb && phase === 'choosing';
+  useGameActivity(choosingHere ? undefined : selectedPlayer?.displayName, phase);
   const accentColor = PLAYER_COLORS[selectedIdx % PLAYER_COLORS.length];
 
   // ═══ PROMPT SCREEN ═══
@@ -299,7 +303,7 @@ export function SpinBottleSession({ session }: Props) {
     <View style={st.container}>
       <AppBackgroundView />
       {/* Header */}
-      <View style={st.header}>
+      {!compactWeb && <View style={st.header}>
         <View>
           <Text style={st.headerTitle}>
             {phase === 'idle' ? 'Truth or Dare' : phase === 'spinning' ? 'Spinning...' :
@@ -307,17 +311,17 @@ export function SpinBottleSession({ session }: Props) {
           </Text>
           <Text style={st.headerSub}>
             {phase === 'idle' ? 'Tap Spin to start' : phase === 'spinning' ? 'Where will it land?' :
-             phase === 'landed' ? 'Get ready to choose' : 'Pick your fate'}
+             phase === 'landed' ? 'Get ready to choose' : isWeb ? 'Select a prompt below' : 'Pick your fate'}
           </Text>
         </View>
         <View style={st.vibePill}>
           <IconSymbol name="flame.fill" size={11} color={Colors.red} />
           <Text style={st.vibeTx}>{difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}</Text>
         </View>
-      </View>
+      </View>}
 
       {/* Player banner when landed/choosing */}
-      <View style={{ position: 'absolute', top: 80, left: 0, right: 0, zIndex: 20 }}>
+      {!isWeb && <View style={{ position: 'absolute', top: 80, left: 0, right: 0, zIndex: 20 }}>
         {(phase === 'landed' || phase === 'choosing') && selectedPlayer && (
           <SecondaryPlayerLabel name={selectedPlayer.displayName}><View style={[st.banner, { borderColor: accentColor + '73' }]}>
             <View style={[st.avatar, { backgroundColor: accentColor }]}>
@@ -330,7 +334,7 @@ export function SpinBottleSession({ session }: Props) {
             <IconSymbol name="sparkles" size={16} color={accentColor} />
           </View></SecondaryPlayerLabel>
         )}
-      </View>
+      </View>}
 
       {/* Circle */}
       <View style={{ flex: 1, justifyContent: 'center' }}>
@@ -345,10 +349,12 @@ export function SpinBottleSession({ session }: Props) {
             <View key={p.id} style={[st.playerNode, {
               transform: [{ translateX: x }, { translateY: y }],
             }]}>
-              {isSelected ? (
+              {isSelected && !isWeb ? (
                 <CurrentTurnPill playerName={p.displayName} accent={Colors.green} scale={0.55} />
               ) : (
-                <Text style={st.playerNodeTx}>{p.displayName}</Text>
+                <Text numberOfLines={isWeb ? 1 : undefined} style={[st.playerNodeTx, isSelected && { color: WebDesign.success }]}>
+                  {isWeb && (players.length > 8 || circleSize < 200) ? i + 1 : p.displayName}
+                </Text>
               )}
             </View>
           );
@@ -360,17 +366,17 @@ export function SpinBottleSession({ session }: Props) {
         </Animated.View>
 
         {/* Restart */}
-        <Pressable style={st.restartBtn} onPress={handleRestart}>
+        <Pressable style={[st.restartBtn, isWeb && st.webRestart]} accessibilityRole="button" accessibilityLabel="Reset bottle" onPress={handleRestart}>
           <IconSymbol name="arrow.counterclockwise" size={15} color="#fff" />
         </Pressable>
       </View>
       </View>
 
       {/* Action area */}
-      <View style={st.actionArea}>
+      <View style={[st.actionArea, isWeb && st.webActionArea]}>
         {phase === 'idle' && (
           <Pressable testID="spin-bottle-spin-btn" accessibilityRole="button" onPress={spin}>
-            <LinearGradient colors={['rgba(255,59,48,0.9)', 'rgba(255,45,85,0.7)']}
+            <LinearGradient colors={isWeb ? [WebDesign.primary, WebDesign.primary] : ['rgba(255,59,48,0.9)', 'rgba(255,45,85,0.7)']}
               start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={st.spinBtn}>
               <IconSymbol name="arrow.trianglehead.2.clockwise.rotate.90" size={18} color="#fff" />
               <Text style={st.spinBtnTx}>Spin</Text>
@@ -388,18 +394,26 @@ export function SpinBottleSession({ session }: Props) {
             </LinearGradient>
           </Pressable>
         )}
+        {choosingHere && selectedPlayer && (
+          <View style={st.webPlayer} testID="spin-bottle-selected">
+            <View style={[st.playerIndex, { backgroundColor: accentColor }]}>
+              <Text style={st.indexText}>{selectedIdx + 1}</Text>
+            </View>
+            <Text accessibilityLiveRegion="polite" numberOfLines={1} style={st.selectedName}>{selectedPlayer.displayName}</Text>
+          </View>
+        )}
         {phase === 'choosing' && (
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Pressable testID="spin-bottle-truth-btn" accessibilityRole="button" style={{ flex: 1 }} onPress={() => handleChoose('truth')}>
-              <LinearGradient colors={['rgba(0,122,255,0.85)', 'rgba(0,122,255,0.55)']}
-                start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={st.choiceBtn}>
+              <LinearGradient colors={isWeb ? ['#295DD9', '#1B4CC7'] : ['rgba(0,122,255,0.85)', 'rgba(0,122,255,0.55)']}
+                start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[st.choiceBtn, isWeb && st.webChoice]}>
                 <IconSymbol name={"bubble.left.and.bubble.right.fill" as any} size={22} color="#fff" />
                 <Text style={st.choiceBtnTx}>Truth</Text>
               </LinearGradient>
             </Pressable>
             <Pressable testID="spin-bottle-dare-btn" accessibilityRole="button" style={{ flex: 1 }} onPress={() => handleChoose('dare')}>
-              <LinearGradient colors={['rgba(255,59,48,0.85)', 'rgba(255,59,48,0.55)']}
-                start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={st.choiceBtn}>
+              <LinearGradient colors={isWeb ? ['#D42B51', '#B51D46'] : ['rgba(255,59,48,0.85)', 'rgba(255,59,48,0.55)']}
+                start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[st.choiceBtn, isWeb && st.webChoice]}>
                 <IconSymbol name="flame.fill" size={22} color="#fff" />
                 <Text style={st.choiceBtnTx}>Dare</Text>
               </LinearGradient>
@@ -433,6 +447,14 @@ const st = StyleSheet.create({
   spinningTx: { color: 'rgba(255,255,255,0.7)', fontSize: 15, fontWeight: '600', textAlign: 'center', paddingVertical: 16 },
   choiceBtn: { alignItems: 'center', gap: 6, paddingVertical: 18, borderRadius: 18 },
   choiceBtnTx: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
+  // Reserve the same space before and after landing so the ring stays put.
+  webActionArea: { minHeight: 128, paddingBottom: 16, paddingHorizontal: 16, gap: 8, justifyContent: 'flex-end' },
+  webPlayer: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  playerIndex: { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
+  indexText: { fontWeight: '800', color: '#08080F', ...WebDesign.numbers },
+  selectedName: { flexShrink: 1, fontFamily: 'Viral-Black', fontSize: 24, color: '#fff' },
+  webChoice: { minHeight: 56, flexDirection: 'row', justifyContent: 'center', paddingVertical: 12, gap: 8, borderRadius: 16 },
+  webRestart: { width: WebDesign.touchSize, height: WebDesign.touchSize, top: 0, right: 0, borderRadius: 24 },
   // Prompt screen
   promptWrap: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20, gap: 16, maxWidth: 540, width: '100%', alignSelf: 'center' },
   choicePill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
@@ -441,7 +463,7 @@ const st = StyleSheet.create({
   promptCard: { width: '100%', borderRadius: 28, overflow: 'hidden', borderWidth: 1.5 },
   promptCardInner: { padding: 32, alignItems: 'center', gap: 20 },
   promptTx: { color: '#fff', fontSize: 20, fontFamily: 'Viral-Black', textAlign: 'center', lineHeight: 34 },
-  rerollBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  rerollBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', ...(isWeb && { minHeight: WebDesign.touchSize }) },
   rerollTx: { color: '#fff', fontSize: 12, fontWeight: 'bold' },
   doneBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 16,  width: '100%', paddingHorizontal: 40, minHeight: GAME_UI.primaryButton.minHeight, borderRadius: GAME_UI.primaryButton.borderRadius },
   doneBtnTx: { color: '#fff', fontSize: 15, fontWeight: 'bold' },

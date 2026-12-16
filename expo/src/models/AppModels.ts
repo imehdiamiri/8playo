@@ -333,7 +333,7 @@ export const GameLibrary: GameType[] = baseGameLibrary;
 export interface GameDefinition {
   id: GameType;
   accentName: string;
-  /** Home tile artwork, independent of the game detail hero. */
+  /** Library artwork, also used for the web detail hero (378 × 250). */
   cover: number;
 }
 

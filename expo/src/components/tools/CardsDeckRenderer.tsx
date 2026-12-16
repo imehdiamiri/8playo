@@ -9,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CardDeckPicker, navigateCardIndex } from '@/src/utils/cardDeck';
 import { CardLanguage, CardLanguageButtons, CardTranslationText } from './CardTranslation';
 import { CardTopicStrip } from './CardTopicStrip';
+import { WebDesign } from '@/src/theme/WebDesign';
 
 const deckPicker = new CardDeckPicker(AsyncStorage);
 
@@ -660,6 +661,7 @@ const styles = StyleSheet.create({
   cardContainer: {
     flex: 1,
     backgroundColor: '#FAFAFA',
+    ...(Platform.OS === 'web' && WebDesign.deckOutline),
     borderRadius: 26,
     overflow: 'hidden',
     shadowColor: '#000',
@@ -670,7 +672,7 @@ const styles = StyleSheet.create({
   },
   cardBack: {
     backgroundColor: '#E8ECF2',
-    borderWidth: 1.5,
+    borderWidth: Platform.OS === 'web' ? WebDesign.deckOutline.borderWidth : 1.5,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.18,
     shadowRadius: 5,

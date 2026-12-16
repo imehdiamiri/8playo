@@ -1,9 +1,12 @@
 import { arenaCoordinate } from '@/src/utils/mobileLayout';
 import { SecondaryPlayerLabel, useGameActivity } from './GameActivity';
 import { Colors, Typography } from '@/src/theme/Colors';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 import { AudioManager } from '@/src/services/AudioManager';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, Easing, runOnJS } from 'react-native-reanimated';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -17,6 +20,23 @@ type Phase = 'ready' | 'playing' | 'playerComplete' | 'results';
 
 const PALETTE = [Colors.red, '#007AFF', Colors.green, Colors.yellow, '#AF52DE'];
 const PALETTE_NAMES = ['Red', 'Blue', 'Green', 'Yellow', 'Purple'];
+
+// Shape identifies the color, never whether it is safe. Keep this mapping
+// stable across the legend, the next player's warning and every moving orb.
+const SHAPES = [
+  { name: 'heart', path: 'M12 21 3.6 12.7C-2 6 6 0 12 6 18 0 26 6 20.4 12.7Z' },
+  { name: 'diamond', path: 'M12 1 22 12 12 23 2 12Z' },
+  { name: 'triangle', path: 'M12 2 23 21H1Z' },
+  { name: 'star', path: 'M12 1 15.4 8 23 9 17.5 14.5 19 22 12 18.4 5 22 6.5 14.5 1 9 8.6 8Z' },
+  { name: 'plus', path: 'M9 2H15V9H22V15H15V22H9V15H2V9H9Z' },
+] as const;
+const targetName = (index: number) => `${PALETTE_NAMES[index]} ${SHAPES[index].name}`;
+
+function TrapShape({ index, size }: { index: number; size: number }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <Path d={SHAPES[index].path} fill="#08080F" />
+  </Svg>;
+}
 
 interface Spawn { id: number; appearAt: number; xPercent: number; yPercent: number; colorIndex: number; size: number; }
 interface ActiveTile {
@@ -81,7 +101,7 @@ function AnimatedCircle({
     });
   }, [lifetime]);
 
-  const finalSize = tileSize * tile.size;
+  const finalSize = isWeb ? Math.max(WebDesign.touchSize, tileSize * tile.size) : tileSize * tile.size;
 
   const animatedStyle = useAnimatedStyle(() => {
     const p = progress.value;
@@ -110,6 +130,28 @@ function AnimatedCircle({
       ],
     };
   });
+
+  // Animate only the artwork. A shrinking orb keeps its full touch target.
+  if (isWeb) {
+    return (
+      <Pressable
+        testID={`color-trap-tile-${tile.id}`} accessibilityRole="button"
+        accessibilityLabel={targetName(tile.colorIndex)} onPress={() => onTap(tile.id)}
+        style={{
+          position: 'absolute', width: finalSize, height: finalSize, borderRadius: finalSize / 2,
+          left: arenaCoordinate(tile.xPercent, arena.width, finalSize) - finalSize / 2,
+          top: arenaCoordinate(tile.yPercent, arena.height, finalSize) - finalSize / 2,
+        }}
+      >
+        <Animated.View pointerEvents="none" style={[st.circleTile, {
+          left: finalSize / 2, top: finalSize / 2, width: finalSize, height: finalSize,
+          borderRadius: finalSize / 2, backgroundColor: color,
+        }, animatedStyle]}>
+          <TrapShape index={tile.colorIndex} size={finalSize * 0.54} />
+        </Animated.View>
+      </Pressable>
+    );
+  }
 
   return (
     <AnimatedPressable
@@ -358,47 +400,48 @@ export function ColorTrapSession({ session }: Props) {
             {/* Glowing forbidden circle */}
             <View style={[st.readyGlow, { backgroundColor: forbiddenColor + '15' }]}>
               <View style={[st.readyGlowInner, { backgroundColor: forbiddenColor + '25' }]}>
-                <View style={[st.readyForbiddenCircle, { backgroundColor: forbiddenColor }]}>
-                  <IconSymbol name="xmark" size={44} color="white" weight="black" />
+                <View testID={isWeb ? 'color-trap-ready-target' : undefined} style={[st.readyForbiddenCircle, { backgroundColor: forbiddenColor }]}>
+                  {isWeb ? <TrapShape index={forbiddenIdx} size={54} /> : <IconSymbol name="xmark" size={44} color="white" weight="black" />}
                 </View>
               </View>
             </View>
 
             <Text style={st.readyWarningLabel}>DON'T TAP</Text>
-            <Text style={[st.readyColorName, { color: forbiddenColor }]}>{forbiddenName}</Text>
-            <Text style={st.readyHint}>{diff.totalDuration}s · Tap the other colors for +10. Miss −5 · Forbidden −15</Text>
+            <Text style={[st.readyColorName, { color: isWeb ? '#F4F7FC' : forbiddenColor }]}>
+              {isWeb ? targetName(forbiddenIdx) : forbiddenName}
+            </Text>
+            <Text style={st.readyHint}>{isWeb
+              ? `${diff.totalDuration}s · Tap all other symbols\nHit +10 · Miss −5 · Forbidden −15`
+              : `${diff.totalDuration}s · Tap the other colors for +10. Miss −5 · Forbidden −15`}</Text>
 
             {/* Color palette preview */}
             <View style={st.readyPalette}>
               {PALETTE.map((color, i) => (
-                <View key={i} style={st.readyPaletteItem}>
+                <View key={i} style={st.readyPaletteItem} accessible={isWeb || undefined}
+                  accessibilityLabel={isWeb ? `${targetName(i)}, ${i === forbiddenIdx ? 'avoid' : 'tap'}` : undefined}>
                   <View style={[
                     st.readyPaletteDot,
                     { backgroundColor: color },
                     i === forbiddenIdx && st.readyPaletteForbidden,
-                  ]}>
-                    {i === forbiddenIdx && (
-                      <IconSymbol name="xmark" size={12} color="white" weight="black" />
-                    )}
-                    {i !== forbiddenIdx && (
-                      <IconSymbol name="checkmark" size={12} color="white" weight="black" />
-                    )}
+                  ]} testID={isWeb ? `color-trap-key-${i}` : undefined}>
+                    {isWeb ? <TrapShape index={i} size={18} /> :
+                      <IconSymbol name={i === forbiddenIdx ? 'xmark' : 'checkmark'} size={12} color="white" weight="black" />}
                   </View>
                   <Text style={[
                     st.readyPaletteName,
-                    i === forbiddenIdx && { color: forbiddenColor, fontWeight: '900' as any },
+                    i === forbiddenIdx && { color: isWeb ? 'white' : forbiddenColor, fontWeight: '900' as any },
                   ]}>{PALETTE_NAMES[i]}</Text>
                 </View>
               ))}
             </View>
           </View>
 
-          <Pressable testID="color-trap-ready-button" style={[st.readyBtn, { backgroundColor: forbiddenColor }]} onPress={() => startGame()} accessibilityRole="button">
+          <Pressable testID="color-trap-ready-button" style={[st.readyBtn, isWeb ? WebDesign.action : { backgroundColor: forbiddenColor }]} onPress={() => startGame()} accessibilityRole="button">
             <Text style={st.readyBtnText}>{solo ? 'Start' : "I'm Ready"}</Text>
             <IconSymbol name="arrow.right" size={18} color="white" weight="bold" />
           </Pressable>
           {!solo && <Pressable
-            style={{ alignItems: 'center', marginTop: 16, paddingVertical: 8 }}
+            style={[{ alignItems: 'center', marginTop: 16, paddingVertical: 8 }, isWeb && { minHeight: WebDesign.touchSize, justifyContent: 'center' }]}
             onPress={() => {
               // Record score 0 / skipped result for this player
               setResults(prev => [...prev, {
@@ -431,9 +474,16 @@ export function ColorTrapSession({ session }: Props) {
         <View style={[st.header, { borderBottomWidth: 3, borderBottomColor: forbiddenColor + '40' }]}>
           <View style={st.headerLeft}>
             <View style={[st.forbiddenBadge, { backgroundColor: forbiddenColor + '20', borderColor: forbiddenColor + '50' }]}>
-              <IconSymbol name="xmark" size={11} color={forbiddenColor} weight="black" />
-              <View style={[st.forbiddenDot, { backgroundColor: forbiddenColor }]} />
-              <Text style={[st.forbiddenBadgeText, { color: forbiddenColor }]}>{PALETTE_NAMES[forbiddenIdx]}</Text>
+              {isWeb ? <>
+                <View testID="color-trap-warning" style={[st.warningDot, { backgroundColor: forbiddenColor }]}>
+                  <TrapShape index={forbiddenIdx} size={16} />
+                </View>
+                <Text style={[st.forbiddenBadgeText, { color: '#FFF' }]}>Avoid {targetName(forbiddenIdx)}</Text>
+              </> : <>
+                <IconSymbol name="xmark" size={11} color={forbiddenColor} weight="black" />
+                <View style={[st.forbiddenDot, { backgroundColor: forbiddenColor }]} />
+                <Text style={[st.forbiddenBadgeText, { color: forbiddenColor }]}>{PALETTE_NAMES[forbiddenIdx]}</Text>
+              </>}
             </View>
           </View>
           <View style={st.headerRight}>
@@ -449,18 +499,18 @@ export function ColorTrapSession({ session }: Props) {
 
         {/* Stats */}
         <View style={st.statsRow}>
-          <View style={[st.statPill, { backgroundColor: Colors.green + '18' }]}>
-            <IconSymbol name="checkmark.circle.fill" size={14} color={Colors.green} />
-            <Text style={[st.statValue, { color: Colors.green }]}>{hits}</Text>
+          <View style={[st.statPill, { backgroundColor: (isWeb ? WebDesign.success : Colors.green) + '18' }]}>
+            <IconSymbol name="checkmark.circle.fill" size={14} color={isWeb ? WebDesign.success : Colors.green} />
+            <Text style={[st.statValue, { color: isWeb ? WebDesign.success : Colors.green }]}>{hits}</Text>
           </View>
           <View style={st.statPill}>
             <IconSymbol name="clock.fill" size={14} color="rgba(255,255,255,0.5)" />
             <Text style={[st.statValue, { color: '#fff' }]}>{Math.ceil(timeLeft)}s</Text>
           </View>
           {mistakes > 0 && (
-            <View style={[st.statPill, { backgroundColor: Colors.red + '18' }]}>
-              <IconSymbol name="exclamationmark.triangle.fill" size={14} color={Colors.red} />
-              <Text style={[st.statValue, { color: Colors.red }]}>{mistakes}</Text>
+            <View style={[st.statPill, { backgroundColor: (isWeb ? WebDesign.error : Colors.red) + '18' }]}>
+              <IconSymbol name="exclamationmark.triangle.fill" size={14} color={isWeb ? WebDesign.error : Colors.red} />
+              <Text style={[st.statValue, { color: isWeb ? WebDesign.error : Colors.red }]}>{mistakes}</Text>
             </View>
           )}
           {misses > 0 && (
@@ -499,7 +549,7 @@ export function ColorTrapSession({ session }: Props) {
         prevPlayerName={player?.displayName}
         nextPlayerName={nextPlayer?.displayName || 'Next Player'}
         prevResultLine={`${last?.score ?? 0} points\n${last?.hits ?? 0} correct hits · ${last?.misses ?? 0} missed\n${last?.mistakes ?? 0} forbidden-color taps`}
-        nextHint={`Don’t tap ${PALETTE_NAMES[nextForbidden]} · ${diff.totalDuration}s`}
+        nextHint={`Don’t tap ${isWeb ? targetName(nextForbidden) : PALETTE_NAMES[nextForbidden]} · ${diff.totalDuration}s`}
         finalTurn={!nextPlayer}
         onReady={() => nextPlayer ? startGame(playerIdx + 1, nextForbidden) : setPhase('results')}
         accentColor={Colors.blue}
@@ -535,20 +585,21 @@ export function ColorTrapSession({ session }: Props) {
 }
 
 const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: isWeb ? '#0B0E16' : '#000' },
 
   // ─── Ready Screen ───
-  readyScreen: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 24, paddingBottom: 40, paddingTop: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  readyScreen: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 24, paddingBottom: 40, paddingTop: 20, maxWidth: 560, width: '100%', alignSelf: 'center',
+    ...(isWeb && { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 8, gap: 16, justifyContent: 'center' as const }) },
   readyTop: { alignItems: 'center', gap: 4 },
   readyTitle: { color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: '700', letterSpacing: 2, textTransform: 'uppercase' },
   readyPlayerName: { color: '#fff', fontSize: 32, fontFamily: 'Viral-Black' },
   readyCenter: { alignItems: 'center', gap: 12 },
   readyGlow: {
-    width: 180, height: 180, borderRadius: 90,
+    width: isWeb ? 140 : 180, height: isWeb ? 140 : 180, borderRadius: 90,
     alignItems: 'center', justifyContent: 'center', marginBottom: 8,
   },
   readyGlowInner: {
-    width: 140, height: 140, borderRadius: 70,
+    width: isWeb ? 120 : 140, height: isWeb ? 120 : 140, borderRadius: 70,
     alignItems: 'center', justifyContent: 'center',
   },
   readyForbiddenCircle: {
@@ -561,13 +612,14 @@ const st = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)', fontSize: 16, fontWeight: '900',
     letterSpacing: 3, textTransform: 'uppercase',
   },
-  readyColorName: { fontSize: 36, fontFamily: 'Viral-Black' },
-  readyHint: { color: 'rgba(255,255,255,0.45)', fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  readyColorName: { fontSize: isWeb ? 28 : 36, fontFamily: 'Viral-Black' },
+  readyHint: { color: isWeb ? '#AAB8CD' : 'rgba(255,255,255,0.45)', fontSize: 14, lineHeight: isWeb ? 20 : undefined, fontWeight: '600', textAlign: 'center' },
   readyPalette: {
     flexDirection: 'row', gap: 14, marginTop: 20,
     backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16,
     paddingHorizontal: 14, paddingVertical: 12,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    ...(isWeb && { gap: 8, marginTop: 4, width: '100%' as const, justifyContent: 'space-between' as const }),
   },
   readyPaletteItem: { alignItems: 'center', gap: 5 },
   readyPaletteDot: {
@@ -577,7 +629,7 @@ const st = StyleSheet.create({
   readyPaletteForbidden: {
     borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)',
   },
-  readyPaletteName: { color: 'rgba(255,255,255,0.5)', fontSize: 10, fontWeight: '700' },
+  readyPaletteName: { color: isWeb ? '#AAB8CD' : 'rgba(255,255,255,0.5)', fontSize: isWeb ? 12 : 10, fontWeight: '700' },
   readyBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 10, paddingVertical: 18, borderRadius: 28,
@@ -602,7 +654,8 @@ const st = StyleSheet.create({
   },
   forbiddenBadgeText: { fontSize: 14, fontFamily: 'Viral-Black' },
   forbiddenDot: { width: 14, height: 14, borderRadius: 7 },
-  scoreLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+  warningDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  scoreLabel: { color: isWeb ? '#AAB8CD' : 'rgba(255,255,255,0.4)', fontSize: isWeb ? 12 : 10, fontWeight: '800', letterSpacing: 1.5 },
   scoreTx: { color: '#fff', fontSize: 26, fontFamily: 'Viral-Black', fontVariant: ['tabular-nums'] as any },
   timerBar: {
     height: 4, backgroundColor: 'rgba(255,255,255,0.08)',

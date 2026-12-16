@@ -1,5 +1,8 @@
 # Shared screen layout
 
+Use the [8Playo design guide](DESIGN_GUIDE.md) for artwork, type, color,
+control states, shared screen patterns and the web review checklist.
+
 `expo/src/theme/ScreenLayout.ts` owns page geometry. Widths include 16-point
 gutters: library 1200, tool library 680, detail/session 720, setup forms 680.
 Different content types keep readable widths; each page's navigation and action
@@ -8,17 +11,17 @@ navigation row above a constrained desktop form.
 
 `ScreenHeader` is shared by game details/setup/sessions, tool routes, card decks,
 lobbies, profile, invitations and purchase details. Its equally sized side slots
-keep the title centered with either action missing. Titles may occupy two lines;
-navigation controls remain at least 44 points high. It handles the top safe inset
+keep the title centered with either action missing. Titles may occupy two lines.
+Use 48 px web targets and 44 pt native targets. It handles the top safe inset
 on iOS/Android. Exit/skip confirmation and existing back fallbacks are preserved.
 
 Setup footers participate in flex layout outside the scroller. They reserve real
-height rather than covering scrollable controls. Header, cards and Start button
+height to keep scrollable controls visible. Header, cards and Start button
 share the form frame and gutters. Player steppers and removal controls have
-44-point touch targets; player toolbars wrap rather than overflowing narrow
-screens.
+48 px web and 44 pt native touch targets. Player toolbars wrap on narrow screens.
 
-Games/Tools/Friends use the same toolbar spacing and 44-point profile control.
+Games/Tools/Friends share toolbar spacing and a circular profile target sized
+by `SCREEN_LAYOUT.touchTarget`.
 `BrandWordmark` frames the visible letters of the existing PNG, removing the
 apparent offset caused by the bitmap's transparent margins without changing the
 approved artwork. Update its bounds if the canonical wordmark PNG changes.

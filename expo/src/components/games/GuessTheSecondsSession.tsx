@@ -1,5 +1,7 @@
 import { SecondaryPlayerLabel, useGameActivity, GAME_UI } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
+import { GameDesign } from '@/src/theme/GameDesign';
+import { WebDesign } from '@/src/theme/WebDesign';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
@@ -32,6 +34,31 @@ interface TurnResult {
 
 type TurnPhase = 'ready' | 'running' | 'reveal';
 
+function WebTurnFeedback({ result }: { result: TurnResult }) {
+  // Direction is only feedback. Rankings still use the absolute error.
+  const { actualTime, targetTime, difference } = result;
+  const direction = actualTime < targetTime ? 'early' : 'late';
+  return (
+    <View style={styles.webFeedback}>
+      <Text style={styles.webLabel}>Your timing</Text>
+      <Text testID="guess-seconds-delta" accessibilityLiveRegion="polite"
+        style={[styles.webDelta, difference === 0 && { color: WebDesign.success }]}>
+        {difference === 0 ? 'Right on time!' : `${difference}s ${direction}`}
+      </Text>
+      <View style={styles.webTimes}>
+        <View style={styles.webTime}>
+          <Text style={styles.webLabel}>Target</Text>
+          <Text style={styles.metricValue}>{targetTime.toFixed(2)}s</Text>
+        </View>
+        <View style={styles.webTime}>
+          <Text style={styles.webLabel}>Stopped at</Text>
+          <Text style={styles.metricValue}>{actualTime.toFixed(2)}s</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 interface SyncState {
   activeTurnIndex: number;
   turnPhase: TurnPhase;
@@ -51,6 +78,8 @@ const initialSync: SyncState = {
   lastResult: null,
   selectedTime: 15.0,
 };
+
+const web = Platform.OS === 'web';
 
 export function GuessTheSecondsSession({ session }: Props) {
   const players = session.players;
@@ -187,6 +216,8 @@ export function GuessTheSecondsSession({ session }: Props) {
 
   // Compute elapsed time locally for smooth UI on every device.
   useEffect(() => {
+    // The web timer deliberately shows no clock before Stop.
+    if (web) return;
     if (sync.turnPhase !== 'running' || !sync.startedAt) {
       setElapsedTime(0);
       return;
@@ -325,17 +356,18 @@ export function GuessTheSecondsSession({ session }: Props) {
 
       {/* Header Card */}
       <LiquidGlass radius={24} style={styles.card}>
-        <View style={styles.headerRow}>
+        <View style={[styles.headerRow, web && { gap: 8, justifyContent: 'space-between' }]}>
           <Text style={styles.roundText}>
             {isFinished ? 'All rounds complete' : `Round ${currentRoundNumber} / ${roundsPerPlayer}`}
           </Text>
           {currentPlayer && !isFinished && sync.turnPhase === 'reveal' && (
-            <SecondaryPlayerLabel name={currentPlayer.displayName}><PhaseTransition phaseKey={currentPlayer.id} type="scale">
+            <SecondaryPlayerLabel name={currentPlayer.displayName}><PhaseTransition phaseKey={currentPlayer.id} type="scale" style={web && { minWidth: 0, flexShrink: 1 }}>
               <View style={styles.nowPlayingBadge}>
-                <Text style={[styles.nowPlayingText, { fontSize: 22, color: '#68E8A8' }]}>{currentPlayer.displayName}</Text>
+                <Text numberOfLines={web ? 1 : undefined} style={[styles.nowPlayingText, web ? { fontSize: 18, color: WebDesign.success } : { fontSize: 22, color: '#68E8A8' }]}>{currentPlayer.displayName}</Text>
               </View>
             </PhaseTransition></SecondaryPlayerLabel>
           )}
+          {(!web || sync.turnPhase !== 'reveal') && <>
           <View style={{flex: 1}}/>
           <Text style={[styles.statusLabel, {
             color: sync.turnPhase === 'running' ? Colors.blue
@@ -345,6 +377,7 @@ export function GuessTheSecondsSession({ session }: Props) {
           }]}>
             {isFinished ? 'Finished' : sync.turnPhase === 'running' ? 'Running' : sync.turnPhase === 'reveal' ? 'Result' : 'Ready'}
           </Text>
+          </>}
         </View>
         {turnHint && <Text style={styles.waitingHint}>{turnHint}</Text>}
       </LiquidGlass>
@@ -353,7 +386,8 @@ export function GuessTheSecondsSession({ session }: Props) {
       {sync.turnPhase === 'reveal' && sync.lastResult && (
         <PhaseTransition phaseKey="reveal" type="scale">
         <LiquidGlass radius={24} style={[styles.card, { borderColor: getAccuracyBand(sync.lastResult.difference).color + '55' }]}>
-          {sync.lastResult.skipped ? <Text style={styles.resultTitle}>Turn skipped · No time recorded</Text> : <>
+          {sync.lastResult.skipped ? <Text style={styles.resultTitle}>Turn skipped · No time recorded</Text>
+          : web ? <WebTurnFeedback result={sync.lastResult} /> : <>
           <View style={styles.resultHeader}>
             <IconSymbol name="flag.checkered" size={20} color={getAccuracyBand(sync.lastResult.difference).color} />
             <Text style={styles.resultTitle}>Round {sync.lastResult.round} result</Text>
@@ -391,7 +425,7 @@ export function GuessTheSecondsSession({ session }: Props) {
             accessibilityRole="button"
             style={[
               styles.primaryButton,
-              { backgroundColor: Colors.blue, marginTop: 16 },
+              { backgroundColor: web ? WebDesign.primary : Colors.blue, marginTop: 16 },
               isMultiplayer && !isHost && { opacity: 0.5 },
             ]}
             onPress={continueToNextTurn}
@@ -454,7 +488,7 @@ export function GuessTheSecondsSession({ session }: Props) {
                 <Pressable
                   testID="guess-seconds-start-button"
                   accessibilityRole="button"
-                  style={[styles.primaryButton, styles.giantButton, { backgroundColor: Colors.blue }, !isLocalActive && { opacity: 0.5 }]}
+                  style={[styles.primaryButton, styles.giantButton, { backgroundColor: web ? WebDesign.primary : Colors.blue }, !isLocalActive && { opacity: 0.5 }]}
                   onPress={startTurn}
                   disabled={!isLocalActive}
                 >
@@ -515,7 +549,7 @@ export function GuessTheSecondsSession({ session }: Props) {
                     const band = getAccuracyBand(roundResult.difference);
                     return (
                       <Text key={roundIdx} style={[styles.scoreCell, { color: band.color }]}>
-                        {roundResult.difference.toFixed(1)}
+                        {roundResult.difference.toFixed(web ? 2 : 1)}
                       </Text>
                     );
                   })}
@@ -565,12 +599,17 @@ export function GuessTheSecondsSession({ session }: Props) {
 }
 
 const styles = StyleSheet.create({
+  webFeedback: { alignItems: 'center', gap: 8 },
+  webLabel: { fontSize: 14, fontWeight: '600', color: GameDesign.muted },
+  webDelta: { ...WebDesign.numbers, color: GameDesign.text, fontSize: 32, fontFamily: 'Viral-Black', textAlign: 'center' },
+  webTimes: { flexDirection: 'row', width: '100%', gap: 8, marginTop: 8 },
+  webTime: { flex: 1, alignItems: 'center', paddingVertical: 12, gap: 4, backgroundColor: GameDesign.surface, borderRadius: 16, ...WebDesign.rowOutline },
   container: { padding: 16, gap: 16, paddingBottom: 40, maxWidth: 600, width: '100%', alignSelf: 'center' },
   card: {
     padding: 20,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  roundText: { color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: '600' },
+  roundText: { color: web ? GameDesign.muted : 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: '600' },
   nowPlayingBadge: {
     backgroundColor: 'rgba(52, 199, 89, 0.12)',
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14,
@@ -611,7 +650,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 20, alignItems: 'center', justifyContent: 'center',
   },
-  timeDisplay: { color: 'white', fontSize: 54, fontFamily: 'Viral-Black', fontVariant: ['tabular-nums'] },
+  timeDisplay: { color: 'white', fontSize: web ? 40 : 54, fontFamily: 'Viral-Black', fontVariant: ['tabular-nums'] },
   runningIndicator: { alignItems: 'center', justifyContent: 'center', gap: 6 },
   runningLabel: { color: 'rgba(255,255,255,0.3)', fontSize: 15, fontWeight: '600' },
   controlButtons: { gap: 14 },

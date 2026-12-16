@@ -75,6 +75,34 @@ test('setup difficulty is honored and a wrong first answer is scored', async () 
 });
 
 
+test('web editing a digit preserves neighbors, allows clearing and resets selection next round', async () => {
+  await act(async () => {
+    screen = create(React.createElement(EyeSightSession, {
+      session: { gameConfig: { difficulty: 'easy' }, players: [{ id: '1', displayName: 'Alice' }] } as any,
+    }));
+  });
+  await act(async () => screen.root.findByType('Ready').props.onReady());
+  await act(async () => jest.advanceTimersByTime(3500));
+  for (const digit of '515') await press('eyesight-key-' + digit);
+  await press('eyesight-slot-1');
+  expect(button('eyesight-slot-1').props.accessibilityState.selected).toBe(true);
+  await press('eyesight-key-del');
+  expect(button('eyesight-key-submit').props.disabled).toBe(true);
+  expect(button('eyesight-slot-2').props.accessibilityLabel).toBe('Digit 3, 5');
+  await press('eyesight-key-5');
+  await press('eyesight-slot-0');
+  await press('eyesight-key-0');
+  expect(button('eyesight-slot-0').props.accessibilityLabel).toBe('Digit 1, 0');
+  await press('eyesight-slot-0');
+  await press('eyesight-key-5');
+  expect(button('eyesight-key-submit').props.disabled).toBe(false);
+  await press('eyesight-key-submit');
+  await press('eyesight-next-round-button');
+  await act(async () => jest.advanceTimersByTime(3500));
+  expect(button('eyesight-key-submit').props.disabled).toBe(true);
+  expect(button('eyesight-slot-0').props.accessibilityLabel).toBe('Digit 1, empty');
+});
+
 test('solo handoff advances once; multiplayer and final results stay visible', async () => {
   const ready = jest.fn();
   function Handoff({ final = false }: { final?: boolean }) { return useSoloHandoff(ready, final) ? null : React.createElement('Handoff'); }

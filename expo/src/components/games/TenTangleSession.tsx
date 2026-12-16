@@ -1,7 +1,9 @@
 import { AudioManager } from '@/src/services/AudioManager';
 import { SecondaryPlayerLabel, useGameActivity } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
-import React, { useState, useCallback, useRef } from 'react';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -73,6 +75,12 @@ export function TenTangleSession({ session }: Props) {
   const [scenario, setScenario] = useState('');
   const [passIdx, setPassIdx] = useState(0);
   const [guesses, setGuesses] = useState<Record<string, number | null>>({});
+  const [swappedRows, setSwappedRows] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!swappedRows) return;
+    const timeout = setTimeout(() => setSwappedRows(null), 1100);
+    return () => clearTimeout(timeout);
+  }, [swappedRows]);
   const [scores, setScores] = useState<Record<string, number>>(() => {
     const s: Record<string, number> = {};
     players.forEach(p => { s[p.id] = 0; });
@@ -127,6 +135,16 @@ export function TenTangleSession({ session }: Props) {
     nonGuessers.forEach(p => { g[p.id] = null; });
     setGuesses(g);
     setPhase('guesserGuessing');
+  };
+
+  const selectNumber = (playerId: string, n: number) => {
+    Haptics.selectionAsync();
+    AudioManager.play('buttonTap', 0.5);
+    const other = nonGuessers.find(actor => actor.id !== playerId && guesses[actor.id] === n);
+    if (isWeb) setSwappedRows(other ? [playerId, other.id] : null);
+    setGuesses(other
+      ? { ...guesses, [other.id]: guesses[playerId], [playerId]: n }
+      : { ...guesses, [playerId]: n });
   };
 
   const handleSubmitGuesses = () => {
@@ -241,8 +259,16 @@ export function TenTangleSession({ session }: Props) {
           <Text style={[st.title, { textAlign: 'center', fontSize: 28 }]}>Your guesses</Text>
           <Text style={[st.sub, { textAlign: 'center', marginBottom: 20 }]}>Assign a number from 1 to {maxNumber} to each actor</Text>
           {nonGuessers.map(p => (
-            <View key={p.id} style={st.guessRow}>
-              <Text style={st.guessName}>{p.displayName}</Text>
+            <View key={p.id} testID={`ten-tangle-row-${p.id}`}
+              style={[st.guessRow, isWeb && st.webRow, swappedRows?.includes(p.id) && st.changedRow]}>
+              <View style={isWeb && st.webRowTitle}>
+                <Text style={[st.guessName, isWeb && { flexShrink: 1, marginBottom: 0 }]}>{p.displayName}</Text>
+                {swappedRows?.includes(p.id) && (
+                  <Text testID={`ten-tangle-changed-${p.id}`} accessibilityLiveRegion="polite" style={st.changedText}>
+                    {guesses[p.id] === null ? 'Choose again' : `Now ${guesses[p.id]}`}
+                  </Text>
+                )}
+              </View>
               <View style={st.guessChoices}>
                 {Array.from({ length: maxNumber }, (_, i) => i + 1).map(n => {
                   const sel = guesses[p.id] === n;
@@ -252,14 +278,12 @@ export function TenTangleSession({ session }: Props) {
                       key={n}
                       testID={`ten-tangle-num-${p.id}-${n}`}
                       accessibilityRole="button"
-                      onPress={() => { Haptics.selectionAsync(); AudioManager.play('buttonTap', 0.5); setGuesses(prev => {
-                        const other = nonGuessers.find(actor => actor.id !== p.id && prev[actor.id] === n);
-                        return other ? { ...prev, [other.id]: prev[p.id], [p.id]: n } : { ...prev, [p.id]: n };
-                      }); }}
+                      onPress={() => selectNumber(p.id, n)}
                       accessibilityLabel={`${p.displayName} · ${n}${used ? ', swap number' : ''}`}
                       accessibilityState={{ selected: sel }}
-                      style={[st.numBtn, used && { opacity: 0.55 }, sel && { backgroundColor: Colors.orange, borderColor: Colors.orange }]}>
-                      <Text style={[st.numBtnTx, sel && { color: '#fff' }]}>{n}</Text>
+                      style={[st.numBtn, isWeb && st.webNumber, used && { opacity: isWeb ? 0.75 : 0.55 },
+                        sel && (isWeb ? st.webSelected : { backgroundColor: Colors.orange, borderColor: Colors.orange })]}>
+                      <Text style={[st.numBtnTx, isWeb && WebDesign.numbers, sel && { color: '#fff' }]}>{n}</Text>
                     </Pressable>
                   );
                 })}
@@ -372,13 +396,19 @@ const st = StyleSheet.create({
   sub: { color: 'rgba(255,255,255,0.5)', fontSize: 15, marginTop: 8, textAlign: 'center' },
   hint: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginTop: 12, textAlign: 'center', paddingHorizontal: 20 },
   roundLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: '600', marginBottom: 8 },
-  btn: { backgroundColor: '#007AFF', paddingVertical: 16, borderRadius: 16, width: '100%', maxWidth: 600, alignSelf: 'center', alignItems: 'center', marginTop: 32 },
+  btn: { backgroundColor: isWeb ? WebDesign.primary : '#007AFF', paddingVertical: 16, borderRadius: 16, width: '100%', maxWidth: 600, alignSelf: 'center', alignItems: 'center', marginTop: 32 },
   btnTx: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   bigNumber: { fontSize: 72, fontFamily: 'Viral-Black' },
   numLabel: { fontSize: 22, fontWeight: 'bold', marginTop: 4 },
   scenarioCard: { backgroundColor: 'rgba(255,204,0,0.12)', borderRadius: 20, padding: 24, marginTop: 20, borderWidth: 1, borderColor: 'rgba(255,204,0,0.3)', width: '100%', maxWidth: 600, alignSelf: 'center' },
   scenarioText: { color: '#fff', fontSize: 20, fontFamily: 'Viral-Black', textAlign: 'center', lineHeight: 28 },
   guessRow: { marginBottom: 16 },
+  webRow: { ...WebDesign.panel, padding: 12 },
+  webRowTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 },
+  changedRow: { borderColor: WebDesign.success, backgroundColor: '#133032' },
+  changedText: { ...WebDesign.numbers, color: WebDesign.success, fontSize: 13, fontWeight: '700' },
+  webNumber: { ...WebDesign.rowOutline, width: WebDesign.touchSize, height: WebDesign.touchSize },
+  webSelected: { backgroundColor: WebDesign.primary, borderColor: WebDesign.accent },
   guessChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   guessName: { color: '#fff', fontSize: 20, fontFamily: 'Viral-Black', marginBottom: 8 },
   numBtn: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.15)' },

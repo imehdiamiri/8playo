@@ -5,6 +5,7 @@ import { useActionConfirmation } from '../ActionConfirmation';
 import React, { useEffect, useRef } from 'react';
 import { useRegisterHandoffSkip } from '@/src/contexts/GameSkipContext';
 import { ResultsScoreboard } from './ResultsScoreboard';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { View, Text, StyleSheet, Pressable, Platform, Alert, ScrollView } from 'react-native';
 import { PhoneHandoffIllustration } from './GameIllustrations';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -87,7 +88,7 @@ export function GameHandoffView({
       {subtitle && <Text style={{ color: '#B8C2D4', fontSize: 15, lineHeight: 22, textAlign: 'center' }}>{subtitle}</Text>}
       </View>
       <Pressable testID="game-ready-button" accessibilityRole="button" onPress={onReady}
-        style={({ pressed }) => ({ width: '100%', minHeight: 58, padding: 14, borderRadius: 16, backgroundColor: accentColor, opacity: pressed ? 0.8 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 })}>
+        style={({ pressed }) => ({ width: '100%', minHeight: 58, padding: 14, borderRadius: 16, backgroundColor: Platform.OS === 'web' ? WebDesign.primary : accentColor, opacity: pressed ? 0.8 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 })}>
         <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700', flexShrink: 1, textAlign: 'center' }}>{buttonTitle || "I'm Ready"}</Text>
         <IconSymbol name="arrow.right" size={20} color="#FFFFFF" />
       </Pressable>
@@ -247,7 +248,7 @@ interface GameOutcomeCardProps {
 export function GameOutcomeCard({ icon, label, sublabel, accentColor = Colors.green }: GameOutcomeCardProps) {
   return (
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000', padding: 32 }}>
-      <Animated.View entering={ZoomIn.duration(500).springify().damping(12)} style={{
+      <Animated.View entering={Platform.OS === 'web' ? FadeIn.duration(160) : ZoomIn.duration(500).springify().damping(12)} style={{
         alignItems: 'center', gap: 20,
         padding: 40, borderRadius: 32,
         backgroundColor: `${accentColor}11`,
@@ -325,28 +326,28 @@ export function GameReadyScreen({
   const nameInHeader = useNameInActivityBanner(playerName);
   return (
     <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-      <Animated.View entering={ZoomIn.duration(500).springify().damping(12)}
+      <Animated.View entering={Platform.OS === 'web' ? FadeIn.duration(160) : ZoomIn.duration(500).springify().damping(12)}
         style={{ width: 100, height: 100, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: `${iconColor}22`, borderWidth: 1, borderColor: `${iconColor}44`, marginBottom: 24 }}>
         <IconSymbol name={icon as any} size={52} color={iconColor} />
       </Animated.View>
 
-      <Animated.Text entering={FadeInDown.delay(100).duration(400)} style={{ color: '#fff', fontSize: 28, fontFamily: 'Viral-Black', letterSpacing: -0.3, textAlign: 'center' }}>
+      <Animated.Text entering={Platform.OS === 'web' ? FadeIn.duration(160) : FadeInDown.delay(100).duration(400)} style={{ color: '#fff', fontSize: 28, fontFamily: 'Viral-Black', letterSpacing: -0.3, textAlign: 'center' }}>
         {title}
       </Animated.Text>
 
-      <Animated.Text entering={FadeInDown.delay(180).duration(400)} style={{ color: 'rgba(255,255,255,0.45)', fontSize: 15, textAlign: 'center', marginTop: 8, paddingHorizontal: 16, lineHeight: 22 }}>
+      <Animated.Text entering={Platform.OS === 'web' ? FadeIn.duration(160) : FadeInDown.delay(180).duration(400)} style={{ color: 'rgba(255,255,255,0.45)', fontSize: 15, textAlign: 'center', marginTop: 8, paddingHorizontal: 16, lineHeight: 22 }}>
         {subtitle}
       </Animated.Text>
 
       {playerName && !nameInHeader && (
-        <Animated.View entering={ZoomIn.delay(250).springify().damping(14)}
+        <Animated.View entering={Platform.OS === 'web' ? FadeIn.duration(160) : ZoomIn.delay(250).springify().damping(14)}
           style={{ backgroundColor: 'rgba(52,199,89,0.15)', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24, marginTop: 16, borderWidth: 1, borderColor: 'rgba(52,199,89,0.3)' }}>
           <Text style={{ color: Colors.green, fontSize: 24, fontWeight: '800' }}>{playerName}</Text>
         </Animated.View>
       )}
 
       {stats && stats.length > 0 && (
-        <Animated.View entering={FadeInUp.delay(300).duration(400)} style={{ flexDirection: 'row', gap: 16, marginTop: 28 }}>
+        <Animated.View entering={Platform.OS === 'web' ? FadeIn.duration(160) : FadeInUp.delay(300).duration(400)} style={{ flexDirection: 'row', gap: 16, marginTop: 28 }}>
           {stats.map((s, i) => (
             <View key={i} style={{ alignItems: 'center', paddingVertical: 14, paddingHorizontal: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, minWidth: 72 }}>
               <Text style={{ color: '#fff', fontSize: 18, fontFamily: 'Viral-Black' }}>{s.value}</Text>
@@ -356,10 +357,10 @@ export function GameReadyScreen({
         </Animated.View>
       )}
 
-      <Animated.View entering={FadeInUp.delay(380).springify().damping(14)} style={{ width: '100%', maxWidth: 540, alignSelf: 'center', marginTop: 44 }}>
+      <Animated.View entering={Platform.OS === 'web' ? FadeIn.duration(160) : FadeInUp.delay(380).springify().damping(14)} style={{ width: '100%', maxWidth: 540, alignSelf: 'center', marginTop: 44 }}>
         <Pressable
           style={({ pressed }) => [{
-            backgroundColor: iconColor, paddingVertical: 18, borderRadius: 20,
+            backgroundColor: Platform.OS === 'web' ? WebDesign.primary : iconColor, paddingVertical: 18, borderRadius: 20,
             alignItems: 'center', opacity: pressed ? 0.8 : 1,
             shadowColor: iconColor, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.35, shadowRadius: 14, elevation: 8,
           }]}
@@ -372,6 +373,7 @@ export function GameReadyScreen({
           <Pressable
             onPress={onSkip}
             style={({ pressed }) => [{
+              ...(Platform.OS === 'web' && { minHeight: WebDesign.touchSize, justifyContent: 'center' }),
               marginTop: 14,
               paddingVertical: 8,
               alignItems: 'center',

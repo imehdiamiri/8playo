@@ -1,4 +1,6 @@
 import { SCREEN_LAYOUT } from '@/src/theme/ScreenLayout';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { METRONOME_RHYTHMS, MetronomeRhythm } from '@/src/utils/metronomeChallenge';
 import { whitneyAvailable } from '@/src/services/drumMusic';
@@ -298,6 +300,7 @@ export default function GameSetupScreen() {
   const mpDiffObj = MP_DIFFICULTIES.find(d => d.id === mpDifficulty)!;
   const mpMinSteps = Math.max(3, (mpDiffObj?.gridSize || 5) - 1);
   const mpMaxSteps = Math.floor((mpDiffObj?.gridSize || 5) ** 2 / 2);
+  const webPath = isWeb && id === 'memory_path';
 
   return (
     <View style={st.container}>
@@ -449,8 +452,8 @@ export default function GameSetupScreen() {
               </View>
             </View>
 
-            {/* Grid Size / Difficulty */}
-            <View style={st.card}>
+            {/* Keep the grid and its dependent step range together on web. */}
+            <View style={st.card} testID="memory-path-settings">
               <View style={st.cardHeader}>
                 <IconSymbol name="square.grid.3x3" size={16} color="#00C7BE" />
                 <Text style={[st.cardTitle, { color: '#00C7BE' }]}>Grid Size</Text>
@@ -459,19 +462,34 @@ export default function GameSetupScreen() {
                 {MP_DIFFICULTIES.map(diff => {
                   const sel = mpDifficulty === diff.id;
                   return (
-                    <TouchableOpacity key={diff.id} onPress={() => setMpDifficulty(diff.id)}
+                    <TouchableOpacity key={diff.id} testID={`memory-path-size-${diff.gridSize}`} onPress={() => setMpDifficulty(diff.id)}
                       accessibilityRole="button" accessibilityState={{ selected: sel }}
                       accessibilityLabel={`${diff.gridSize} by ${diff.gridSize}`}
-                      style={[st.optionChip, st.memoryChoice, sel && { borderColor: diff.color + '80', backgroundColor: diff.color + '33' }]}>
+                      style={[st.optionChip, st.memoryChoice, sel && (isWeb ? st.selectedPath : { borderColor: diff.color + '80', backgroundColor: diff.color + '33' })]}>
                       <Text style={[st.optionChipTitle, sel && { color: '#fff' }]}>{diff.gridSize}×{diff.gridSize}</Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
+              {isWeb && <View style={st.pathControls}>
+                <Text style={[st.cardTitle, { color: '#F4F7FC' }]}>Path length</Text>
+                <View style={st.pathAdjust}>
+                  <TouchableOpacity testID="memory-path-less" accessibilityRole="button" accessibilityLabel="Shorter path"
+                    disabled={mpSteps <= mpMinSteps} onPress={() => setMpSteps(s => Math.max(mpMinSteps, s - 1))}
+                    style={[st.stepperCircle, mpSteps <= mpMinSteps && { opacity: 0.4 }]}>
+                    <IconSymbol name="minus" size={16} color="white" />
+                  </TouchableOpacity>
+                  <Text style={st.pathValue} accessibilityLiveRegion="polite">{stepsToFind} steps</Text>
+                  <TouchableOpacity testID="memory-path-more" accessibilityRole="button" accessibilityLabel="Longer path"
+                    disabled={mpSteps >= mpMaxSteps} onPress={() => setMpSteps(s => Math.min(mpMaxSteps, s + 1))}
+                    style={[st.stepperCircle, mpSteps >= mpMaxSteps && { opacity: 0.4 }]}>
+                    <IconSymbol name="plus" size={16} color="white" />
+                  </TouchableOpacity>
+                </View>
+              </View>}
             </View>
 
-            {/* Path Length stepper */}
-            <View style={st.card}>
+            {!isWeb && <View style={st.card}>
               <View style={st.cardHeader}>
                 <IconSymbol name="map.fill" size={16} color="#00C7BE" />
                 <Text style={[st.cardTitle, { color: '#00C7BE' }]}>Path Length</Text>
@@ -490,7 +508,7 @@ export default function GameSetupScreen() {
                   <IconSymbol name="plus" size={14} color={mpSteps >= mpMaxSteps ? 'rgba(255,255,255,0.2)' : '#fff'} />
                 </TouchableOpacity>
               </View>
-            </View>
+            </View>}
           </>
         )}
 
@@ -682,7 +700,8 @@ export default function GameSetupScreen() {
       {/* Bottom Start Button */}
       <View style={[st.bottomBar, { paddingBottom: insets.bottom > 0 ? insets.bottom : 20 }]}>
         <View testID="setup-footer" style={st.bottomBarContent}>
-          <SetupStartButton subtitle={getSubtitle()} onPress={handleStart} />
+          {webPath && <Text testID="memory-path-summary" accessibilityLiveRegion="polite" style={st.pathSummary}>{getSubtitle()}</Text>}
+          <SetupStartButton subtitle={webPath ? undefined : getSubtitle()} onPress={handleStart} />
         </View>
       </View>
     </View>
@@ -696,7 +715,7 @@ const st = StyleSheet.create({
   errorText: { color: 'white', fontSize: 17, fontWeight: 'bold', marginBottom: 20 },
   backBtn: { paddingHorizontal: 20, paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 8 },
   backBtnTx: { color: 'white', fontWeight: 'bold' },
-  scrollContent: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 14, maxWidth: SCREEN_LAYOUT.form, width: '100%', alignSelf: 'center' },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: isWeb ? 16 : 14, maxWidth: SCREEN_LAYOUT.form, width: '100%', alignSelf: 'center' },
   errorLabel: { color: Colors.red, fontSize: 13, marginTop: 4 },
 
   // SurfaceCard style matching iOS
@@ -704,14 +723,21 @@ const st = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: 20, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
+    ...(isWeb && WebDesign.panel),
   },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { fontSize: 15, fontWeight: '600' },
+  cardTitle: { fontSize: 15, fontWeight: '600', ...(isWeb && { fontFamily: 'Viral-Bold', fontSize: 17 }) },
 
-  memoryChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  memoryChoice: { flexGrow: 1, maxWidth: 104, minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
+  selectedPath: { borderColor: WebDesign.accent, backgroundColor: '#443176' },
+  pathControls: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderColor: WebDesign.panel.borderColor },
+  pathAdjust: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pathValue: { ...WebDesign.numbers, color: 'white', fontWeight: '600', textAlign: 'center', minWidth: 60 },
+  pathSummary: { ...WebDesign.numbers, color: '#CED0E4', fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: 12 },
+  memoryChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: isWeb ? 12 : 10 },
+  memoryChoice: { flexGrow: 1, maxWidth: isWeb ? undefined : 104, minHeight: isWeb ? WebDesign.touchSize : 44, paddingHorizontal: 8, justifyContent: 'center' },
   optionChip: {
     alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10,
+    ...(isWeb && { minHeight: WebDesign.touchSize, justifyContent: 'center' }),
     borderRadius: 12, minWidth: 56,
     backgroundColor: 'rgba(255,255,255,0.04)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
@@ -733,7 +759,7 @@ const st = StyleSheet.create({
   // Stepper (Path Length)
   stepperRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingVertical: 6 },
   stepperCircle: {
-    width: 36, height: 36, borderRadius: 18,
+    width: isWeb ? WebDesign.touchSize : 36, height: isWeb ? WebDesign.touchSize : 36, borderRadius: isWeb ? 16 : 18,
     backgroundColor: 'rgba(255,255,255,0.08)',
     alignItems: 'center', justifyContent: 'center',
   },
@@ -743,7 +769,7 @@ const st = StyleSheet.create({
   // Bottom bar
   bottomBar: {
     flexShrink: 0,
-    paddingTop: 16,
+    paddingTop: isWeb ? WebDesign.actionGap : 16,
     backgroundColor: 'rgba(0,0,0,0.8)',
     borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)',
   },

@@ -2,6 +2,9 @@ import React, { createContext, useContext, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, Share } from 'react-native';
 import { useSliderDrag } from '@/src/hooks/useSliderDrag';
 import { GameDesign as D } from '@/src/theme/GameDesign';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { isWeb } from '@/src/utils/platform';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 
 export const MatchHeightContext = createContext(600);
@@ -10,29 +13,33 @@ export const useCompactGame = () => useContext(CompactGameContext);
 
 export function GameControlCard({ children }: { children: React.ReactNode }) {
   const compact = useCompactGame();
-  return <View style={[s.card, { padding: compact ? 6 : 12, gap: compact ? 0 : 8 }]}>{children}</View>;
+  return <View style={[s.card, { padding: compact ? (isWeb ? 8 : 6) : 12, gap: isWeb ? (compact ? 8 : 12) : compact ? 0 : 8 }]}>{children}</View>;
 }
 
 export function GameActionButton({ onPress, testID, label = 'Submit Match' }: { onPress: () => void; testID: string; label?: string }) {
   const compact = useCompactGame();
   return <Pressable accessibilityRole="button" testID={testID} onPress={onPress}
-    style={({ pressed }) => [s.action, { marginTop: compact ? 8 : 0, minHeight: compact ? 48 : 52, opacity: pressed ? .8 : 1 }]}>
+    style={({ pressed }) => [s.action, { marginTop: compact ? (isWeb ? WebDesign.actionGap - 8 : 8) : 0, minHeight: compact ? 48 : 52, opacity: pressed ? .8 : 1 }]}>
     <Text style={s.actionText}>{label}</Text><Text style={s.actionText} accessible={false}>→</Text>
   </Pressable>;
 }
 
-export function GameSlider({ label, value, min, max, onChange, onComplete, onDraggingChange, formatValue,
+export function GameSlider({ label, icon, value, min, max, onChange, onComplete, onDraggingChange, formatValue,
   renderTrack, thumbColor, testID }: {
   label: string; value: number; min: number; max: number; onChange: (value: number) => void;
+  icon?: 'paintpalette.fill' | 'drop.fill' | 'sun.max.fill';
   onComplete?: (value: number) => void; onDraggingChange: (value: boolean) => void;
   formatValue?: (value: number) => string; renderTrack: () => React.ReactNode; thumbColor: string; testID: string;
 }) {
   const compact = useCompactGame() && !!formatValue;
   const [width, setWidth] = useState(1);
   const responders = useSliderDrag({ axis: 'x', length: width, value, min, max, onChange, onComplete, onDraggingChange });
-  return <View style={[s.slider, compact && s.sliderCompact]}>
-    <View style={[s.labelRow, compact && s.labelCompact]}>
-      <Text style={s.label}>{label}</Text>
+  return <View testID={`${testID}-row`} style={[s.slider, compact && s.sliderCompact]}>
+    <View style={[s.labelRow, compact && s.labelCompact, compact && isWeb && { width: 92 }]}>
+      {isWeb && icon ? <View style={s.iconLabel}>
+        <IconSymbol name={icon} size={16} color={WebDesign.accent} />
+        <Text style={[s.label, compact && { fontSize: 12 }]}>{label}</Text>
+      </View> : <Text style={s.label}>{label}</Text>}
       {!compact && formatValue && <Text style={s.value}>{formatValue(value)}</Text>}
     </View>
     <View style={{ flex: compact ? 1 : undefined, marginHorizontal: 16 }}>
@@ -69,7 +76,9 @@ export function GameSlider({ label, value, min, max, onChange, onComplete, onDra
 export function MatchPreview({ color }: { color: string }) {
   const compact = useCompactGame();
   const height = useContext(MatchHeightContext);
-  const swatchHeight = Math.max(76, Math.min(compact ? 200 : 300, height - (compact ? 292 : 472)));
+  // Reserve the three drag targets, their labels, the submit gap and footer.
+  const controlsHeight = isWeb ? (compact ? 324 : 500) : (compact ? 292 : 472);
+  const swatchHeight = Math.max(76, Math.min(compact ? 200 : 300, height - controlsHeight));
   return <View style={[s.preview, { flexDirection: 'column', alignItems: 'stretch', padding: compact ? 8 : 12, gap: 8 }]}>
     <View testID="color-match-guess-swatch" style={{ width: '100%', height: swatchHeight, borderRadius: 14, backgroundColor: color, borderWidth: 1, borderColor: '#FFFFFF33' }} />
     <Text style={[s.previewLabel, { fontSize: compact ? 13 : 14 }]}>Your color</Text>
@@ -105,8 +114,9 @@ const s = StyleSheet.create({
   sliderCompact: { flexDirection: 'row', alignItems: 'center', paddingVertical: 0 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
   labelCompact: { width: 72, paddingHorizontal: 0 },
+  iconLabel: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   label: { color: D.text, fontSize: 13, fontWeight: '600' },
   value: { color: D.muted, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   trackTouch: { height: D.touchSize, justifyContent: 'center', ...webSliderGestureStyle },
-  thumb: { position: 'absolute', top: 6, width: 32, height: 32, marginLeft: -16, borderRadius: 16, backgroundColor: '#FFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D6DDE8' },
+  thumb: { position: 'absolute', top: (D.touchSize - 32) / 2, width: 32, height: 32, marginLeft: -16, borderRadius: 16, backgroundColor: '#FFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D6DDE8' },
 });

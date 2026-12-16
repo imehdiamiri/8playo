@@ -1,5 +1,12 @@
 # Release log
 
+### December 16, 2026 — web artwork, game feedback and shared controls
+
+- Checkpoint `checkpoint/web-design-3794862`. Use the selected cover on all 16 web details, a single 1 px stroke on tiles, topics and ready cards, and the R1–R6 web baseline in DESIGN_GUIDE.md. Prevent duplicate libraries after retired purchase links. Alternate screen designs stay in local review.
+- G2, G5–G8 and G10–G16 include early/late timing, per-attempt feedback, editable digits, a beat marker, separated sliders, compact path settings, a next target, non-color cues, five-second drawing restore, inline bottle choices, a picker for six or more players, and swap feedback.
+- Local app checks included 423 Jest tests and a one-off web export. Chrome offline tests used local fixtures. Verified 48 cover matches, 57 setup cases, six decks and multiple viewport sizes from 320 to 2560 px across the layout suite. Ran verify-library-art, verify-navigation-layout, verify-card-motion, verify-timing-games, verify-color-controls, verify-web-game-cues and verify-party-actions during the batch.
+- Hosting only via CI on main. Verify the revision at https://8playo.com/ci-release.json before claiming delivery. No backend release, store changes, mobile build or OTA. Native review is on hold by request. Physical phones and Safari remain unverified.
+
 ### December 16, 2026 — TestFlight 19 and Play internal 11 delivered
 
 - Supersedes the queue snapshot below. Both signed builds embed `ee0e052` with all 16 illustrated, outlined tiles, the compact menu and both studio interfaces. [Web](https://8playo.com/), SDK 58 Expo Go and compatible iOS updates remain on `a0afe63` as recorded below. No additional hosting or backend deployment.

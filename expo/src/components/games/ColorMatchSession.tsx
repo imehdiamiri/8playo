@@ -4,6 +4,8 @@ import { useGameActivity, GAME_UI } from './GameActivity';
 import { Colors, Typography } from '@/src/theme/Colors';
 import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 import { MatchStudio } from './MatchStudio';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 import { compactResult, matchFeedback } from './MatchResultStyles';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, Dimensions, TouchableOpacity, GestureResponderEvent, ScrollView, useWindowDimensions } from 'react-native';
@@ -316,6 +318,7 @@ export function ColorMatchSession({ session }: Props) {
           <GameSlider
             onDraggingChange={setIsDragging}
             label="Hue"
+            icon="paintpalette.fill"
             value={currentGuess.h}
             min={0}
             max={360}
@@ -337,6 +340,7 @@ export function ColorMatchSession({ session }: Props) {
           <GameSlider
             onDraggingChange={setIsDragging}
             label="Saturation"
+            icon="drop.fill"
             value={currentGuess.s}
             min={0}
             max={100}
@@ -358,6 +362,7 @@ export function ColorMatchSession({ session }: Props) {
           <GameSlider
             onDraggingChange={setIsDragging}
             label="Brightness"
+            icon="sun.max.fill"
             value={currentGuess.b}
             min={0}
             max={100}
@@ -427,7 +432,7 @@ export function ColorMatchSession({ session }: Props) {
           <Text style={{ color: '#DCE3F0', fontSize: 14, textAlign: 'center' }}>{colorTip(activeTargetColor, lastResult.guess)}</Text>
           <TouchableOpacity testID="color-match-continue-button" style={[st.continueButton, compact && compactResult.action]} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8} accessibilityRole="button">
             <LinearGradient
-              colors={[Colors.blue, '#1D62CD']}
+              colors={isWeb ? [WebDesign.primary, '#633FC5'] : [Colors.blue, '#1D62CD']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={StyleSheet.absoluteFill}

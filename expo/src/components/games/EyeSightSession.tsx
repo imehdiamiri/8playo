@@ -4,6 +4,9 @@ import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions, Pla
 import { compareEyeSightDigits, EyeSightAttempt } from '@/src/utils/eyeSightFeedback';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { Colors, Typography } from '@/src/theme/Colors';
+import { GameDesign } from '@/src/theme/GameDesign';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { isWeb } from '@/src/utils/platform';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Delete, Check } from 'lucide-react-native';
@@ -181,7 +184,7 @@ export function EyeSightSession({ session }: Props) {
   }, [difficulty, flashOpacity, flashScale]);
 
   const submitAnswer = useCallback(() => {
-    if (phase !== 'input' || input.length !== target.length) return;
+    if (phase !== 'input' || input.length !== target.length || (isWeb && input.includes(' '))) return;
     setRecords(prev => prev.map((rec, index) => index === playerIdx
       ? { ...rec, attempts: [...rec.attempts, { round, target, answer: input, correct: input === target }] }
       : rec));
@@ -303,6 +306,9 @@ export function EyeSightSession({ session }: Props) {
   }
 
   if (phase === 'input') {
+    if (isWeb) {
+      return <WebAnswerInput round={round} digits={digits} value={input} onChange={setInput} onSubmit={submitAnswer} />;
+    }
     const slots: string[] = [];
     for (let i = 0; i < config.digits; i++) slots.push(input[i] ?? '');
     return (
@@ -447,6 +453,58 @@ function RuleRow({ num, color, text }: { num: number; color: string; text: strin
   );
 }
 
+interface WebAnswerProps {
+  round: number;
+  digits: number;
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+}
+
+function WebAnswerInput({ round, digits, value, onChange, onSubmit }: WebAnswerProps) {
+  const { width, height } = useWindowDimensions();
+  const split = width >= 640 && height < 560;
+  const [selection, setSelection] = useState<number | null>(null);
+  // Preserve the position of every other digit when one slot is cleared.
+  const slots = value.padEnd(digits, ' ').split('');
+  const nextEmpty = slots.indexOf(' ');
+  const active = selection ?? nextEmpty;
+  const update = (index: number, digit: string) => {
+    if (index < 0) return;
+    Haptics.selectionAsync();
+    AudioManager.play('buttonTap');
+    slots[index] = digit;
+    onChange(slots.join('').trimEnd());
+    setSelection(null);
+  };
+  return (
+    <ScrollView style={{ backgroundColor: GameDesign.background }}
+      contentContainerStyle={[st.webEntry, split && st.splitEntry]}>
+      <View style={st.entryHeader}>
+        <Text style={st.entryHint}>Round {round} · {digits} digits</Text>
+        <Text style={[st.title, { fontSize: 24 }]}>What did you see?</Text>
+        <View style={st.editSlots}>
+          {slots.map((ch, i) => (
+            <Pressable key={i} testID={`eyesight-slot-${i}`} accessibilityRole="button"
+              accessibilityLabel={`Digit ${i + 1}, ${ch === ' ' ? 'empty' : ch}`}
+              accessibilityState={{ selected: i === active }}
+              onPress={() => setSelection(prev => prev === i ? null : i)}
+              style={({ pressed }) => [st.editSlot, active === i && st.selectedSlot, pressed && { opacity: 0.8 }]}>
+              <Text style={[st.slotTx, { fontSize: 28 }]}>{ch === ' ' ? (active === i ? '_' : '·') : ch}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={st.entryHint} accessibilityLiveRegion="polite">
+          {selection === null ? 'Tap a digit to change it' : `Editing digit ${selection + 1}`}
+        </Text>
+      </View>
+      <NumberPad onDigit={digit => update(active, digit)}
+        onDelete={() => update(selection ?? value.length - 1, ' ')}
+        onSubmit={onSubmit} canSubmit={nextEmpty < 0} />
+    </ScrollView>
+  );
+}
+
 interface NumberPadProps {
   onDigit: (d: string) => void;
   onDelete: () => void;
@@ -462,13 +520,14 @@ function NumberPad({ onDigit, onDelete, onSubmit, canSubmit }: NumberPadProps) {
     ['del', '0', 'submit'],
   ];
   return (
-    <View style={st.pad}>
+    <View style={isWeb ? st.webPad : st.pad}>
       {rows.map((row, ri) => (
         <View key={ri} style={st.padRow}>
           {row.map((cell) => {
             if (cell === 'del') {
               return (
-                <Pressable key="del" testID="eyesight-key-del" accessibilityRole="button" onPress={onDelete} style={[st.padKey, st.padKeyDim]}>
+                <Pressable key="del" testID="eyesight-key-del" accessibilityRole="button" accessibilityLabel={isWeb ? 'Delete digit' : undefined}
+                  onPress={onDelete} style={isWeb ? st.webKey : [st.padKey, st.padKeyDim]}>
                   <Delete size={26} color="#fff" strokeWidth={2.2} />
                 </Pressable>
               );
@@ -479,9 +538,10 @@ function NumberPad({ onDigit, onDelete, onSubmit, canSubmit }: NumberPadProps) {
                   key="submit"
                   testID="eyesight-key-submit"
                   accessibilityRole="button"
+                  accessibilityLabel={isWeb ? 'Submit answer' : undefined}
                   onPress={onSubmit}
                   disabled={!canSubmit}
-                  style={[
+                  style={isWeb ? [st.webKey, WebDesign.action, !canSubmit && { opacity: 0.4 }] : [
                     st.padKey,
                     {
                       backgroundColor: canSubmit ? ACCENT : 'rgba(90,200,250,0.25)',
@@ -493,7 +553,8 @@ function NumberPad({ onDigit, onDelete, onSubmit, canSubmit }: NumberPadProps) {
               );
             }
             return (
-              <Pressable key={cell} testID={`eyesight-key-${cell}`} accessibilityRole="button" onPress={() => onDigit(cell)} style={st.padKey}>
+              <Pressable key={cell} testID={`eyesight-key-${cell}`} accessibilityRole="button" onPress={() => onDigit(cell)}
+                style={isWeb ? ({ pressed }) => [st.webKey, pressed && { backgroundColor: WebDesign.primary }] : st.padKey}>
                 <Text style={st.padKeyTx}>{cell}</Text>
               </Pressable>
             );
@@ -505,6 +566,15 @@ function NumberPad({ onDigit, onDelete, onSubmit, canSubmit }: NumberPadProps) {
 }
 
 const st = StyleSheet.create({
+  webEntry: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', width: '100%', padding: 16, gap: 16, maxWidth: GameDesign.contentWidth, alignSelf: 'center' },
+  splitEntry: { flexDirection: 'row', maxWidth: 860 },
+  entryHeader: { flexShrink: 1, width: '100%', alignItems: 'center', gap: 8 },
+  entryHint: { ...WebDesign.numbers, color: GameDesign.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  editSlots: { flexDirection: 'row', flexWrap: 'wrap', width: '100%', gap: 4, justifyContent: 'center' },
+  editSlot: { width: WebDesign.touchSize, height: WebDesign.touchSize, borderRadius: 12, ...WebDesign.rowOutline, backgroundColor: GameDesign.surface, alignItems: 'center', justifyContent: 'center' },
+  selectedSlot: { backgroundColor: WebDesign.primary, borderColor: '#FFF' },
+  webPad: { flexShrink: 1, width: '100%', maxWidth: 400, gap: 8 },
+  webKey: { flex: 1, minHeight: WebDesign.touchSize, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: GameDesign.surface, ...WebDesign.rowOutline },
   container: { flex: 1, backgroundColor: '#000' },
   readyContent: { padding: 20, paddingBottom: 60, alignItems: 'center', gap: 14, maxWidth: 540, width: '100%', alignSelf: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 12, maxWidth: 540, width: '100%', alignSelf: 'center' },

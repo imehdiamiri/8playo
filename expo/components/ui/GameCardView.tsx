@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, View, Text, StyleSheet, Platform, useWindowDimensions, type TextStyle } from 'react-native';
 import { GameDefinition, GameMode, getPlayerCountText } from '@/src/models/AppModels';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { WebDesign } from '@/src/theme/WebDesign';
 
 interface GameCardViewProps {
   game: GameDefinition;
@@ -44,7 +45,8 @@ export const GameCardView: React.FC<GameCardViewProps> = ({ game, isLocked = fal
 const coverStyles = StyleSheet.create({
   tile: {
     width: '100%', aspectRatio: 1, borderRadius: 18, overflow: 'hidden',
-    backgroundColor: '#1E1F30', borderWidth: 1.5, borderColor: '#747694',
+    backgroundColor: '#1E1F30',
+    ...(Platform.OS === 'web' ? WebDesign.tileOutline : { borderWidth: 1.5, borderColor: '#747694' }),
   },
   art: { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: '#242234' },
   image: { width: '100%', height: '100%' },

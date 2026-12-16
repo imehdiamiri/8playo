@@ -4,6 +4,8 @@ The owner transferred all development and publishing to Codex on 2026-09-05.
 Work directly in this repository. Development is managed by Codex.
 Use RELEASE_LOG.md for release history.
 User-facing updates are Persian; code and technical release records are English.
+Use DESIGN_GUIDE.md for new games, shared screens, decks and tools. Keep
+unapproved design proposals out of the shipped UI.
 
 ## Codex Cloud development
 

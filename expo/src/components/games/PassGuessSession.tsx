@@ -1,9 +1,10 @@
 import { AudioManager } from '@/src/services/AudioManager';
 import { useGameActivity, GAME_UI } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { shuffled } from '@/src/utils/partyRounds';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, TextInput } from 'react-native';
+import { Modal, View, Text, StyleSheet, ScrollView, Pressable, TextInput } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ResultsScoreboard, RankEntry } from './ResultsScoreboard';
@@ -87,6 +88,9 @@ export function PassGuessSession({ session }: Props) {
   const [allPlayerGuesses, setAllPlayerGuesses] = useState<Record<string, Record<string, string>>>({});
   /** Guesses the current active guesser has made */
   const [currentGuesses, setCurrentGuesses] = useState<Record<string, string>>({});
+  // Five or more possible authors per answer would repeat a long grid of names.
+  const useNamePicker = isWeb && session.players.length >= 6;
+  const [openAnswer, setOpenAnswer] = useState<PassGuessAnswer | null>(null);
   const [scores, setScores] = useState<Record<string, number>>({});
 
   const [showPrivacyScreen, setShowPrivacyScreen] = useState(false);
@@ -113,11 +117,12 @@ export function PassGuessSession({ session }: Props) {
 
   // Web keyboard controls
   useEffect(() => {
-    if (!isWeb || typeof window === 'undefined') return;
+    if (!isWeb || typeof window === 'undefined' || openAnswer) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't intercept typing when in text input
       const target = e.target as HTMLElement | null;
+      if (e.defaultPrevented || target?.closest('button, [role="button"]')) return;
       const isInput = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
 
       if (e.key === ' ' && !isInput) {
@@ -141,7 +146,7 @@ export function PassGuessSession({ session }: Props) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showPrivacyScreen, phase, currentAnswer, currentGuesses, allCurrentAnswersAssigned, visibleAnswers]);
+  }, [showPrivacyScreen, phase, currentAnswer, currentGuesses, allCurrentAnswersAssigned, visibleAnswers, openAnswer]);
 
   const handleStartRound = () => {
     if (playMode === 'classic' && useCustom && !customQuestion.trim()) return;
@@ -200,6 +205,7 @@ export function PassGuessSession({ session }: Props) {
   const handleGuessAssign = (answerId: string, playerId: string) => {
     Haptics.selectionAsync(); AudioManager.play('buttonTap', 0.5);
     setCurrentGuesses(prev => ({ ...prev, [answerId]: playerId }));
+    if (useNamePicker) setOpenAnswer(null);
   };
 
   const handleSubmitCurrentGuesses = () => {
@@ -422,7 +428,7 @@ export function PassGuessSession({ session }: Props) {
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
               {/* Turn header */}
               <View style={styles.card}>
-                <HStack>
+                <HStack style={isWeb && { flexWrap: 'wrap', gap: 8 }}>
                   <View style={[styles.turnPill, { backgroundColor: '#AF52DE' }]}>
                     <IconSymbol name="person.fill.questionmark" size={12} color="white" />
                     <Text style={styles.turnPillText}>Match the answers</Text>
@@ -432,7 +438,7 @@ export function PassGuessSession({ session }: Props) {
                   </Text>
                 </HStack>
                 <Text style={[styles.questionPrompt, { fontSize: 14, marginTop: 10 }]}>
-                  {playMode === 'whoSaidIt'
+                  {useNamePicker ? 'Tap each answer to choose a player. Your own answer is hidden.' : playMode === 'whoSaidIt'
                     ? 'Guess who wrote each statement (yours is hidden).'
                     : 'Guess who wrote each answer (yours is hidden).'}
                 </Text>
@@ -451,6 +457,23 @@ export function PassGuessSession({ session }: Props) {
 
               {visibleAnswers.map((ans, idx) => {
                 const assigned = currentGuesses[ans.id];
+                if (useNamePicker) {
+                  const name = session.players.find(player => player.id === assigned)?.displayName;
+                  return (
+                    <Pressable key={ans.id} testID={`pass-guess-pick-${idx}`} accessibilityRole="button"
+                      accessibilityState={{ expanded: openAnswer?.id === ans.id }}
+                      onPress={() => setOpenAnswer(ans)}
+                      style={[styles.answerButton, assigned && styles.matched]}>
+                      <View style={{ flex: 1, gap: 8 }}>
+                        <Text style={styles.answerText}>{ans.text}</Text>
+                        <Text style={[styles.playerLabel, assigned && { color: WebDesign.success }]}>
+                          {name || 'Choose a player'}
+                        </Text>
+                      </View>
+                      <IconSymbol name="chevron.down" size={18} color={WebDesign.accent} />
+                    </Pressable>
+                  );
+                }
                 return (
                   <View key={ans.id} style={[styles.card, assigned ? styles.cardAssigned : null, { padding: 14 }]}>
                     <View style={styles.answerHeaderRow}>
@@ -498,11 +521,44 @@ export function PassGuessSession({ session }: Props) {
               })}
             </ScrollView>
 
+            {openAnswer && (
+              <Modal transparent visible animationType="none" onRequestClose={() => setOpenAnswer(null)}>
+                <View style={styles.pickerBackdrop}>
+                  <Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={() => setOpenAnswer(null)} />
+                  <View style={styles.pickerPanel} testID="pass-guess-picker">
+                    <HStack>
+                      <Text accessibilityRole="header" style={styles.answerText}>Who wrote this?</Text>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Close player list"
+                        testID="pass-guess-close" onPress={() => setOpenAnswer(null)} style={styles.closePicker}>
+                        <IconSymbol name="xmark" size={18} color="#fff" />
+                      </Pressable>
+                    </HStack>
+                    <Text style={styles.pickerAnswer} numberOfLines={3}>{openAnswer.text}</Text>
+                    <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }}>
+                      {session.players.map((p, index) => {
+                        if (p.id === currentPlayer.id) return null;
+                        const selected = currentGuesses[openAnswer.id] === p.id;
+                        return (
+                          <Pressable key={p.id} testID={`pass-guess-chip-${openAnswer.id}-${p.id}`}
+                            accessibilityRole="button" accessibilityState={{ selected }}
+                            onPress={() => handleGuessAssign(openAnswer.id, p.id)}
+                            style={[styles.playerOption, selected && styles.matched]}>
+                            <View style={[styles.dotIndicator, { backgroundColor: getPlayerColor(index) }]} />
+                            <Text style={[styles.answerText, { flex: 1 }]}>{p.displayName}</Text>
+                            {selected && <IconSymbol name="checkmark" size={18} color={WebDesign.success} />}
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
+                </View>
+              </Modal>
+            )}
             <View style={styles.stickyBottom}>
               <Pressable
                 testID="pass-guess-submit-guesses"
                 accessibilityRole="button"
-                style={[styles.primaryBtn, { backgroundColor: '#AF52DE' }, !allCurrentAnswersAssigned && { opacity: 0.4 }]}
+                style={[styles.primaryBtn, !isWeb && { backgroundColor: '#AF52DE' }, !allCurrentAnswersAssigned && { opacity: 0.4 }]}
                 onPress={handleSubmitCurrentGuesses}
                 disabled={!allCurrentAnswersAssigned}
               >
@@ -641,7 +697,7 @@ const styles = StyleSheet.create({
   questionText: { color: 'rgba(255,255,255,0.85)', fontSize: 15, flex: 1, lineHeight: 21 },
   input: { backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 14, padding: 16, color: 'white', fontSize: 16, minHeight: 100, textAlignVertical: 'top', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   charCount: { color: 'rgba(255,255,255,0.35)', fontSize: 12, textAlign: 'right', marginTop: 6, marginBottom: 14 },
-  primaryBtn: { backgroundColor: '#007AFF', paddingVertical: 16,  alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, minHeight: GAME_UI.primaryButton.minHeight, borderRadius: GAME_UI.primaryButton.borderRadius },
+  primaryBtn: { backgroundColor: isWeb ? WebDesign.primary : '#007AFF', paddingVertical: 16,  alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, minHeight: GAME_UI.primaryButton.minHeight, borderRadius: GAME_UI.primaryButton.borderRadius },
   primaryBtnText: { color: 'white', fontSize: 16, fontWeight: 'bold' },
   badgeRow: { flexDirection: 'row', marginBottom: 14 },
   badge: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20, gap: 6 },
@@ -657,10 +713,18 @@ const styles = StyleSheet.create({
   answerNumBadgeDone: { backgroundColor: 'rgba(48,209,88,0.15)', borderColor: 'rgba(48,209,88,0.35)' },
   answerNumText: { color: 'rgba(255,255,255,0.55)', fontSize: 10, fontWeight: '700' },
   answerText: { color: 'white', fontSize: 16, fontFamily: 'Viral-Black', lineHeight: 24 },
+  answerButton: { ...WebDesign.panel, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, marginBottom: 12 },
+  playerLabel: { fontWeight: '600', fontSize: 14, lineHeight: 20, color: WebDesign.accent },
+  pickerBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', alignItems: 'center', padding: 16 },
+  pickerPanel: { ...WebDesign.panel, width: '100%', maxWidth: 480, maxHeight: '100%', padding: 16, paddingTop: 8 },
+  closePicker: { width: WebDesign.touchSize, height: WebDesign.touchSize, alignItems: 'center', justifyContent: 'center' },
+  pickerAnswer: { color: '#CED0E4', fontSize: 15, lineHeight: 20, marginBottom: 16 },
+  playerOption: { ...WebDesign.rowOutline, flexDirection: 'row', gap: 12, alignItems: 'center', borderRadius: 12, padding: 12, minHeight: WebDesign.touchSize },
+  matched: { borderColor: WebDesign.success, backgroundColor: '#133032' },
   
   // Compact Choice Chips Grid Style
   compactChipsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  compactChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  compactChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', ...(isWeb && { minHeight: WebDesign.touchSize, minWidth: WebDesign.touchSize }) },
   compactChipText: { fontSize: 12, fontFamily: 'Viral-Black' },
   dotIndicator: { width: 6, height: 6, borderRadius: 3 },
 

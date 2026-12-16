@@ -1,53 +1,35 @@
 // Static export verification: every request is intercepted; no server or real account.
-const fs = require('fs');
-const path = require('path');
 const assert = require('assert/strict');
 const puppeteer = require('puppeteer');
-const root = path.resolve(process.env.EXPO_REVIEW_DIR || '.expo/layout-review');
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const { openReviewLibrary } = require('./open-review-library.cjs');
 (async () => {
   const browser = await puppeteer.launch({ headless: true });
   try {
-    const page = await browser.newPage();
-    await page.setViewport({ width: 390, height: 844 });
-    const errors = [], warnings = [], authRequests = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => { if (message.text().includes('No route named')) warnings.push(message.text()); });
-    await page.setRequestInterception(true);
-    page.on('request', request => {
-      const url = new URL(request.url());
-      if (url.hostname === 'identitytoolkit.googleapis.com') {
-        authRequests.push({ path: url.pathname, method: request.method() });
-        const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
-        if (request.method() === 'OPTIONS') return void request.respond({ status: 200, headers });
-        const payload = { sub: 'ui-review-user', user_id: 'ui-review-user', aud: 'partyplay-8', iss: 'https://securetoken.google.com/partyplay-8', iat: Math.floor(Date.now()/1000), exp: Math.floor(Date.now()/1000)+3600, auth_time: Math.floor(Date.now()/1000), firebase: { sign_in_provider: 'password', identities: { email: ['ui-review@partygames.app'] } } };
-        const token = Buffer.from('{"alg":"none"}').toString('base64url') + '.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.test';
-        const user = { localId: 'ui-review-user', email: 'ui-review@partygames.app', emailVerified: false, providerUserInfo: [{ providerId: 'password', email: 'ui-review@partygames.app', rawId: 'ui-review@partygames.app' }], lastLoginAt: String(Date.now()), createdAt: String(Date.now()) };
-        const body = url.pathname.endsWith(':lookup') ? { users: [user] } : { ...user, idToken: token, refreshToken: 'test-only-refresh', expiresIn: '3600' };
-        return void request.respond({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(body) });
-      }
-      if (url.hostname !== 'layout.invalid') return void request.abort();
-      let file = path.resolve(root, '.' + (decodeURIComponent(url.pathname) === '/' ? '/index.html' : decodeURIComponent(url.pathname)));
-      if (!file.startsWith(root + path.sep)) return void request.abort();
-      if ((!fs.existsSync(file) || fs.statSync(file).isDirectory()) && !path.extname(file)) file += '.html';
-      if (!fs.existsSync(file)) file = path.join(root, 'index.html');
-      const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml' };
-      void request.respond({ status: 200, contentType: types[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
-    });
-
-    const click=async id=>{await page.waitForSelector('[data-testid="'+id+'"]');await page.click('[data-testid="'+id+'"]');};
-    await page.goto('https://layout.invalid/onboarding',{waitUntil:'networkidle0'});
-    for(let i=0;i<2;i++){await click('onboarding-continue');await wait(500);}
-    await page.type('[data-testid="onboarding-name"]','UI Reviewer');
-    await click('onboarding-continue');
-    await page.waitForSelector('[data-testid="auth-username"], [data-testid="web-install-continue"]');
-    if (await page.$('[data-testid="web-install-continue"]')) await click('web-install-continue');
-    await page.waitForSelector('[data-testid="auth-username"]');
-    await page.type('[data-testid="auth-username"]','layout-review');
-    await page.type('[data-testid="auth-password"]','test-password-only');await click('auth-submit');
-    await page.waitForSelector('[data-testid="games-grid"]');
+    const { page, errors, click } = await openReviewLibrary(browser);
+    // Static pages hydrate after the offline profile resolves. Wait for the
+    // active route and fonts rather than 500 ms of network idle per URL.
+    const activeRoute = async (pathname, selector) => {
+      await page.waitForFunction((path, selector) =>
+        location.pathname === path && [...document.querySelectorAll(selector)].filter(el =>
+          !el.closest('[aria-hidden="true"]') && el.getBoundingClientRect().width > 0
+        ).length === 1, { timeout: 10000 }, pathname, selector).catch(error => {
+          throw new Error('Missing active ' + selector + ' on ' + pathname + ' at ' + page.url(), {cause: error});
+        });
+    };
+    const library = '[data-testid="games-grid"]';
+    const setup = '[data-testid="setup-start-button"]';
+    const visit = async (route, selector, pathname = route) => {
+      await page.goto('https://layout.invalid'+route, {waitUntil:'domcontentloaded'});
+      await activeRoute(pathname, selector);
+      await page.evaluate(() => document.fonts.ready);
+    };
     const games=await page.$$eval('[data-testid^="game-card-"]:not([data-testid^="game-card-touch-"])',es=>es.map(e=>e.dataset.testid.replace('game-card-','')));
     assert.deepEqual(games.slice(-2),['pass_guess','ten_tangle']);
+    const assertSingleLibrary = async source => {
+      const counts = await page.evaluate(() => ['games-grid', 'library-tile', 'bottom-tab-bar']
+        .map(id => document.querySelectorAll('[data-testid="'+id+'"]').length));
+      assert.deepEqual(counts, [1, games.length, 1], source + ' keeps one grid, one copy of all tiles and one menu');
+    };
     // Don't reload between games. An extra hidden tab tree on each exit
     // passes a visibility check but retains a full library in memory.
     for (const game of ['sound_match', 'memory_path', 'reverse_singing']) {
@@ -64,13 +46,10 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
       }
       await click('session-exit-button');
       await click('action-confirm');
-      await page.waitForFunction(() => location.pathname === '/' &&
-        document.querySelector('[data-testid="games-grid"]')?.getBoundingClientRect().width > 0);
-      assert.equal(await page.$$eval('[data-testid="library-tile"]', es=>es.length), games.length, game+' kept one library');
-      assert.equal(await page.$$eval('[data-testid="bottom-tab-bar"]', es=>es.length), 1, game+' kept one tab bar');
+      await activeRoute('/', library);
+      await assertSingleLibrary(game);
     }
-    await page.goto('https://layout.invalid/tools',{waitUntil:'networkidle0'});
-    await page.waitForSelector('[data-testid^="cards-category-"]');
+    await visit('/tools', '[data-testid="cards-category-talk"]');
     const categories=await page.$$eval('[data-testid^="cards-category-"]',es=>es.map(e=>e.dataset.testid.replace('cards-category-','')));
     // Resize the mounted screen as well as testing fresh route entries below.
     for (const width of [320, 360, 375, 390, 430, 768, 844, 1440]) {
@@ -98,7 +77,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     }
     async function header(width, route){
       const box=await page.evaluate(()=>{
-        const h=[...document.querySelectorAll('[data-testid="screen-header"]')].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=-1&&r.right<=innerWidth+1;});
+        const h=[...document.querySelectorAll('[data-testid="screen-header"]')].find(e=>{const r=e.getBoundingClientRect();return !e.closest('[aria-hidden="true"]')&&r.width>0&&r.left>=-1&&r.right<=innerWidth+1;});
         if(!h)return null;
         const r=h.getBoundingClientRect(),title=h.querySelector('[data-testid="screen-header-title"]'),t=title.getBoundingClientRect();
         return {left:r.left,right:r.right,center:t.left+t.width/2,titleClipped:title.scrollHeight>title.clientHeight+1,buttons:[...h.querySelectorAll('[role="button"]')].map(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,height:b.height,width:b.width};})};
@@ -114,7 +93,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const viewports=process.env.LAYOUT_REVIEW_VIEWPORTS?JSON.parse(process.env.LAYOUT_REVIEW_VIEWPORTS):[[320,568],[390,844],[844,390],[768,1024],[1440,900],[2560,1440]];
     for(const [width,height] of viewports){
       await page.setViewport({width,height});
-      await page.goto('https://layout.invalid/',{waitUntil:'networkidle0'});await page.waitForSelector('[data-testid="games-grid"]');
+      await visit('/', library);
       const align=await page.evaluate(()=>{
         const rect=id=>{const r=document.querySelector('[data-testid="'+id+'"]').getBoundingClientRect();return {left:r.left,right:r.right,height:r.height};};
         return {grid:rect('games-grid'),logo:rect('home-logo-img'),profile:rect('home-profile-btn')};
@@ -130,7 +109,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
       // All setup routes at phone and desktop widths; representative ones elsewhere.
       const ids=[320,390,1440].includes(width)?games:['drum_challenge','color_match','sound_match'];
       for(const game of ids){
-        await page.goto('https://layout.invalid/game/'+game+'/setup',{waitUntil:'networkidle0'});await page.waitForSelector('[data-testid="setup-start-button"]');
+        await visit('/game/'+game+'/setup', setup);
         await header(width,game+' setup');
         const geometry=await page.evaluate(()=>{
           const rect=id=>{const r=document.querySelector('[data-testid="'+id+'"]').getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height};};
@@ -146,37 +125,38 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
         reviewed.push(width+':'+game);
         if(game==='drum_challenge')await page.screenshot({path:'.expo/review-setup-'+width+'.png'});
       }
-      await page.goto('https://layout.invalid/friends',{waitUntil:'networkidle0'});
-      await page.waitForSelector('[data-testid="friends-scroll"]');
-      const segments = await page.$$eval('[data-testid^="friends-segment-"]', elements =>
+      await visit('/friends', '[data-testid="friends-scroll"]');
+      // The web Friends screen only stores local names. Online tabs are native-only.
+      assert.equal(await page.$$eval('[data-testid^="friends-segment-"]', els=>els.length), 0);
+      const segments = await page.$$eval('[data-testid="friends-scroll"] [data-testid="page-toolbar"], [data-testid="friends-profile-btn"]', elements =>
         elements.map(element => {
           const box = element.getBoundingClientRect();
           return box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1
             && element.scrollWidth <= element.clientWidth + 1;
         }));
-      assert(segments.length > 0 && segments.every(Boolean), 'friends tabs fit at '+width);
+      assert(segments.length === 2 && segments.every(Boolean), 'friends header and profile fit at '+width);
       const detailGames = [320,1440].includes(width) ? games : ['color_match'];
       for(const route of [...detailGames.map(id=>'/game/'+id),'/dice','/bottle','/hourglass','/coin','/wheel','/teams','/profile','/invite','/paywall','/purchase-detail',...categories.map(id=>'/cards/'+id)]){
-        await page.goto('https://layout.invalid'+route,{waitUntil:'networkidle0'});
-        if (route === '/paywall') {
-          await page.waitForFunction(() => document.body.textContent.includes('Back to Games'));
+        if (route === '/paywall' || route === '/purchase-detail') {
+          // Retired modal deep links must reuse the existing root.
+          await visit(route, library, '/');
+          await assertSingleLibrary(route);
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-            'web store fits at '+width);
+            'redirected library fits at '+width);
         } else {
-          await page.waitForSelector('[data-testid="screen-header"]').catch(() => {
-            throw new Error('Missing header on '+route+' at '+width);
-          });
+          await visit(route, '[data-testid="screen-header"]');
           await header(width,route);
         }
       }
       if([320,1440].includes(width)) for(const game of games){
-        await page.goto('https://layout.invalid/game/'+game+'/setup',{waitUntil:'networkidle0'});
-        await click('setup-start-button');await page.waitForSelector('[data-testid="session-exit-button"]');
+        await visit('/game/'+game+'/setup', setup);
+        await click('setup-start-button');
+        await activeRoute('/game/'+game+'/session', '[data-testid="session-exit-button"]');
         await header(width,game+' session');
         await click('session-exit-button');await click('action-cancel');
         assert(page.url().includes('/session'),game+' cancel keeps session');
         await click('session-exit-button');await click('action-confirm');
-        await page.waitForSelector('[data-testid="games-grid"]');
+        await activeRoute('/', library);
       }
       console.log(width+'x'+height+': library alignment, setup headers/footers and menu headers PASS');
     }

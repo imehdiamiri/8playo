@@ -1,5 +1,8 @@
 import { getWebAudioContext } from '@/src/utils/browserMediaAdapter';
 import { Colors } from '@/src/theme/Colors';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { SCREEN_LAYOUT } from '@/src/theme/ScreenLayout';
+import { isWeb } from '@/src/utils/platform';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput, ScrollView, TouchableOpacity } from 'react-native';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -191,7 +194,7 @@ export function SetupStartButton({
   title = "Start Game",
   subtitle,
   icon = "play.fill",
-  tint = "#007AFF",
+  tint = isWeb ? WebDesign.primary : "#007AFF",
   disabled = false,
   onPress
 }: SetupStartButtonProps) {
@@ -199,7 +202,7 @@ export function SetupStartButton({
     <Pressable 
       accessibilityRole="button"
       testID="setup-start-button"
-      style={[styles.startButton, { backgroundColor: tint, opacity: disabled ? 0.5 : 1 }]}
+      style={({ pressed }) => [styles.startButton, { backgroundColor: tint, opacity: disabled ? 0.5 : isWeb && pressed ? 0.84 : 1 }]}
       onPress={() => { getWebAudioContext(); onPress(); }}
       disabled={disabled}
     >
@@ -219,7 +222,8 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
-    marginBottom: 14,
+    marginBottom: isWeb ? 0 : 14,
+    ...(isWeb && WebDesign.panel),
   },
   headerRow: {
     flexDirection: 'row',
@@ -236,6 +240,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '600',
+    ...(isWeb && { fontFamily: 'Viral-Bold' }),
   },
   stepperContainer: {
     flexDirection: 'row',
@@ -243,13 +248,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   stepperButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: SCREEN_LAYOUT.touchTarget,
+    height: SCREEN_LAYOUT.touchTarget,
+    borderRadius: SCREEN_LAYOUT.touchTarget / 2,
     justifyContent: 'center',
     alignItems: 'center',
   },
   stepperValue: {
+    ...(isWeb && WebDesign.numbers),
     fontSize: 20,
     fontWeight: 'bold',
     minWidth: 28,
@@ -262,10 +268,10 @@ const styles = StyleSheet.create({
   playerInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: isWeb ? 8 : 10,
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: isWeb ? 4 : 8,
     borderRadius: 12,
   },
   playerBadge: {
@@ -288,8 +294,8 @@ const styles = StyleSheet.create({
   },
   clearPlayerBtn: {
     flexShrink: 0,
-    width: 44,
-    height: 44,
+    width: SCREEN_LAYOUT.touchTarget,
+    height: SCREEN_LAYOUT.touchTarget,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -307,8 +313,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 16,
     borderRadius: 16,
-    gap: 10,
-    marginTop: 10,
+    gap: isWeb ? 8 : 10,
+    marginTop: isWeb ? 0 : 10,
+    minHeight: isWeb ? 56 : undefined,
     maxWidth: 680,
     width: '100%',
     alignSelf: 'center',
@@ -322,7 +329,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   startButtonSubtitle: {
-    color: 'rgba(255,255,255,0.7)',
+    ...(isWeb && WebDesign.numbers),
+    color: isWeb ? '#F4F1FF' : 'rgba(255,255,255,0.7)',
     fontSize: 12,
     marginTop: 2,
   }

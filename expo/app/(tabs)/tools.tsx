@@ -1,7 +1,7 @@
 import { ProfileButton } from '@/src/components/ProfileButton';
 import { SCREEN_LAYOUT, screenLayout } from '@/src/theme/ScreenLayout';
+import { WebDesign } from '@/src/theme/WebDesign';
 import { tabContentBottom } from '@/src/utils/mobileLayout';
-import { useState } from 'react';
 import { StyleSheet, View, Text, ScrollView, TouchableOpacity, Platform } from 'react-native';
 
 // Platform-safe BlurView
@@ -203,6 +203,7 @@ const styles = StyleSheet.create({
   rowContainer: {
     borderRadius: 18,
     overflow: 'hidden',
+    ...(Platform.OS === 'web' && WebDesign.rowOutline),
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
@@ -213,9 +214,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   categoryRow: {
-    borderRadius: 18,
+    borderRadius: Platform.OS === 'web' ? 17 : 18,
     overflow: 'hidden',
-    borderWidth: 1,
+    borderWidth: Platform.OS === 'web' ? 0 : 1,
     borderColor: 'rgba(255,255,255,0.05)',
   },
   categoryBackground: {
