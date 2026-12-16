@@ -4,14 +4,13 @@ const path = require('path');
 const root = path.resolve(process.env.EXPO_REVIEW_DIR || '.expo/layout-review');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function openReviewPage(browser) {
-  const page = await browser.newPage();
-  await page.setViewport({ width: 390, height: 844 });
+async function openReviewPage(browser, phone) {
+  const page = phone ? await browser.newPage({ ...phone, serviceWorkers: 'block' }) : await browser.newPage();
+  if (!phone) await page.setViewport({ width: 390, height: 844 });
   const errors = [], warnings = [], authRequests = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.text().includes('No route named')) warnings.push(message.text()); });
-  await page.setRequestInterception(true);
-  page.on('request', request => {
+  function intercept(request) {
     const url = new URL(request.url());
     if (url.hostname === 'identitytoolkit.googleapis.com') {
       authRequests.push({ path: url.pathname, method: request.method() });
@@ -29,16 +28,32 @@ async function openReviewPage(browser) {
     if ((!fs.existsSync(file) || fs.statSync(file).isDirectory()) && !path.extname(file)) file += '.html';
     if (!fs.existsSync(file)) file = path.join(root, 'index.html');
     const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml' };
-    void request.respond({ status: 200, contentType: types[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
-  });
+    return request.respond({ status: 200, contentType: types[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
+  }
+  if (phone) {
+    await page.route('**/*', route => intercept({
+      url: () => route.request().url(), method: () => route.request().method(),
+      abort: () => route.abort(), respond: response => route.fulfill(response),
+    }));
+  } else {
+    await page.setRequestInterception(true);
+    page.on('request', intercept);
+  }
 
-  const click=async id=>{await page.waitForSelector('[data-testid="'+id+'"]');await page.click('[data-testid="'+id+'"]');};
+  const click = async id => {
+    const selector = '[data-testid="' + id + '"]';
+    await page.waitForSelector(selector);
+    if (phone) {
+      await page.tap(selector);
+      await wait(100);
+    } else await page.click(selector);
+  };
   return { page, errors, warnings, authRequests, click };
 }
 
-async function openReviewLibrary(browser) {
-  const { page, errors, click } = await openReviewPage(browser);
-  await page.goto('https://layout.invalid/onboarding',{waitUntil:'networkidle0'});
+async function openReviewLibrary(browser, phone) {
+  const { page, errors, click } = await openReviewPage(browser, phone);
+  await page.goto('https://layout.invalid/onboarding',{waitUntil: phone ? 'domcontentloaded' : 'networkidle0'});
   for(let i=0;i<2;i++){await click('onboarding-continue');await wait(500);}
   await page.type('[data-testid="onboarding-name"]','UI Reviewer');
   await click('onboarding-continue');

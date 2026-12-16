@@ -1,5 +1,12 @@
 # Release log
 
+### December 16, 2026 — Phone web game fixes and Cloud continuity
+
+- Checkpoint `checkpoint/web-iphone-55ecee6` on `codex/party-webkit-cloud`. The phone tap count could carry over from Setup or the previous player's handoff. Scope duplicate protection to the current control and player. Refresh clocks on visibility changes and cover a private mission on pagehide.
+- Show player information below narrow illustrations. Compact the three results screens on short viewports and put replay beside the results in landscape. Added a Cloud handoff guide and repeatable WebKit and Chromium modes to the offline game suite.
+- Local web export, TypeScript, 22 focused Jest checks and 3 deployment scope checks passed. Tested countdown, judgement, timers, scores, replay and confirmed exits with an intercepted test identity. WebKit 26.5 in phone viewports, mobile Chromium and Puppeteer ran on Windows. A separate three-minute mission timeout completed. No real iPhone, hardware keyboard, live Firebase login or physical Safari test.
+- Web target https://8playo.com only. No backend, mobile build, OTA or store releases. The existing iOS ads configuration warning remains a native-release check.
+
 ### December 16, 2026 — Recurring cast on new web covers
 
 - Checkpoint `checkpoint/web-heroes-8a6dd17` on `codex/party-hero-cast`. Replaced the three original one-phone illustrations with the recognizable Imposter and Draw & Rush cast. Two identical answers, an apple described as a banana, and a sealed mission are the three visual cues. The library, Guide A and public game pages use the same 378 × 250 WebP per game.

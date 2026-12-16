@@ -22,6 +22,9 @@ changes, open a pull request from a `codex/` branch. Review the diff and CI befo
 merging. Publishing stays in the existing workflows described in `CI_CD.md`.
 Production credentials and the Windows `.env` are not required for these checks.
 
+For continuity between the desktop and Codex Cloud, see [CLOUD_HANDOFF.md](CLOUD_HANDOFF.md).
+Check the current remote revision and open PRs before modifying a saved checkout.
+
 ## Publisher identity
 
 Use DIGIGET LTD, UK company number 17209290, for 8Playo publisher work.

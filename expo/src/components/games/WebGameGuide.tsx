@@ -37,6 +37,9 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
     ? heightLeft - (landscape ? 78 : 12)
     : heightLeft - (canPlaySolo ? 128 : 76) - (compact ? 183 : width < 360 ? 305 : 281);
   const artWidth = Math.max(tight ? 122 : 144, Math.floor(maxArtHeight * ratio));
+  // Keep the clue visible when the player label would cover most of a small image.
+  const caption = Math.min(artWidth, width - 32) < 280 &&
+    ['mind_sync', 'wrong_answers_only', 'secret_mission'].includes(game.id);
   const widthLimit = split ? 880 : 460;
   const steps = webGameGuides[game.id];
 
@@ -103,7 +106,7 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
             <Image testID="game-detail-hero-img" source={definition.cover} defaultSource={definition.cover}
               resizeMode="cover" style={{ width: '100%', height: '100%' }} />
           </View>
-          <View style={[styles.meta, artWidth < 160 && styles.shortMeta]}>
+          <View style={[styles.meta, (caption || artWidth < 160) && styles.shortMeta, caption && styles.caption]}>
             <Text style={[styles.metaText, artWidth < 160 && { fontSize: 11 }]}>{getPlayerCountText(game.minPlayers, game.maxPlayers)} · 1 phone</Text>
           </View>
         </View>
@@ -125,6 +128,7 @@ const styles = StyleSheet.create({
     borderRadius: 16, backgroundColor: 'rgba(9,11,25,0.91)' },
   metaText: { ...D.numbers, color: 'white', fontWeight: '600', fontSize: 12 },
   shortMeta: { bottom: 0, left: 0, right: 0, alignItems: 'center', paddingHorizontal: 0, borderRadius: 0 },
+  caption: { position: 'relative', backgroundColor: '#1B2030', paddingVertical: 4 },
   heading: { color: 'white', fontFamily: 'Viral-Black', fontSize: 20, lineHeight: 24 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   badge: { backgroundColor: '#292047', width: 34, height: 34, borderRadius: 11,
