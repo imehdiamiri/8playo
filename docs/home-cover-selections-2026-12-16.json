@@ -1,0 +1,278 @@
+{
+  "mode": "Built-in ImageGen",
+  "sourceSet": "8Playo home gallery, 2026-12-16",
+  "promptFile": "covers-prompt-set.txt",
+  "promptFileSha256": "6be52477c93037ef0ac62ead535f6ae70ec135cdfffc3822444c6b010c20bf5d",
+  "grid": {
+    "rows": 4,
+    "columns": 4,
+    "cellWidth": 384,
+    "cellHeight": 256,
+    "inset": 3,
+    "order": "Left to right, then top to bottom, in game-notes.json order. Index is zero-based. Rows and columns are one-based. Crop units are source pixels."
+  },
+  "encoding": {
+    "format": "WebP",
+    "codec": "libwebp",
+    "quality": 90,
+    "compressionLevel": 6,
+    "resize": false
+  },
+  "sheets": {
+    "A": {
+      "source": "8playo-covers-A.png",
+      "style": "خمیری و سه‌بعدی",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "8c8e7860d2bccf5f2b437211c92aabb354d6c5b39a0bddc6ddedaeae0b4c7135",
+      "prompt": "Design a single carefully art-directed 4 by 4 (FOUR rows, FOUR columns, exactly SIXTEEN panels) COVER ART atlas for original party games, landscape 3:2 canvas, high resolution. Each of 16 equally sized rectangular cells is a complete standalone miniature landscape illustration with an independent full-bleed backdrop. Hard straight boundaries at 25%, 50%, 75% both horizontally and vertically. All four edges meet, no gutters, no borders, NO rounded frames. Each important central subject occupies about 70% of its own tile, keep comfortable breathing room. Nothing crosses a boundary. Readable expressive visual storytelling for tiny game thumbnails. It's pure artwork, never show an app UI, logos, captions, titles, typography or watermarks. NO letters, NO frequency values or readouts, NO numerals except for the game about tapping in order. Carefully follow subject order left to right in each row.\nAesthetic: mischievous, premium tactile designer toys, hand-sculpted silky matte polymer clay, soft dimensionality and punchy neon rim lights. Each diorama is set in its own saturated dark studio background with rich varied indigo, ocean blue, deep plum and teal backdrops, pops of lemon yellow, candy pink, bright cyan. Animated energy and strong silhouettes; charming, expressive and uncluttered. Original character design. Beautiful closeup three-quarter studio product photography of little toy worlds.\nROW 1: (1) a plump raspberry-pink singer's microphone and two large rewind triangles pointing left, musical notes trailing backwards; (2) an eager small orange animal shutting its eyes as it squeezes a big turquoise analog stopwatch with ticks, no digits; (3) three smiling little round turquoise creatures, one lifting a disguise to reveal a sneaky purple imposter; (4) a little blue grid of flipped playing tiles, two matching yellow star faces turned up.\nROW 2: (1) a yellow lightning bolt and a toy hand about to slam a glowing lime arcade buzzer; (2) a wide open cute eyeball through a chunky bright magnifying glass; (3) a red snare drum exploding with golden stars as two crossed drumsticks hit it; (4) two color swatches of slightly different pink side-by-side, and an artist's eyedropper suspended above.\nROW 3: (1) bright aqua cushioned headphones with two coral music notes floating between the ear cups, sound only, absolutely no readout or text; (2) a tiny square tile maze with one illuminated mint zigzag route to a flag; (3) three toy buttons marked 1 2 3 and a pink finger tapping the first; (4) one dangerous red orb with a white X among three playful colored balls on a dark violet ground.\nROW 4: (1) a big yellow pencil drawing a paper star beside a racing hourglass; (2) a turquoise glass soda bottle spinning on its side between two playful choice cards heart and lightning; (3) two toy hands passing a purple smartphone with a question-mark symbol between them; (4) three expressive mini theater masks performing exaggerated levels of emotion on a little purple stage, from mildly surprised to shouting."
+    },
+    "D": {
+      "source": "8playo-covers-D.png",
+      "style": "لحظهٔ لمس",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "d644b5baf2edce830fe08e8b8cfb844bb191baece889be358b24a8687bf2ec4b",
+      "prompt": "Create ONE single 1536x1024 landscape contact sheet of 16 DIFFERENT gorgeous little 3D cinematic illustrations arranged precisely in a 4-column x 4-row layout with NO margins, NO borders and NO gaps. Each individual landscape game tile (384x256) is a mini Pixar-style original short film still, family friendly, incredibly appealing forms, rounded contours, gorgeous colored bounce light and juicy contrast. Strict 25%, 50%, 75% grid cuts. Every panel is an independent full-bleed environment, different vivid background color for each, nothing crosses its boundaries. Picture must work at a tiny size. Visually communicate THE ACTION, not a logo for an object. One unmistakable gesture per thumbnail. Silhouette with ample room; eye direction and touch tell the story; no clutter. No typography or labels, only digits in the specified numeral puzzles, question marks and very simple graphic symbols if specified. NO title or logos. No familiar copyrighted characters. \nRead left to right, one image per item.\nDIRECTION ONE: Show each mechanic as ONE extreme close-up frozen moment from the player's point of view. Premium tactile 3D mobile arcade, bright backgrounds in alternating aqua, apricot, indigo, plum, yellow, rose, blue. Dramatic precise little fingers and soft 3D toy objects make every interaction super obvious, clear and boldly graphic, diagonal compositions.\nROW ONE\n1. Singing mouth into bright red recording microphone with big unmistakable twin BACKWARDS rewind triangles ◀◀ made of pink light flowing back toward the mouth.\n2. A big fingertip pushing a stop button on an aqua stopwatch whose face has JUST a large white '?' instead of time. HIDDEN TIME.\n3. Three hands fan three secret identity cards, two matching watermelon cards and one disguised mischievous masked imposter among them.\n4. A fingertip flips over the last of four mint tiles to reveal a pair of identical happy cherry faces, pair glows, two hidden.\nROW TWO\n1. Tap immediately on green: two glossy circles, red going dark and green lighting up with yellow lightning spark where fingertip taps.\n2. A glowing '72' flashing in a thought cloud, fingertip typing the same digits on two glossy keypad buttons beneath.\n3. Finger taps a toy snare drum right as a glowing bead from a dotted musical beat hits its center, precise impact bounce.\n4. Match two nearly identical lilac paint swatches by sliding a horizontal rainbow control with one fingertip.\nROW THREE\n1. Listen and tune by ear: a human ear in profile with two simple cyan sound curves coming from a violet speaker and fingertip moving a plain smooth vertical audio slider. NO ticks NO numbers NO graph NO writing NO dial.\n2. Finger exploring next dark tile at end of a partially revealed curving golden path on dark blue tactile square grid, unknown ahead.\n3. Tap order: three shuffled blue, yellow and violet button blocks bearing digits 1, 2, 3; index just tapping 2, 1 lit.\n4. Touch the good colors, avoid red: fingertip pops floating blue orb with impact rays avoiding a red orb with big white cross X, yellow orb nearby.\nROW FOUR\n1. Fingertip sketching the outline of a cat on a glowing screen, red hourglass almost empty next to it.\n2. Finger flicks a spinning glass green soda bottle pointing to two exciting cards, '?' and lightning bolt.\n3. Anonymous message bubble with question mark on a single smartphone passed between two people, little faces reflected behind.\n4. Fun contrast in acting intensity, side by side: same orange fuzzy creature yawning timidly holding a small '2' card, and another one roaring with laughter holding a '9' card."
+    },
+    "E": {
+      "source": "8playo-covers-E.png",
+      "style": "وسط بازی",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "34c34f695111b791843cfaf01aa702362d61eb82f856fed3aaa79840a9ae2b35",
+      "prompt": "Create ONE single 1536x1024 landscape contact sheet of 16 DIFFERENT gorgeous little 3D cinematic illustrations arranged precisely in a 4-column x 4-row layout with NO margins, NO borders and NO gaps. Each individual landscape game tile (384x256) is a mini Pixar-style original short film still, family friendly, incredibly appealing forms, rounded contours, gorgeous colored bounce light and juicy contrast. Strict 25%, 50%, 75% grid cuts. Every panel is an independent full-bleed environment, different vivid background color for each, nothing crosses its boundaries. Picture must work at a tiny size. Visually communicate THE ACTION, not a logo for an object. One unmistakable gesture per thumbnail. Silhouette with ample room; eye direction and touch tell the story; no clutter. No typography or labels, only digits in the specified numeral puzzles, question marks and very simple graphic symbols if specified. NO title or logos. No familiar copyrighted characters. \nRead left to right, one image per item.\nDIRECTION TWO: Character storytelling. Expressive young adult friends in bright casual clothing at an animated game night, warm rim lights, minimal soft gradient backgrounds different colors (lagoon, sunset peach, grape, cobalt, mint). Iconic faces VERY close-up heads cropped, huge eyes, playful gestures. Reveal the precise mechanic through their expressions. Faces and each game prop get equal importance, no extraneous details.\nROW 1:\n1. One friend singing into a phone, another trying to copy it, big glowing double REWIND symbol ◀◀ between their faces.\n2. Girl eyes tightly shut counting silently in her head, pressing a hidden-faced stopwatch against her chest.\n3. A suspicious side-eye, nervous friend peeks over secret '?' card between two grinning people with matching lemon cards.\n4. Smiling player uncovers two matching bright banana tiles with a green tick among 4 flipped cards on table.\nROW 2:\n1. Excited young adult SLAMS down on a luminous bright green arcade pad when traffic light goes from red to green, motion streaks.\n2. Wide open eyes reflect a flash of big '42' digits in eyeglasses as fingers rush to type.\n3. Headphones on, bobbing to the beat, finger hitting a tiny snare drum to a pulse of three golden musical notes.\n4. Concentrating player squints comparing two almost matching turquoise paint chips held side by side in front of eyes and adjusts a rainbow slider.\nROW 3:\n1. Sound guessing by ear: character eyes closed and one hand cupping ear, other hand adjusting a smooth unmarked gold tuning knob with a single floating musical note. ZERO NUMBERS OR LETTERS OR MARKINGS ON THIS TILE.\n2. Clever thinking friend peers over a small dark grid board, using finger to trace a bending path of lit squares that fades into hidden space.\n3. Young player's finger reaching for the next of three scattered luminous little number tiles 1, 2, 3.\n4. Player dodging a large red bubble with white X and popping a teal bubble instead, green sparks.\nROW 4:\n1. A player rushing to pencil draw a goofy dog face in a little sketchpad next to running hourglass, another friend guessing.\n2. Laughing friends watch a spinning teal soda bottle stop and point right at a blushing friend, hovering '?' and lightning bolt.\n3. Smiling friend hands a phone with an anonymous speech bubble to their surprised friend who looks around to guess who wrote it.\n4. Two friends acting out how spicy a pepper is: one unfazed, other comically breathing fire, badges with numbers 1 and 9."
+    },
+    "F": {
+      "source": "8playo-covers-F.png",
+      "style": "دنیای مینیاتوری",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "e13032cb5edd1fb933c57abb3da8ca2933d699ce35787b854b7bad69064b5d57",
+      "prompt": "Create ONE single 1536x1024 landscape contact sheet of 16 DIFFERENT gorgeous little 3D cinematic illustrations arranged precisely in a 4-column x 4-row layout with NO margins, NO borders and NO gaps. Each individual landscape game tile (384x256) is a mini Pixar-style original short film still, family friendly, incredibly appealing forms, rounded contours, gorgeous colored bounce light and juicy contrast. Strict 25%, 50%, 75% grid cuts. Every panel is an independent full-bleed environment, different vivid background color for each, nothing crosses its boundaries. Picture must work at a tiny size. Visually communicate THE ACTION, not a logo for an object. One unmistakable gesture per thumbnail. Silhouette with ample room; eye direction and touch tell the story; no clutter. No typography or labels, only digits in the specified numeral puzzles, question marks and very simple graphic symbols if specified. NO title or logos. No familiar copyrighted characters. \nRead left to right, one image per item.\nDIRECTION THREE: Adorable stylized physical 3D miniature toy game worlds, isometric closeup, focus on each little cause and effect: hand-painted stop-motion clay and lacquer, whimsical simple rounded forms, each scene on its own vibrant solid colored stage. Bold high contrast rim light, visually spare, clearly separated objects, almost an instruction pictogram. In each scene create the most concise and readable three-dimensional visual metaphor of this ONE action. \nROW ONE\n1. Voice reversal, a small round red microphone, a big 3D double rewind symbol ◀◀ and a mirrored pair of singing music notes traveling backwards on a curl of glowing tape.\n2. Mental clock, cute brain mascot with eyes shut squeezing stop plunger on a big clock with a '?' in place of hands.\n3. Find the fake, two perfect smiling strawberries and one suspicious orange in a strawberry costume pulling its mask down to reveal the impostor.\n4. A board of six chunky deep blue face-down game tiles, two matching golden smiley sun pictures are flipping up and linked by a sparkle.\nROW TWO\n1. A spring-loaded hand shoots down onto green pad under a red-then-green traffic signal with a sharp white impact flash.\n2. Number recall: large '53' rapidly fading out on a glowing blue digital flip sign, two small keys beneath show '5' and '?'.\n3. A bright wooden metronome swinging a little drumstick like a pendulum to strike a bouncy purple drum. Rhythmic echoes.\n4. Color copy, three simple colorful adjustment sliders feed two matching orange swatches with a tick as a similar color is reached.\nROW THREE\n1. Two small adorable musical note characters lean towards one listening ear, one tries to perfectly copy the singing pose of the other. A simple glowing curve carries the sound. Absolutely NO Hz, writing, numbers, chart, pitch distance or any scales.\n2. A tiny shoe about to step out into unknowns on a lit zigzag path of stepping stones in a dark grid. Trail behind glows and front is hidden.\n3. A lively hopping 3D white cursor hand following a dotted hop from numbered key 1 to 2 to 3 in shuffled order.\n4. Little stylized white hand popping mint and yellow bubbles while avoiding the angry red bubble marked X.\nROW FOUR\n1. Pencil on wheels racing an hourglass as it draws a playful smiley sun on paper.\n2. Green fizzy bottle spinning like a wheel arrow around a pivot on wood, choosing between two cards with '?' and yellow lightning.\n3. Anonymous messages: a big magnifier matching a secret envelope embossed with a question mark to one of three colored game pawn faces.\n4. Emotion intensity game on one tiny stage: small shy purple puppet with a 1, wildly overacting excited orange puppet with a 10, lit by spotlights."
+    }
+  },
+  "assets": [
+    {
+      "id": "guess_the_seconds",
+      "title": "Guess the Seconds",
+      "style": "D",
+      "index": 1,
+      "row": 1,
+      "column": 2,
+      "crop": {
+        "x": 387,
+        "y": 3,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/guess-the-seconds.webp",
+      "sha256": "73a48ae247b1f6527f53a511b697cae4509efdb3e026080cf6234862a59e3c3b",
+      "bytes": 14868
+    },
+    {
+      "id": "imposter",
+      "title": "Imposter",
+      "style": "E",
+      "index": 2,
+      "row": 1,
+      "column": 3,
+      "crop": {
+        "x": 771,
+        "y": 3,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/imposter.webp",
+      "sha256": "a744f77eb77c0014770f521ce5ca5e981e247542a66967593e2cab665b80f419",
+      "bytes": 27288
+    },
+    {
+      "id": "memory_grid",
+      "title": "Memory Grid",
+      "style": "A",
+      "index": 3,
+      "row": 1,
+      "column": 4,
+      "crop": {
+        "x": 1155,
+        "y": 3,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/memory-grid.webp",
+      "sha256": "ec18a2e7080fc93838c17a31a0d07e02bfb56aa3be0c2218266da06d55ec9a51",
+      "bytes": 19596
+    },
+    {
+      "id": "reaction_time",
+      "title": "Reaction Time",
+      "style": "E",
+      "index": 4,
+      "row": 2,
+      "column": 1,
+      "crop": {
+        "x": 3,
+        "y": 259,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/reaction-time.webp",
+      "sha256": "a223a8d2065b7f245805b400d3b76af99baf3de56f6e51dc0e28f5aecbdd6456",
+      "bytes": 19852
+    },
+    {
+      "id": "eye_sight",
+      "title": "Eye Sight",
+      "style": "F",
+      "index": 5,
+      "row": 2,
+      "column": 2,
+      "crop": {
+        "x": 387,
+        "y": 259,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/eye-sight.webp",
+      "sha256": "3aec31c098935aef466da896e280fe7e37fec320acddb01b0b642fe25a4457c4",
+      "bytes": 13330
+    },
+    {
+      "id": "drum_challenge",
+      "title": "Drum Challenge",
+      "style": "E",
+      "index": 6,
+      "row": 2,
+      "column": 3,
+      "crop": {
+        "x": 771,
+        "y": 259,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/drum-challenge.webp",
+      "sha256": "22b72002e8637c5831535258696fa3e4aa6d33a992d5a90126c545147325de08",
+      "bytes": 20314
+    },
+    {
+      "id": "color_match",
+      "title": "Color Match",
+      "style": "D",
+      "index": 7,
+      "row": 2,
+      "column": 4,
+      "crop": {
+        "x": 1155,
+        "y": 259,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/color-match.webp",
+      "sha256": "e3e271a206ab07cd3ebe332605281d30e66d7fb513430aa1f81457b01cae1589",
+      "bytes": 13814
+    },
+    {
+      "id": "tap_in_order",
+      "title": "Tap in Order",
+      "style": "F",
+      "index": 10,
+      "row": 3,
+      "column": 3,
+      "crop": {
+        "x": 771,
+        "y": 515,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/tap-in-order.webp",
+      "sha256": "1f0f9d016dae74bfa3aa05325697e27e9b2955ca26b3660054daf998b5cdbc5e",
+      "bytes": 12718
+    },
+    {
+      "id": "color_trap",
+      "title": "Color Trap",
+      "style": "E",
+      "index": 11,
+      "row": 3,
+      "column": 4,
+      "crop": {
+        "x": 1155,
+        "y": 515,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/color-trap.webp",
+      "sha256": "b10b4df2e1ad03d8dfa453a11f0cb1446ffec95d9734db682d37f7652926520b",
+      "bytes": 22602
+    },
+    {
+      "id": "draw_rush",
+      "title": "Draw & Rush",
+      "style": "E",
+      "index": 12,
+      "row": 4,
+      "column": 1,
+      "crop": {
+        "x": 3,
+        "y": 771,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/draw-rush.webp",
+      "sha256": "d884dc2b6dc601424f9c7b100017788e6a31049635a8bf19b695cc4ef3a7390f",
+      "bytes": 26706
+    },
+    {
+      "id": "spin_bottle",
+      "title": "Truth or Dare",
+      "style": "A",
+      "index": 13,
+      "row": 4,
+      "column": 2,
+      "crop": {
+        "x": 387,
+        "y": 771,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/spin-bottle.webp",
+      "sha256": "44fc1a9e8a3c8804df70f87f661f45f5759db8460a6e5f665275cd1a417e97ee",
+      "bytes": 17404
+    },
+    {
+      "id": "pass_guess",
+      "title": "Pass & Guess",
+      "style": "A",
+      "index": 14,
+      "row": 4,
+      "column": 3,
+      "crop": {
+        "x": 771,
+        "y": 771,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/pass-guess.webp",
+      "sha256": "535eaa1051639831916da160dfc05e5f91748d8c8a2553611064b736783794cb",
+      "bytes": 16954
+    },
+    {
+      "id": "ten_tangle",
+      "title": "Ten Tangle",
+      "style": "E",
+      "index": 15,
+      "row": 4,
+      "column": 4,
+      "crop": {
+        "x": 1155,
+        "y": 771,
+        "width": 378,
+        "height": 250
+      },
+      "asset": "expo/assets/images/covers/ten-tangle.webp",
+      "sha256": "83737b236d542b30fb2780fafeb32892ec73bb15b51ff2ed2196f9861904da2d",
+      "bytes": 24146
+    }
+  ]
+}

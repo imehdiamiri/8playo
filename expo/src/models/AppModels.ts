@@ -333,27 +333,29 @@ export const GameLibrary: GameType[] = baseGameLibrary;
 export interface GameDefinition {
   id: GameType;
   accentName: string;
+  /** Optional home tile artwork, independent of the game detail hero. */
+  cover?: number;
 }
 
 const baseGamesDefinitions: GameDefinition[] = [
   // ── Free games first ──
   { id: Games.reverseSinging, accentName: 'pink' },
-  { id: Games.guessTheSeconds, accentName: 'cyan' },
-  { id: Games.imposter, accentName: 'red' },
-  { id: Games.memoryGrid, accentName: 'blue' },
-  { id: Games.reactionTime, accentName: 'green' },
-  { id: Games.eyeSight, accentName: 'cyan' },
-  { id: Games.drumChallenge, accentName: 'pink' },
-  { id: Games.colorMatch, accentName: 'green' },
+  { id: Games.guessTheSeconds, accentName: 'cyan', cover: require('@/assets/images/covers/guess-the-seconds.webp') },
+  { id: Games.imposter, accentName: 'red', cover: require('@/assets/images/covers/imposter.webp') },
+  { id: Games.memoryGrid, accentName: 'blue', cover: require('@/assets/images/covers/memory-grid.webp') },
+  { id: Games.reactionTime, accentName: 'green', cover: require('@/assets/images/covers/reaction-time.webp') },
+  { id: Games.eyeSight, accentName: 'cyan', cover: require('@/assets/images/covers/eye-sight.webp') },
+  { id: Games.drumChallenge, accentName: 'pink', cover: require('@/assets/images/covers/drum-challenge.webp') },
+  { id: Games.colorMatch, accentName: 'green', cover: require('@/assets/images/covers/color-match.webp') },
   { id: Games.soundMatch, accentName: 'pink' },
   // ── Premium games ──
   { id: Games.memoryPath, accentName: 'orange' },
-  { id: Games.tapInOrder, accentName: 'teal' },
-  { id: Games.colorTrap, accentName: 'red' },
-  { id: Games.drawRush, accentName: 'blue' },
-  { id: Games.spinBottle, accentName: 'purple' },
-  { id: Games.passGuess, accentName: 'yellow' },
-  { id: Games.tenTangle, accentName: 'purple' },
+  { id: Games.tapInOrder, accentName: 'teal', cover: require('@/assets/images/covers/tap-in-order.webp') },
+  { id: Games.colorTrap, accentName: 'red', cover: require('@/assets/images/covers/color-trap.webp') },
+  { id: Games.drawRush, accentName: 'blue', cover: require('@/assets/images/covers/draw-rush.webp') },
+  { id: Games.spinBottle, accentName: 'purple', cover: require('@/assets/images/covers/spin-bottle.webp') },
+  { id: Games.passGuess, accentName: 'yellow', cover: require('@/assets/images/covers/pass-guess.webp') },
+  { id: Games.tenTangle, accentName: 'purple', cover: require('@/assets/images/covers/ten-tangle.webp') },
 ];
 
 export const GamesDefinitions: GameDefinition[] = baseGamesDefinitions;

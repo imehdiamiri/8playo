@@ -1,5 +1,12 @@
 # Release log
 
+### December 16, 2026 — selected home game illustrations
+
+- Branch `codex/home-cover-selection`, recovery tag `checkpoint/2026-12-16-before-home-covers` at `745d951c`. Applied the revised 13 selections including Reaction Time E. The existing Reverse Singing, Sound Match and Memory Path tiles and all game-detail art remain unchanged. The separate audio UI study is outside this release.
+- Added 13 bundled WebP assets (249,592 bytes total) with source and selection records in `docs/home-cover-selections-2026-12-16.json`. The existing navigation button and game modes are preserved.
+- Passed Expo typecheck and 44 targeted Jest tests (homeGridHydration, modesAndIcons, gameLogic). Expo static web export passed. Isolated Chromium fixture checks at widths 320, 390, 768 and 1440 verified square cards, title fit, all 13 decoded asset hashes and three original tiles. Opened and returned from all 16 details at 390.
+- Pending review. No public URL, OTA, new binary, store submission or backend deployment in this batch. Shared component only, no native configuration or dependency changes. Device verification remains outstanding.
+
 ### December 16, 2026 — card gestures and overflow controls
 
 - Recovery tag `checkpoint/2026-12-16-before-card-topics` at `5cc7fb67`. Branch `codex/card-topic-scroll`. Design comparisons are separate previews, not release changes.
