@@ -24,11 +24,16 @@ import Animated, {
   runOnJS,
   cancelAnimation,
   useAnimatedReaction,
+  useReducedMotion,
 } from 'react-native-reanimated';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useToolAudio } from '@/src/hooks/useToolAudio';
 import { useFocusEffect } from 'expo-router';
 import { AppBackgroundView } from '@/src/components/AppBackgroundView';
+import { WebDesign } from '@/src/theme/WebDesign';
+import { HorizontalStrip } from '@/src/components/HorizontalStrip';
+import { WheelDial, arcPath, polarToCartesian, wheelFinish, numberedSlices } from '@/src/components/tools/WheelDial';
+import { randomIndex } from '@/src/utils/toss';
 
 const SLICE_COLORS = [
   '#8064E8',
@@ -49,17 +54,7 @@ const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 24;
 const MAX_LABEL_LEN = 24;
 
-const polarToCartesian = (cx: number, cy: number, r: number, angleDeg: number) => {
-  const a = ((angleDeg - 90) * Math.PI) / 180;
-  return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
-};
-
-const arcPath = (cx: number, cy: number, r: number, startA: number, endA: number) => {
-  const start = polarToCartesian(cx, cy, r, endA);
-  const end = polarToCartesian(cx, cy, r, startA);
-  const largeArc = endA - startA <= 180 ? '0' : '1';
-  return `M ${cx} ${cy} L ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 0 ${end.x} ${end.y} Z`;
-};
+const web = Platform.OS === 'web';
 
 const fitLabel = (label: string, sliceCount: number) => {
   const max = sliceCount > 16 ? 6 : sliceCount > 10 ? 9 : sliceCount > 6 ? 14 : MAX_LABEL_LEN;
@@ -70,7 +65,8 @@ const fitLabel = (label: string, sliceCount: number) => {
 export default function WheelToolScreen() {
   const toolAudio = useToolAudio('wheel');
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
+  const { width: screenW, height } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
   const wheelSize = Math.min((screenW > 0 ? screenW : 390) - 40, 360);
   const radius = wheelSize / 2;
 
@@ -79,10 +75,10 @@ export default function WheelToolScreen() {
   const [draft, setDraft] = useState<string>('');
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
   const [winner, setWinner] = useState<string | null>(null);
+  const [lastDraw, setLastDraw] = useState<string[]>([]);
   const [removeAfterSpin, setRemoveAfterSpin] = useState<boolean>(false);
 
   const rotation = useSharedValue<number>(0);
-  const pointerColorIndex = useSharedValue<number>(-1);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const spinGeneration = useRef(0);
   const spinningRef = useRef(false);
@@ -128,6 +124,7 @@ export default function WheelToolScreen() {
     setOptions([...options, trimmed]);
     setDraft('');
     setWinner(null);
+    if (web) rotation.set(0);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
@@ -136,6 +133,7 @@ export default function WheelToolScreen() {
     setError('');
     setOptions(prev => prev.length > MIN_OPTIONS ? prev.filter(option => option !== name) : prev);
     setWinner(null);
+    if (web) rotation.set(0);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
@@ -144,12 +142,11 @@ export default function WheelToolScreen() {
     spinningRef.current = false;
     setIsSpinning(false);
     const normalized = ((finalRotation % 360) + 360) % 360;
-    // Pointer is at the top (12 o'clock = -90 deg from rotation 0).
-    // Wheel rotates clockwise by `normalized`. The slice currently at the top
-    // is the one whose midA (in original wheel coords) equals (360 - normalized) mod 360.
+    // The web dial places the first sector's center at 12, native places its edge there.
     const pointerAngle = (360 - normalized) % 360;
-    const winnerIndex = Math.floor(pointerAngle / sliceAngle) % options.length;
+    const winnerIndex = (web ? Math.round(pointerAngle / sliceAngle) : Math.floor(pointerAngle / sliceAngle)) % options.length;
     const result = options[winnerIndex] ?? options[0];
+    if (web) setLastDraw(options);
     setWinner(result);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     toolAudio.finish();
@@ -174,16 +171,19 @@ export default function WheelToolScreen() {
     setWinner(null);
     setIsSpinning(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    toolAudio.begin(13000);
-
+    const totalDuration = web ? 5000 : 13000;
+    toolAudio.begin(totalDuration);
     cancelAnimation(rotation);
 
-    // One easing curve drives both rotation and the actual pointer-detent ticks.
-    const totalDuration = 13000;
-    const totalTurns = 8 + Math.random() * 3; // 8..11 full rotations across the spin
-    const extraAngle = Math.random() * 360; // random landing offset
-    const finalTarget = rotation.value + totalTurns * 360 + extraAngle;
-
+    // Choose a uniform sector and land precisely at its center on web.
+    const finalTarget = web
+      ? (Math.floor(rotation.value / 360) + 7) * 360 - randomIndex(options.length) * sliceAngle
+      : rotation.value + (8 + Math.random() * 3) * 360 + Math.random() * 360;
+    if (web && reducedMotion) {
+      rotation.set(finalTarget);
+      onSpinComplete(finalTarget, generation);
+      return;
+    }
 
     rotation.set(withTiming(
       finalTarget,
@@ -203,22 +203,6 @@ export default function WheelToolScreen() {
     transform: [{ rotate: `${rotation.value}deg` }],
   }));
 
-  // Sample which slice is under the pointer on the UI thread; bridge only when it changes.
-  useAnimatedReaction(
-    () => {
-      const normalized = ((rotation.value % 360) + 360) % 360;
-      const pointerAngle = (360 - normalized) % 360;
-      return Math.floor(pointerAngle / sliceAngle) % Math.max(1, options.length);
-    },
-    (idx, prev) => {
-      if (idx !== prev) {
-        pointerColorIndex.value = idx;
-
-      }
-    },
-    [sliceAngle, options.length],
-  );
-
   // 24 fixed rim detents give a natural ratchet even with only two options.
   useAnimatedReaction(
     () => Math.floor(rotation.value / 15),
@@ -228,6 +212,161 @@ export default function WheelToolScreen() {
 
   const fontSize = options.length > 16 ? 9 : options.length > 10 ? 11 : options.length > 6 ? 12 : 14;
   const labelRadius = radius * 0.62;
+
+  const spinAction = (
+    <Pressable
+      testID="wheel-spin-btn"
+      accessibilityRole="button"
+      onPress={spin}
+      disabled={isSpinning || options.length < MIN_OPTIONS}
+      style={({ pressed }) => [
+        web ? webStyles.actionWrap : styles.spinBtnWrap,
+        pressed && { opacity: 0.85 },
+        (isSpinning || options.length < MIN_OPTIONS) && { opacity: 0.55 },
+      ]}
+    >
+      <LinearGradient
+        colors={web ? [WebDesign.primary, '#6035C6'] : ['#8064E8', '#5258C8']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={[styles.spinBtn, web && webStyles.action]}
+      >
+        <IconSymbol name="arrow.triangle.2.circlepath" size={18} color="white" weight="heavy" />
+        <Text style={[styles.spinBtnText, web && { fontSize: 17 }]}>{isSpinning ? 'Spinning…' : 'Spin the wheel'}</Text>
+      </LinearGradient>
+    </Pressable>
+  );
+
+  const toggle = (
+    <Pressable
+      testID="wheel-remove-winner"
+      accessibilityRole="switch"
+      accessibilityState={{ checked: removeAfterSpin }}
+      onPress={() => {
+        if (spinningRef.current) return;
+        setRemoveAfterSpin((v) => !v);
+        Haptics.selectionAsync();
+      }}
+      disabled={isSpinning}
+      style={({ pressed }) => [styles.toggleRow, web && webStyles.toggle, pressed && { opacity: 0.8 }]}
+    >
+      {web ? (
+        <View style={[webStyles.track, removeAfterSpin && { backgroundColor: WebDesign.primary, alignItems: 'flex-end' }]}>
+          <View style={webStyles.knob} />
+        </View>
+      ) : <View style={[styles.toggleBox, removeAfterSpin && styles.toggleBoxOn]}>
+        {removeAfterSpin ? (
+          <IconSymbol name="checkmark" size={12} color="white" weight="black" />
+        ) : null}
+      </View>}
+      <View style={styles.toggleTextWrap}>
+        <Text style={[styles.toggleTitle, web && { fontSize: 15 }]}>Remove winner after spin</Text>
+        <Text style={[styles.toggleSub, web && webStyles.helper]}>
+          {web ? 'The last two options stay.' : 'The last two options stay on the wheel.'}
+        </Text>
+      </View>
+    </Pressable>
+  );
+
+  const editor = (
+    <>
+      <View style={[styles.inputRow, web && { paddingHorizontal: 0 }]}>
+        <View style={[styles.inputContainer, web && webStyles.input]}>
+          <TextInput
+            ref={inputRef}
+            testID="wheel-option-input"
+            style={styles.input}
+            placeholder="Add an option"
+            placeholderTextColor={web ? '#AAB8CD' : 'rgba(255,255,255,0.4)'}
+            value={draft}
+            onChangeText={value => { setDraft(value); setError(''); }}
+            accessibilityLabel="Wheel option"
+            autoCapitalize="words"
+            returnKeyType="done"
+            onSubmitEditing={addOption}
+            blurOnSubmit={false}
+            maxLength={MAX_LABEL_LEN}
+            editable={!isSpinning}
+          />
+        </View>
+        <Pressable
+          testID="wheel-add-option-btn"
+          accessibilityLabel="Add wheel option"
+          accessibilityRole="button"
+          onPress={addOption}
+          disabled={!draft.trim() || isSpinning}
+          style={({ pressed }) => [
+            styles.addButton, web && webStyles.add,
+            pressed && { opacity: 0.8 },
+            (!draft.trim() || isSpinning) && { opacity: 0.5 },
+          ]}
+        >
+          <IconSymbol name="plus" size={web ? 20 : 16} color="white" weight="black" />
+        </Pressable>
+      </View>
+
+      <EntryError message={error} />
+    </>
+  );
+
+  // A removed winner stays on the displayed dial until the next spin or edit.
+  // The editable roster already reflects the removal, and keeps its dial numbers.
+  const face = web && winner ? lastDraw : options;
+  const chips = options.map((opt, i) => {
+    const position = face.indexOf(opt);
+    const color = web ? wheelFinish(position)[0] : SLICE_COLORS[i % SLICE_COLORS.length];
+    return (
+      <View
+        key={opt}
+        testID={`wheel-option-item-${i}`}
+        style={[styles.chip, web ? webStyles.chip : { borderColor: `${color}66`, backgroundColor: `${color}1F` }]}
+      >
+        <View style={[styles.chipDot, web && webStyles.dot, { backgroundColor: color }]} />
+        <Text style={[styles.chipText, web && webStyles.chipText]} numberOfLines={1}>
+          {web && numberedSlices(face.length) ? `${position + 1} · ${opt}` : opt}
+        </Text>
+        <RemoveEntry testID={`wheel-remove-option-${i}`} name={opt}
+          disabled={isSpinning || options.length <= MIN_OPTIONS} onRemove={() => removeOption(opt)} />
+      </View>
+    );
+  });
+
+  if (web) {
+    const wide = screenW >= 540 && height < 590;
+    const compact = height < 690;
+    const bottom = Math.max(compact ? 8 : 28, insets.bottom + 8);
+    const width = screenW || 390;
+    const dialSize = Math.floor(wide
+      ? Math.min(360, (width - 52) * .46, Math.max(156, height - 152 - insets.top - bottom))
+      : Math.min(410, width - 32, Math.max(176, height - (compact ? 360 : 396) - insets.top - bottom)));
+    const entries = (
+      <>
+        {editor}
+        <HorizontalStrip id="wheel-options" label="options" style={webStyles.strip} contentContainerStyle={webStyles.chips}>
+          {chips}
+        </HorizontalStrip>
+      </>
+    );
+    return (
+      <ScrollView style={webStyles.screen} contentContainerStyle={[webStyles.content, { paddingBottom: bottom }, wide && webStyles.wide]}
+        keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {!wide && entries}
+        <View style={[webStyles.play, wide && { flexGrow: 0, flexShrink: 0, width: dialSize }]}>
+          <WheelDial options={face} size={dialSize} rotation={rotation} spinning={isSpinning} winner={winner} onSpin={spin} />
+          <View style={webStyles.outcome} testID={winner ? `wheel-selected-${face.indexOf(winner)}` : undefined}>
+            {winner && <IconSymbol name="checkmark.circle.fill" size={20} color={WebDesign.success} />}
+            <Text accessibilityLiveRegion="polite" testID="wheel-result-value"
+              style={[webStyles.status, winner && webStyles.winner]}>{winner ?? (isSpinning ? 'Spinning…' : `${options.length} options`)}</Text>
+          </View>
+        </View>
+        <View style={wide && webStyles.column}>
+          {wide && entries}
+          {toggle}
+          {spinAction}
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -363,90 +502,9 @@ export default function WheelToolScreen() {
         </View>
       </View>
 
-      {/* Spin button */}
-      <Pressable
-        testID="wheel-spin-btn"
-        accessibilityRole="button"
-        onPress={spin}
-        disabled={isSpinning || options.length < MIN_OPTIONS}
-        style={({ pressed }) => [
-          styles.spinBtnWrap,
-          pressed && { opacity: 0.85 },
-          (isSpinning || options.length < MIN_OPTIONS) && { opacity: 0.55 },
-        ]}
-      >
-        <LinearGradient
-          colors={['#8064E8', '#5258C8']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.spinBtn}
-        >
-          <IconSymbol name="arrow.triangle.2.circlepath" size={18} color="white" weight="heavy" />
-          <Text style={styles.spinBtnText}>{isSpinning ? 'Spinning…' : 'Spin the wheel'}</Text>
-        </LinearGradient>
-      </Pressable>
-
-      {/* Remove-winner toggle */}
-      <Pressable
-        testID="wheel-remove-winner"
-        accessibilityRole="switch"
-        accessibilityState={{ checked: removeAfterSpin }}
-        onPress={() => {
-          if (spinningRef.current) return;
-          setRemoveAfterSpin((v) => !v);
-          Haptics.selectionAsync();
-        }}
-        disabled={isSpinning}
-        style={({ pressed }) => [styles.toggleRow, pressed && { opacity: 0.8 }]}
-      >
-        <View style={[styles.toggleBox, removeAfterSpin && styles.toggleBoxOn]}>
-          {removeAfterSpin ? (
-            <IconSymbol name="checkmark" size={12} color="white" weight="black" />
-          ) : null}
-        </View>
-        <View style={styles.toggleTextWrap}>
-          <Text style={styles.toggleTitle}>Remove winner after spin</Text>
-          <Text style={styles.toggleSub}>The last two options stay on the wheel.</Text>
-        </View>
-      </Pressable>
-
-      {/* Add option */}
-      <View style={styles.inputRow}>
-        <View style={styles.inputContainer}>
-          <TextInput
-            ref={inputRef}
-            testID="wheel-option-input"
-            style={styles.input}
-            placeholder="Add an option"
-            placeholderTextColor="rgba(255,255,255,0.4)"
-            value={draft}
-            onChangeText={value => { setDraft(value); setError(''); }}
-            accessibilityLabel="Wheel option"
-            autoCapitalize="words"
-            returnKeyType="done"
-            onSubmitEditing={addOption}
-            blurOnSubmit={false}
-            maxLength={MAX_LABEL_LEN}
-            editable={!isSpinning}
-          />
-        </View>
-        <Pressable
-          testID="wheel-add-option-btn"
-          accessibilityLabel="Add wheel option"
-          accessibilityRole="button"
-          onPress={addOption}
-          disabled={!draft.trim() || isSpinning}
-          style={({ pressed }) => [
-            styles.addButton,
-            pressed && { opacity: 0.8 },
-            (!draft.trim() || isSpinning) && { opacity: 0.5 },
-          ]}
-        >
-          <IconSymbol name="plus" size={16} color="white" weight="black" />
-        </Pressable>
-      </View>
-
-      <EntryError message={error} />
+      {spinAction}
+      {toggle}
+      {editor}
       {/* Counter */}
       <View style={styles.counterRow}>
         <Text style={styles.counterText}>
@@ -457,30 +515,39 @@ export default function WheelToolScreen() {
         ) : null}
       </View>
 
-      {/* Chips */}
-      <View style={styles.chipsWrap}>
-        {options.map((opt, i) => {
-          const color = SLICE_COLORS[i % SLICE_COLORS.length];
-          return (
-            <View
-              key={opt}
-              testID={`wheel-option-item-${i}`}
-              style={[styles.chip, { borderColor: `${color}66`, backgroundColor: `${color}1F` }]}
-            >
-              <View style={[styles.chipDot, { backgroundColor: color }]} />
-              <Text style={styles.chipText} numberOfLines={1}>
-                {opt}
-              </Text>
-              <RemoveEntry testID={`wheel-remove-option-${i}`} name={opt}
-                disabled={isSpinning || options.length <= MIN_OPTIONS} onRemove={() => removeOption(opt)} />
-            </View>
-          );
-        })}
-      </View>
+      <View style={styles.chipsWrap}>{chips}</View>
     </ScrollView>
     </View>
   );
 }
+
+const webStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#090911' },
+  content: {
+    flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 8,
+  },
+  wide: { maxWidth: 880, flexDirection: 'row', alignItems: 'center', gap: 20 },
+  column: { flex: 1, minWidth: 0 },
+  input: { height: WebDesign.touchSize, borderRadius: 14, minWidth: 0 },
+  add: { width: WebDesign.touchSize, height: WebDesign.touchSize, backgroundColor: WebDesign.primary, borderRadius: 14 },
+  strip: { marginTop: 8 },
+  chips: { gap: 8 },
+  chip: { borderColor: '#393D54', backgroundColor: '#171927', borderRadius: 22, paddingLeft: 14, gap: 6 },
+  dot: { width: 12, height: 12, borderWidth: 1, borderColor: '#FFFFFF55' },
+  chipText: { fontSize: 14, maxWidth: 140 },
+  play: { flexGrow: 1, paddingTop: 16, alignItems: 'center', justifyContent: 'center' },
+  outcome: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  status: { ...WebDesign.numbers, color: '#C2CDE0', textAlign: 'center', fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  winner: { color: WebDesign.success, fontSize: 20, fontFamily: 'Viral-Bold' },
+  toggle: {
+    minHeight: WebDesign.touchSize, flexDirection: 'row-reverse', paddingHorizontal: 4, marginBottom: WebDesign.actionGap,
+  },
+  track: { width: 48, height: 28, padding: 3, borderRadius: 14, backgroundColor: '#50536D' },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'white' },
+  helper: { fontSize: 13, color: '#AAB8CD', marginTop: 2 },
+  actionWrap: { width: '100%', borderRadius: 16, overflow: 'hidden' },
+  action: { height: 54, paddingVertical: 0, borderRadius: 16 },
+});
 
 const styles = StyleSheet.create({
   scrollContainer: {

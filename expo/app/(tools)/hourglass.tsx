@@ -16,8 +16,9 @@ import Animated, {
 import * as Haptics from '@/src/utils/preferredHaptics';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useToolAudio } from '@/src/hooks/useToolAudio';
+import { WebHourglass, type TimerPhase } from '@/src/components/tools/WebHourglass';
 
-// Using the same single static hourglass image as the iOS version
+// The native tool stays on its current artwork.
 const HOURGLASS_IMG = require('@/assets/images/tools/hourglass-scene.webp');
 
 const PRESETS = [
@@ -92,30 +93,52 @@ function WheelPicker({ title, value, onChange }: {
   );
 }
 
-function TimerDial({ size, time, total, remaining, finished }: {
-  size: number; time: string; total: number; remaining: number; finished: boolean;
+function TimerDial({ size, time, ...sand }: Omit<React.ComponentProps<typeof WebHourglass>, 'height'> & {
+  size: number; time: string;
 }) {
+  const { total, remaining, phase, reducedMotion } = sand;
+  const finished = phase === 'finished';
+  const frame = useRef<HTMLDivElement>(null);
+  const readyBounds = useRef<DOMRect | null>(null);
+  // Grow from the position used by the picker instead of jumping to the
+  // center when the controls leave the layout on Start.
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element || reducedMotion || !element.animate) return;
+    const from = readyBounds.current;
+    const to = element.getBoundingClientRect();
+    readyBounds.current = phase === 'setup' ? to : null;
+    if (!from?.width || !to.width || phase !== 'running') return;
+    const dy = from.top - to.top + (from.height - to.height) / 2;
+    const movement = element.animate([
+      { transform: `translateY(${dy}px) scale(${from.width / to.width})` },
+      { transform: 'none' },
+    ], { duration: 300, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    return () => movement.cancel();
+  }, [phase, reducedMotion, size]);
   const color = finished ? WebDesign.error : WebDesign.success;
   const fraction = total ? remaining / total : 0;
   const circumference = Math.PI * 268;
   const tick = Math.PI * 248 / 60;
   return (
-    <View testID="hourglass-dial" style={[styles.dial, { width: size, height: size }]}
-      accessibilityRole="progressbar" accessibilityLabel="Time remaining"
-      aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={remaining} aria-valuetext={time}>
-      <Svg width={size} height={size} viewBox="0 0 288 288" style={StyleSheet.absoluteFill}>
-        <Circle cx={144} cy={144} r={134} stroke="#333E4A" strokeWidth={4} fill="none" />
-        <Circle cx={144} cy={144} r={134} stroke={color} strokeWidth={4} fill="none"
-          strokeDasharray={[circumference, circumference]} strokeDashoffset={circumference * (1 - fraction)}
-          transform="rotate(-90 144 144)" />
-        <Circle cx={144} cy={144} r={124} stroke={color} strokeWidth={6} fill="none"
-          strokeDasharray={[2, tick - 2]} opacity={0.62} />
-      </Svg>
-      <Image source={HOURGLASS_IMG} style={{ width: size * 0.34, height: size * 0.4 }} contentFit="contain" />
-      <Text testID="hourglass-timer-text" style={[styles.timeText, { fontSize: size * 0.17, color: finished ? color : 'white' }]}>
-        {time}
-      </Text>
-    </View>
+    <div ref={frame}>
+      <View testID="hourglass-dial" style={[styles.dial, { width: size, height: size }]}
+        accessibilityRole="progressbar" accessibilityLabel="Time remaining"
+        aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={remaining} aria-valuetext={time}>
+        <Svg width={size} height={size} viewBox="0 0 288 288" style={StyleSheet.absoluteFill}>
+          <Circle cx={144} cy={144} r={134} stroke="#333E4A" strokeWidth={4} fill="none" />
+          <Circle cx={144} cy={144} r={134} stroke={color} strokeWidth={4} fill="none"
+            strokeDasharray={[circumference, circumference]} strokeDashoffset={circumference * (1 - fraction)}
+            transform="rotate(-90 144 144)" />
+          <Circle cx={144} cy={144} r={124} stroke={color} strokeWidth={6} fill="none"
+            strokeDasharray={[2, tick - 2]} opacity={0.62} />
+        </Svg>
+        <WebHourglass {...sand} height={size * 0.43} />
+        <Text testID="hourglass-timer-text" style={[styles.timeText, { fontSize: size * 0.17, color: finished ? color : 'white' }]}>
+          {time}
+        </Text>
+      </View>
+    </div>
   );
 }
 
@@ -126,7 +149,7 @@ export default function HourglassToolScreen() {
   const compact = height < 700;
   const [minutes, setMinutes] = useState(1);
   const [seconds, setSeconds] = useState(0);
-  const [phase, setPhase] = useState<'setup' | 'running' | 'paused' | 'finished'>('setup');
+  const [phase, setPhase] = useState<TimerPhase>('setup');
   const isRunning = phase === 'running';
   const isPaused = phase === 'paused';
   const isAlarming = phase === 'finished';
@@ -202,12 +225,17 @@ export default function HourglassToolScreen() {
   const animatedContainerStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scaleSV.value }]
   }));
-  const dialSize = Math.max(140, Math.min(288, width - 48, height - insets.bottom - (phase === 'setup' ? 430 : 220)));
+  const dialSize = Math.max(140, Math.min(
+    phase === 'setup' ? 288 : 376,
+    width - 32,
+    height - insets.bottom - (phase === 'setup' ? 430 : 220),
+  ));
 
   return (
-    <ScrollView style={[{ flex: 1 }, web && { backgroundColor: '#0B0E16' }]} contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView style={[{ flex: 1 }, web && { backgroundColor: '#090911' }]} contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
       {web && <Animated.View testID="hourglass-stage" style={[styles.webStage, animatedContainerStyle]}>
-        <TimerDial size={dialSize} time={timeString} total={totalSet} remaining={remaining} finished={isAlarming} />
+        <TimerDial size={dialSize} time={timeString} total={totalSet} remaining={remaining} phase={phase}
+          deadline={deadline} pausedMs={pausedMs} reducedMotion={reducedMotion} />
       </Animated.View>}
       {/* Configuration */}
       {!isRunning && !isPaused && !isAlarming && (
@@ -431,7 +459,7 @@ const styles = StyleSheet.create({
     ...(web && { paddingHorizontal: 16, paddingTop: WebDesign.actionGap }),
   },
   controlBtnWrapper: {
-    borderRadius: 999,
+    borderRadius: web ? 16 : 999,
     shadowColor: 'black', // Handled partially by LinearGradient on iOS, but let's add simple shadow
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
@@ -445,7 +473,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 999,
     gap: 10,
-    ...(web && { borderRadius: 16, minHeight: 56 }),
+    ...(web && { borderRadius: 16, minHeight: 54 }),
   },
   controlBtnText: {
     flexShrink: 1,

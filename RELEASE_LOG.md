@@ -1,5 +1,12 @@
 # Release log
 
+### December 16, 2026 — Web tool motion proposals
+
+- Isolated on `codex/tools-motion-review` from `checkpoint/web-tools-1d229de`, after recording the live Bottle receipt. No Hosting, mobile, store or backend release of these proposals. Waiting for the owner's style and dice motion selections.
+- A uses material illustrations, two dice roll styles, a rotating two-sided coin, synchronized sand, a numbered wheel hub and team card movement. B and C apply alternative presentation styles only to intercepted local browser captures. All three keep Bottle unchanged. Generate the local comparison with `node scripts/review-tool-motion.cjs ABC all film` using an offline export, Chromium and ffmpeg from expo/. Keep generated media outside Git.
+- `npm run typecheck`, `npm test -- --silent --runInBand` (431 tests across 63 suites), one-off Expo export, verify-web-tools, verify-web-toss, verify-web-sand and the wheel browser checks passed. Covered 320×568 through 1440×900, both orientations, pause, finish, duplicate taps, result alignment and reduced motion. The standalone comparison was checked at widths 320, 390, 830 and 1360. Desktop Chrome with local fixtures only. No physical phone or Safari tests.
+- Web Crypto samples once per outcome, retrying values beyond the last complete set of faces. Motion is independent of outcome selection. A local diagnostic of 60,000 samples per tool counted coin sides 29,961 / 30,039 and die sides 10,137 / 9,883 / 10,125 / 10,017 / 9,958 / 9,880. This is an offline logic check, not a service benchmark.
+
 ### December 16, 2026 — Bottle on the web
 
 - Checkpoint `checkpoint/web-bottle-modes-77239c5`. Retain the original bottle artwork. With names requires two players. No names spins freely by touch or button, hides the roster and result, and preserves the list while switching back. Avoid a rectangular shadow around the bottle on the web.
