@@ -96,6 +96,11 @@ outlines do not replace keyboard focus, text labels or clear selection states.
 2. **Detail.** Put the approved file in `expo/assets/images/covers/` and
    reference it once via `GameDefinition.cover`. Use the 378 × 250 crop
    ratio on the web hero from first paint and reserve space before decoding.
+   When illustrating people, use Imposter and Draw & Rush as references for
+   the recurring cast, clothing, expressions and lighting. Show one clear
+   action that reads at thumbnail size. Keep faces and the essential clue
+   clear of the lower-left player badge. Check the crop alongside existing
+   games in both the narrow library grid and the full introduction.
    Avoid title text baked into images, busy overlays, spoilers and alternate
    artwork during loading. Keep player and device information clear of the subject.
    Use [Guide A](expo/src/components/games/WebGameGuide.tsx) on web. Register
