@@ -1,10 +1,10 @@
 import { SCREEN_LAYOUT } from '@/src/theme/ScreenLayout';
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Platform, Share } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/preferredHaptics';
 
 import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { SurfaceCard } from '@/src/components/SurfaceCard';
@@ -17,6 +17,7 @@ export default function InviteScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ code?: string }>();
   const [code, setCode] = useState('');
+  const [notice, setNotice] = useState('');
   const [stats, setStats] = useState({ totalInvites: 0, starsEarned: 0 });
   const [redeemCode, setRedeemCode] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -33,13 +34,15 @@ export default function InviteScreen() {
   }, [params.code]);
 
   const loadData = async () => {
+    setIsLoading(true);
+    setNotice('');
     try {
       const fetchedCode = await InviteService.getMyInviteCode();
-      const fetchedStats = await InviteService.getInviteStats();
+      const fetchedStats = await InviteService.getInviteStats().catch(() => ({ totalInvites: 0, starsEarned: 0 }));
       setCode(fetchedCode);
       setStats(fetchedStats);
     } catch (e) {
-      console.warn(e);
+      setCode('');
     } finally {
       setIsLoading(false);
     }
@@ -47,19 +50,22 @@ export default function InviteScreen() {
 
   const copyCode = async () => {
     if (!code) return;
-    await Clipboard.setStringAsync(code);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert('Copied!', 'Invite code copied to clipboard.');
+    try {
+      await Clipboard.setStringAsync(code);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setNotice('Invite code copied.');
+    } catch { setNotice('Copy unavailable. Select the code above.'); }
   };
 
   const shareCode = async () => {
     if (!code) return;
     try {
-      await Share.share({
-        message: `Join me on 8Playo! Use my invite code: ${code} to get +10 Stars when you sign up.`,
-      });
+      const message = `Join me on 8Playo! Redeem ${code} for 10 free Stars. https://8playo.com/invite?code=${encodeURIComponent(code)}`;
+      if (Platform.OS !== 'web') await Share.share({ message });
+      else if (navigator.share) await navigator.share({ text: message });
+      else { await Clipboard.setStringAsync(message); setNotice('Invitation copied.'); }
     } catch (error) {
-      console.log(error);
+      setNotice('Sharing unavailable. Copy the code instead.');
     }
   };
 
@@ -70,11 +76,11 @@ export default function InviteScreen() {
       await InviteService.redeemCode(redeemCode);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       AudioManager.play('success');
-      Alert.alert('Success!', 'You have successfully redeemed the code and earned +10 Stars!');
+      setNotice('Redeemed! You earned 10 free Stars.');
       setRedeemCode('');
     } catch (e: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert('Error', e.message);
+      setNotice(e?.message || 'Try again.');
     } finally {
       setIsRedeeming(false);
     }
@@ -99,7 +105,7 @@ export default function InviteScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.heroTitle}>Invite a friend</Text>
-              <Text style={styles.heroSub}>Earn +30 ★ when a new friend joins.</Text>
+              <Text style={styles.heroSub}>Earn 30 Stars when your friend redeems the code.</Text>
             </View>
           </View>
           
@@ -108,18 +114,22 @@ export default function InviteScreen() {
             {isLoading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.codeText}>{code || '------'}</Text>
+              code ? <Text selectable style={styles.codeText}>{code}</Text> :
+              <TouchableOpacity accessibilityRole="button" style={{ padding: 14 }} onPress={() => void loadData()}>
+                <Text style={{ color: 'white' }}>Code unavailable · Retry</Text>
+              </TouchableOpacity>
             )}
           </View>
         </SurfaceCard>
 
+        {!!notice && <Text accessibilityLiveRegion="polite" style={{ color: '#E3EAFB', fontSize: 15 }}>{notice}</Text>}
         {/* Share Actions */}
         <View style={styles.actionRow}>
-          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: Colors.blue }]} onPress={copyCode}>
+          <TouchableOpacity disabled={!code || isLoading} style={[styles.actionBtn, { backgroundColor: Colors.blue, opacity: code ? 1 : 0.45 }]} onPress={copyCode}>
             <Ionicons name="copy" size={20} color="#fff" />
             <Text style={styles.actionTx}>Copy Code</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: Colors.purple }]} onPress={shareCode}>
+          <TouchableOpacity disabled={!code || isLoading} style={[styles.actionBtn, { backgroundColor: Colors.purple, opacity: code ? 1 : 0.45 }]} onPress={shareCode}>
             <Ionicons name="share-outline" size={20} color="#fff" />
             <Text style={styles.actionTx}>Share Link</Text>
           </TouchableOpacity>

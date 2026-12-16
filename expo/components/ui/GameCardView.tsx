@@ -121,9 +121,8 @@ const IOSGameCard: React.FC<GameCardViewProps> = ({ game, isLocked, compact }) =
               </View>
             );
           })}
+          <Text numberOfLines={1} adjustsFontSizeToFit style={iosStyles.playerCount}>{getPlayerCountText(game.id.minPlayers, game.id.maxPlayers)}</Text>
         </View>
-
-        <Text style={iosStyles.playerCount}>{getPlayerCountText(game.id.minPlayers, game.id.maxPlayers)}</Text>
         <View style={iosStyles.spacerBottom} />
       </View>
 
@@ -200,11 +199,8 @@ const AndroidGameCard: React.FC<GameCardViewProps> = ({ game, isLocked, compact 
                 </View>
               );
             })}
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[androidStyles.playerCount, { color: p.onSurface }]}>{getPlayerCountText(game.id.minPlayers, game.id.maxPlayers)}</Text>
           </View>
-
-          <Text style={[androidStyles.playerCount, { color: p.onSurface }]}>
-            {getPlayerCountText(game.id.minPlayers, game.id.maxPlayers)}
-          </Text>
 
           <View style={androidStyles.spacerBottom} />
         </View>
@@ -228,23 +224,18 @@ const iosStyles = StyleSheet.create({
     ...platformShadow(8, '#000', 0.35, 10),
   },
   content: { flex: 1, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  spacerTop: { flex: 1, minHeight: 8 },
+  spacerTop: { flex: 1, minHeight: 4 },
   title: {
     fontFamily: 'Viral-Black', fontSize: 20, fontWeight: 'bold', color: 'white',
-    textAlign: 'center', minHeight: 48, lineHeight: 24, flexShrink: 0,
+    textAlign: 'center', minHeight: 48, lineHeight: 24, flexShrink: 0, verticalAlign: 'middle',
     textShadowColor: 'rgba(0, 0, 0, 0.25)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4,
   },
   spacerMiddle1: { flex: 0.7, minHeight: 6 },
   spacerMiddle2: { flex: 0.5, minHeight: 4 },
-  modesContainer: { flexDirection: 'row', gap: 4, marginBottom: 4 },
-  modePill: {
-    width: 22, height: 22, borderRadius: 11, overflow: 'hidden',
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    borderWidth: 0.5, borderColor: 'rgba(255, 255, 255, 0.12)',
-    justifyContent: 'center', alignItems: 'center',
-  },
-  playerCount: { fontSize: 10, fontWeight: 'bold', color: 'rgba(255, 255, 255, 0.7)' },
-  spacerBottom: { flex: 1, minHeight: 8 },
+  modesContainer: { flexDirection: 'row', gap: 4, maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 4, alignItems: 'center', backgroundColor: 'rgba(5,7,21,0.46)', borderRadius: 20 },
+  modePill: { width: 16, height: 18, justifyContent: 'center', alignItems: 'center' },
+  playerCount: { fontSize: 12, fontWeight: '700', color: 'white', flexShrink: 1 },
+  spacerBottom: { flex: 1, minHeight: 4 },
   lockedOverlay: { position: 'absolute', top: 10, right: 10 },
   lockedIconContainer: {
     width: 28, height: 28, borderRadius: 14, overflow: 'hidden',
@@ -275,7 +266,7 @@ const androidStyles = StyleSheet.create({
     height: '70%',
   },
   content: { flex: 1, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  spacerTop: { flex: 1, minHeight: 8 },
+  spacerTop: { flex: 1, minHeight: 4 },
   title: {
     fontFamily: 'Viral-Black',
     fontSize: 19,
@@ -294,22 +285,10 @@ const androidStyles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  modesContainer: { flexDirection: 'row', gap: 5, marginBottom: 5 },
-  modeChip: {
-    width: 22,
-    height: 22,
-    borderRadius: 8,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  playerCount: {
-    fontSize: 10,
-    fontWeight: '600' as const,
-    opacity: 0.75,
-    letterSpacing: 0.4,
-  },
-  spacerBottom: { flex: 1, minHeight: 8 },
+  modesContainer: { flexDirection: 'row', gap: 4, maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 4, alignItems: 'center', backgroundColor: 'rgba(5,7,21,0.46)', borderRadius: 20 },
+  modeChip: { width: 16, height: 18, justifyContent: 'center', alignItems: 'center', borderRadius: 5 },
+  playerCount: { fontSize: 12, fontWeight: '700', flexShrink: 1 },
+  spacerBottom: { flex: 1, minHeight: 4 },
   lockedIconContainer: {
     position: 'absolute',
     top: 10,

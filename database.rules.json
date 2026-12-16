@@ -15,9 +15,9 @@
         "invitedBy":                 { ".validate": false },
         "inviteCode":                { ".validate": false },
 
-        "username": { ".read": "auth != null", ".write": "auth != null && auth.uid == $uid", ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32" },
+        "username": { ".read": "auth != null", ".write": "auth != null && auth.uid == $uid", ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32 && !newData.val().toLowerCase().matches(/.*(https?:|www[.]|@|fuck|shit|bitch|nigg[ae]r?|faggot|kill yourself|کیر|جنده|کص|orospu|siktir).*/)" },
         "usernameLower": { ".write": "auth != null && auth.uid == $uid", ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32" },
-        "displayName": { ".read": "auth != null", ".write": "auth != null && auth.uid == $uid", ".validate": "newData.isString() && newData.val().length <= 64" },
+        "displayName": { ".read": "auth != null", ".write": "auth != null && auth.uid == $uid", ".validate": "newData.isString() && newData.val().length <= 64 && !newData.val().toLowerCase().matches(/.*(https?:|www[.]|@|fuck|shit|bitch|nigg[ae]r?|faggot|kill yourself|کیر|جنده|کص|orospu|siktir).*/)" },
         "avatarURL": { ".read": "auth != null", ".write": "auth != null && auth.uid == $uid", ".validate": "newData.isString() && newData.val().length <= 2048" },
         "email": { ".write": "auth != null && auth.uid == $uid", ".validate": "newData.isString() && newData.val().length <= 320" },
         "provider": { ".write": "auth != null && auth.uid == $uid", ".validate": "newData.isString() && newData.val().length <= 32" },
@@ -56,7 +56,7 @@
       ".read": "auth != null && query.limitToFirst <= 100 && ((query.orderByChild == 'toUserId' && query.equalTo == auth.uid) || (query.orderByChild == 'fromUserId' && query.equalTo == auth.uid))",
       "$rid": {
         ".read":  "auth != null && (data.child('toUserId').val() == auth.uid || data.child('fromUserId').val() == auth.uid)",
-        ".write": "auth != null && ((!newData.exists() && (data.child('fromUserId').val() == auth.uid || data.child('toUserId').val() == auth.uid)) || (newData.exists() && !root.child('blockedUsers').child(newData.child('toUserId').val()).hasChild(newData.child('fromUserId').val()) && !root.child('blockedUsers').child(newData.child('fromUserId').val()).hasChild(newData.child('toUserId').val()) && ((!data.exists() && newData.child('fromUserId').val() == auth.uid && newData.child('toUserId').val() != auth.uid && newData.child('status').val() == 'pending') || (data.child('toUserId').val() == auth.uid && data.child('status').val() == 'pending' && (newData.child('status').val() == 'accepted' || newData.child('status').val() == 'declined')))))",
+        ".write": "auth != null && ((!newData.exists() && (data.child('fromUserId').val() == auth.uid || data.child('toUserId').val() == auth.uid)) || (newData.exists() && !root.child('blockedUsers').child(newData.child('toUserId').val()).hasChild(newData.child('fromUserId').val()) && !root.child('blockedUsers').child(newData.child('fromUserId').val()).hasChild(newData.child('toUserId').val()) && ((!data.exists() && !root.child('friendships').child(auth.uid).hasChild(newData.child('toUserId').val()) && root.child('friendRequests').child(auth.uid + ':' + newData.child('toUserId').val()).child('status').val() != 'pending' && root.child('friendRequests').child(newData.child('toUserId').val() + ':' + auth.uid).child('status').val() != 'pending' && newData.child('fromUserId').val() == auth.uid && newData.child('toUserId').val() != auth.uid && newData.child('status').val() == 'pending') || (data.child('toUserId').val() == auth.uid && data.child('status').val() == 'pending' && (newData.child('status').val() == 'accepted' || newData.child('status').val() == 'declined')))))",
         ".validate": "newData.hasChildren(['fromUserId', 'toUserId', 'status', 'createdAt'])",
         "fromUserId": { ".validate": "newData.isString() && newData.val().length <= 128 && (!data.exists() || newData.val() == data.val())" },
         "toUserId":   { ".validate": "newData.isString() && newData.val().length <= 128 && (!data.exists() || newData.val() == data.val())" },
@@ -84,10 +84,10 @@
 
         "players": {
           "$pid": {
-            ".write": "auth != null && ((auth.uid == $pid && ((!data.exists() && data.parent().parent().exists() && data.parent().parent().child('status').val() == 'waiting') || data.exists())) || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))",
+            ".write": "auth != null && ((auth.uid == $pid && ((!data.exists() && data.parent().parent().exists() && data.parent().parent().child('status').val() == 'waiting' && !root.child('blockedUsers').child(auth.uid).hasChild(data.parent().parent().child('hostId').val()) && !root.child('blockedUsers').child(data.parent().parent().child('hostId').val()).hasChild(auth.uid)) || data.exists())) || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))",
             ".validate": "newData.hasChildren(['id','displayName']) || !newData.exists()",
             "id":          { ".validate": "newData.val() == $pid" },
-            "displayName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32" },
+            "displayName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32 && !newData.val().toLowerCase().matches(/.*(https?:|www[.]|@|fuck|shit|bitch|nigg[ae]r?|faggot|kill yourself|کیر|جنده|کص|orospu|siktir).*/)" },
             "isHost":      { ".validate": "newData.isBoolean() && (newData.val() == false || newData.parent().parent().parent().child('hostId').val() == $pid)" },
             "isReady":     { ".validate": "newData.isBoolean()" },
             "joinedAt":    { ".validate": "newData.isNumber()" }

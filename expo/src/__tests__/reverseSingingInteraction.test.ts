@@ -32,12 +32,14 @@ const mockRecorder = {
     mockRecorder.reversedBuffer = { take, reversed: true, numberOfChannels: 1, sampleRate: 44100, getChannelData: () => new Float32Array(4410) };
     return { originalWavUri: `blob:take-${take}`, reversedWavUri: `blob:reverse-${take}`, durationMs: 2500 };
   }),
-  cleanup: jest.fn(), revokeAllCreatedUrls: jest.fn(),
+  cleanup: jest.fn(), revokeUrl: jest.fn(), revokeAllCreatedUrls: jest.fn(),
 };
 jest.mock('../utils/browserMediaAdapter', () => ({
   WebAudioRecorder: jest.fn(() => mockRecorder), isWebMediaRecorderSupported: () => true,
   revokeWebAudioUrl: jest.fn(), getWebAudioContext: () => mockContext,
 }));
+jest.mock('../utils/shareRecording', () => ({ shareRecording: jest.fn() }));
+import { shareRecording } from '../utils/shareRecording';
 import { ReverseSingingSession } from '../components/games/ReverseSingingSession';
 
 let screen: any;
@@ -57,6 +59,16 @@ beforeEach(async () => {
   })); });
 });
 afterEach(async () => { await act(async () => screen.unmount()); });
+
+test('browser share offers both WAV files for the current take and closes on retry', async () => {
+  await record(1); await record(2);
+  await press('p2-share'); await press('share-Mimic');
+  expect(shareRecording).toHaveBeenCalledWith('blob:take-2', '8Playo-mimic.wav', undefined);
+  await press('p2-share'); await press('share-Result');
+  expect(shareRecording).toHaveBeenCalledWith('blob:reverse-2', '8Playo-result.wav', undefined);
+  await press('p2-share'); await press('retry');
+  expect(screen.root.findAllByProps({testID: 'reverse-singing-share-Result'})).toHaveLength(0);
+});
 
 test('only source Record locks; reverse, slow play, mimic Result, replay and Retry all work', async () => {
   expect(button('p2-record').props.disabled).toBe(true);

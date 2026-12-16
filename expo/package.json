@@ -74,6 +74,9 @@
   },
   "expo": {
     "autolinking": {
+      "ios": {
+        "exclude": ["expo-location", "react-native-purchases", "react-native-google-mobile-ads"]
+      },
       "exclude": [
         "expo-location"
       ]

@@ -114,7 +114,7 @@ export function DrawRushSession({ session }: Props) {
   const [round, setRound] = useState(1);
 
   // Score tracking per player
-  const [records, setRecords] = useState<{ playerId: string; score: number }[]>(() =>
+  const [records, setRecords] = useState<{ playerId: string; score: number; played?: boolean }[]>(() =>
     players.map(p => ({ playerId: p.id, score: 0 }))
   );
 
@@ -248,7 +248,7 @@ export function DrawRushSession({ session }: Props) {
     
     // Add point to the drawer
     const drawerId = players[playerIdx].id;
-    setRecords(prev => prev.map(r => r.playerId === drawerId ? { ...r, score: r.score + 1 } : r));
+    setRecords(prev => prev.map(r => r.playerId === drawerId ? { ...r, score: r.score + 1, played: true } : r));
     
     setLastResult('success');
     setPhase('result');
@@ -256,6 +256,8 @@ export function DrawRushSession({ session }: Props) {
 
   // Opponent didn't guess / wrong
   const handleGuessWrong = () => {
+    const drawerId = players[playerIdx].id;
+    setRecords(prev => prev.map(r => r.playerId === drawerId ? { ...r, played: true } : r));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     AudioManager.play('fail');
     setLastResult('fail');
@@ -407,14 +409,14 @@ export function DrawRushSession({ session }: Props) {
   if (phase === 'guessing') {
     const drawerName = players[playerIdx]?.displayName ?? 'Player';
     const guessers = players.filter((_, i) => i !== playerIdx);
-    const guesserNames = guessers.map(p => p.displayName).join(' & ');
+    const guesserNames = guessers.length > 2 ? 'the group' : guessers.map(p => p.displayName).join(' & ');
 
     return (
       <PhaseTransition phaseKey={`guessing-${round}`} style={st.container}>
         <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
           <Text style={st.guessTitle}>Show to {guesserNames}!</Text>
           <Text style={st.guessSub}>
-            {drawerName} drew this. Let {guesserNames} look and guess what it is.
+            {drawerName} drew this. Ask the others to guess aloud.
           </Text>
 
           {/* Drawing — fills available space */}
@@ -424,7 +426,7 @@ export function DrawRushSession({ session }: Props) {
             </Svg>
           </View>
 
-          <Text style={st.guessQuestion}>Did {guesserNames} guess correctly?</Text>
+          <Text style={st.guessQuestion}>Did they guess correctly?</Text>
 
           <View style={st.guessButtons}>
             <Pressable testID="draw-rush-guess-correct" accessibilityRole="button" style={[st.guessBtn, { backgroundColor: 'rgba(52,199,89,0.15)', borderColor: 'rgba(52,199,89,0.4)' }]} onPress={handleGuessCorrect}>
@@ -494,7 +496,7 @@ export function DrawRushSession({ session }: Props) {
     const resultsData = players.map(p => {
       const r = records.find(x => x.playerId === p.id);
       const score = r?.score ?? 0;
-      const isSkipped = !r;
+      const isSkipped = !r?.played;
       return {
         playerId: p.id,
         score,

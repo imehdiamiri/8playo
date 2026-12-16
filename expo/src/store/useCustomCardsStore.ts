@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { profileStorage } from './profileStorage';
 import { PartyCard } from '../models/CardModels';
 
 interface CustomCardsState {
@@ -29,7 +29,8 @@ export const useCustomCardsStore = create<CustomCardsState>()(
     }),
     {
       name: 'custom-cards-storage',
-      storage: createJSONStorage(() => AsyncStorage),
+      skipHydration: true,
+      storage: createJSONStorage(() => profileStorage),
     }
   )
 );

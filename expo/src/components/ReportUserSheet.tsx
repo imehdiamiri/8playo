@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Modal,
   View,
@@ -9,6 +9,9 @@ import {
   TextInput,
   Platform,
   Alert,
+  KeyboardAvoidingView,
+  Linking,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -17,7 +20,7 @@ import {
   ReportReasonLabels,
 } from '../services/ModerationService';
 import { showToast } from './ToastOverlay';
-import { useFriendsStore } from '../store/useFriendsStore';
+import { auth } from '../lib/firebase';
 import { Colors } from '../theme/Colors';
 
 interface Props {
@@ -27,6 +30,8 @@ interface Props {
   onClose: () => void;
   /** Block + report in one go. Defaults to true. */
   alsoBlock?: boolean;
+  onBlocked?: (uid: string) => void;
+  roomNotice?: string;
 }
 
 const REASONS: ReportReason[] = [
@@ -46,40 +51,44 @@ const REASONS: ReportReason[] = [
  * deduplicates per (reporter, target, day) pair, and (when `alsoBlock` is
  * true) hides the target from the reporter's social surfaces.
  */
-export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoBlock = true }: Props) {
+export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoBlock = true, onBlocked, roomNotice }: Props) {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [context, setContext] = useState('');
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const [reportSent, setReportSent] = useState(false);
 
-  const submit = async () => {
-    if (!reason || busy) return;
+  const [owner] = useState(() => auth.currentUser?.uid);
+  const [error, setError] = useState('');
+  const submit = async (blockOnly = false) => {
+    if ((!reason && !blockOnly) || submitting.current || !owner || owner !== auth.currentUser?.uid) return;
+    submitting.current = true;
     setBusy(true);
+    setError('');
     try {
-      if (!reportSent) {
+      if (!blockOnly && !reportSent && reason) {
         await moderationService.reportUser(targetUid, reason, context);
+        if (owner !== auth.currentUser?.uid) return;
         setReportSent(true);
       }
-      if (alsoBlock) {
+      if (alsoBlock || blockOnly) {
         try {
           await moderationService.blockUser(targetUid);
         } catch {
-          Alert.alert('Report sent', 'We could not block this player. Please try again.');
+          setError((blockOnly ? '' : 'Report sent. ') + 'Could not block this player. Try again.');
           return;
         }
-        useFriendsStore.setState(state => ({
-          searchResults: state.searchResults.filter(user => user.id !== targetUid),
-          onlineFriends: state.onlineFriends.filter(user => user.id !== targetUid),
-          friendRequests: state.friendRequests.filter(request => request.fromUserId !== targetUid),
-        }));
+        if (owner !== auth.currentUser?.uid) return;
+        onBlocked?.(targetUid);
       }
-      showToast.success(alsoBlock ? 'Report sent and user blocked.' : 'Thanks — our team will review.');
+      showToast.success(blockOnly ? 'Player blocked.' : alsoBlock ? 'Report sent and user blocked.' : 'Report sent.');
       setReason(null);
       setContext('');
       onClose();
-    } catch (e: any) {
-      Alert.alert('Could not submit', e?.message || 'Try again in a moment.');
+    } catch {
+      setError('Report could not be sent. Try again or block this player separately.');
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
@@ -87,13 +96,23 @@ export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoB
   const submitLabel = reportSent ? 'Retry Block' : alsoBlock ? 'Report & Block' : 'Submit Report';
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={busy ? undefined : onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView style={styles.sheet} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.handle} />
-          <Text style={styles.title}>Report {targetName ? `@${targetName}` : 'user'}</Text>
+          <Text style={styles.title}>{targetName ? `@${targetName}` : 'Player safety'}</Text>
           <Text style={styles.subtitle}>
-            Reports are reviewed by our moderation team. False reports may affect your account.
+            Blocking removes the friendship and prevents new requests. You can unblock in Friends → Online.
+            {roomNotice ? ' ' + roomNotice : ''}
           </Text>
+          {!reportSent && <TouchableOpacity testID="block-player" accessibilityRole="button" style={styles.cancelBtn} disabled={busy}
+            onPress={() => Alert.alert('Block this player?', 'No report will be sent.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Block', style: 'destructive', onPress: () => void submit(true) },
+            ])}>
+            <Text style={styles.cancelText}>Block without reporting</Text>
+          </TouchableOpacity>}
+          {!!error && <Text accessibilityRole="alert" style={{ color: '#FFB4A8' }}>{error}</Text>}
+          <Text style={styles.cancelText}>Report a problem</Text>
 
           <View style={styles.reasonList}>
             {REASONS.map((r) => {
@@ -101,6 +120,7 @@ export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoB
               return (
                 <TouchableOpacity
                   key={r}
+                  testID={`reason-${r}`}
                   style={[styles.reasonRow, active && styles.reasonRowActive]}
                   disabled={reportSent || busy}
                   onPress={() => setReason(r)}
@@ -124,25 +144,33 @@ export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoB
             value={context}
             onChangeText={setContext}
             placeholder="Add context (optional)"
+            accessibilityLabel="Additional report details"
             placeholderTextColor={Colors.tertiary}
             multiline
             maxLength={500}
           />
 
           <View style={styles.actions}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={busy}>
+            <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onClose} disabled={busy}>
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.submitBtn, (!reason || busy) && styles.submitBtnDisabled]}
-              onPress={submit}
+              accessibilityRole="button"
+              testID="send-report"
+              onPress={() => void submit()}
               disabled={!reason || busy}
             >
               {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{submitLabel}</Text>}
             </TouchableOpacity>
           </View>
-        </View>
-      </View>
+          <TouchableOpacity accessibilityRole="link" style={styles.cancelBtn}
+            onPress={() => Linking.openURL('mailto:info@digiget.com?subject=8Playo%20support').catch(() =>
+              Alert.alert('Contact support', 'Email info@digiget.com for help.'))}>
+            <Text style={styles.cancelText}>Contact support · info@digiget.com</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -150,9 +178,12 @@ export function ReportUserSheet({ visible, targetUid, targetName, onClose, alsoB
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: {
+    flexGrow: 0, width: '100%', maxWidth: 550, maxHeight: '94%', alignSelf: 'center',
     backgroundColor: '#15151B',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+  },
+  content: {
     padding: 20,
     paddingBottom: Platform.OS === 'ios' ? 36 : 20,
     gap: 12,
@@ -169,6 +200,7 @@ const styles = StyleSheet.create({
   subtitle: { color: 'rgba(255,255,255,0.6)', fontSize: 13, lineHeight: 18 },
   reasonList: { gap: 4, marginTop: 4 },
   reasonRow: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

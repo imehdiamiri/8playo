@@ -164,6 +164,26 @@ describe('Multiplayer Transport & Store Lifecycle Integration', () => {
   });
 
   describe('1. Store Subscription Lifecycle & Idempotency', () => {
+    it('drops old callbacks on a profile switch without closing the room as another account', async () => {
+      await useMultiplayerStore.getState().joinRoom(ROOM_CODE, 'Guest');
+      const previousRoom = roomListeners[0];
+      const previousPresence = presenceListeners[0];
+      useMultiplayerStore.getState().resetForProfileChange();
+      previousRoom({ roomCode: ROOM_CODE, status: 'waiting', players: {} });
+      previousPresence({ old: { online: true, lastSeen: Date.now() } });
+      expect(useMultiplayerStore.getState().currentRoom).toBeNull();
+      expect(useMultiplayerStore.getState().presence).toEqual({});
+      expect(removeAllListenersCount).toBe(1);
+      expect(closeRoomCount).toBe(0);
+    });
+
+    it('a pending join cannot restore a prior profile after logout', async () => {
+      const joining = useMultiplayerStore.getState().joinRoom(ROOM_CODE, 'Visitor');
+      useMultiplayerStore.getState().resetForProfileChange();
+      await expect(joining).rejects.toThrow('Sign-in changed');
+      expect(useMultiplayerStore.getState().isBusy).toBe(false);
+      expect(useMultiplayerStore.getState().localPlayerId).toBeNull();
+    });
     it('subscribes to game-state, actions, and presence on createRoom', async () => {
       const code = await useMultiplayerStore.getState().createRoom('reaction_time', 'Host User');
 

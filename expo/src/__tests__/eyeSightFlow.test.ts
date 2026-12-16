@@ -67,7 +67,7 @@ test('setup difficulty is honored and a wrong first answer is scored', async () 
   expect(button('eyesight-answer-digit-0').props.style[1].color).toBe('#72e3a1');
   expect(JSON.stringify(screen.toJSON())).toContain('Turn complete');
   await press('eyesight-continue-button');
-  await act(async () => screen.root.findByType('Complete').props.onReady());
+  expect(screen.root.findAllByType('Complete')).toHaveLength(0);
   expect(screen.root.findByType('Scoreboard').props.entries[0].isSkipped).toBe(false);
   await act(async () => screen.root.findByType('Scoreboard').props.onPlayAgain());
   expect(screen.root.findAllByProps({testID:'eyesight-diff-easy'})).toHaveLength(0);

@@ -56,9 +56,9 @@ export function getWebAudioContext(): AudioContext | null {
 /**
  * Synthesizes a clean sine wave tone for Sound Match on web.
  */
-export function playWebTone(frequency: number, durationSeconds = 1.2): { stop: () => void } {
+export function playWebTone(frequency: number, durationSeconds = 1.2): { stop: () => void; ready: Promise<boolean> } {
   const ctx = getWebAudioContext();
-  if (!ctx) return { stop: () => {} };
+  if (!ctx) return { stop: () => {}, ready: Promise.resolve(false) };
 
   try {
     const osc = ctx.createOscillator();
@@ -80,6 +80,7 @@ export function playWebTone(frequency: number, durationSeconds = 1.2): { stop: (
     osc.stop(now + durationSeconds);
 
     return {
+      ready: ctx.state === 'suspended' ? ctx.resume().then(() => ctx.state === 'running', () => false) : Promise.resolve(ctx.state === 'running'),
       stop: () => {
         try {
           osc.stop();
@@ -89,7 +90,7 @@ export function playWebTone(frequency: number, durationSeconds = 1.2): { stop: (
       },
     };
   } catch {
-    return { stop: () => {} };
+    return { stop: () => {}, ready: Promise.resolve(false) };
   }
 }
 
@@ -211,7 +212,9 @@ export class WebAudioRecorder {
   private stream: MediaStream | null = null;
   private chunks: Blob[] = [];
   private activeSource: AudioBufferSourceNode | null = null;
-  private createdUrls: Set<string> = new Set();
+  private createdUrls = new Map<string, Blob>();
+
+  wavBlob(url: string) { return this.createdUrls.get(url); }
 
   public originalBuffer: AudioBuffer | null = null;
   public reversedBuffer: AudioBuffer | null = null;
@@ -302,8 +305,8 @@ export class WebAudioRecorder {
 
           const originalWavUri = URL.createObjectURL(originalBlob);
           const reversedWavUri = URL.createObjectURL(reversedBlob);
-          this.createdUrls.add(originalWavUri);
-          this.createdUrls.add(reversedWavUri);
+          this.createdUrls.set(originalWavUri, originalBlob);
+          this.createdUrls.set(reversedWavUri, reversedBlob);
 
           const durationMs = Math.round(decoded.duration * 1000);
 
@@ -362,7 +365,7 @@ export class WebAudioRecorder {
   }
 
   revokeAllCreatedUrls(): void {
-    for (const url of this.createdUrls) {
+    for (const url of this.createdUrls.keys()) {
       revokeWebAudioUrl(url);
     }
     this.createdUrls.clear();

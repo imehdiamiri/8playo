@@ -8,14 +8,14 @@ import {
   TextInput,
   Pressable,
   ScrollView,
-  Alert,
   Keyboard,
   useWindowDimensions,
   Platform,
 } from 'react-native';
 import Svg, { Path, G, Circle, Text as SvgText, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/preferredHaptics';
+import { EntryError, RemoveEntry } from '@/src/components/tools/EntryControls';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -74,6 +74,7 @@ export default function WheelToolScreen() {
   const wheelSize = Math.min((screenW > 0 ? screenW : 390) - 40, 360);
   const radius = wheelSize / 2;
 
+  const [error, setError] = useState('');
   const [options, setOptions] = useState<string[]>(['Truth', 'Dare']);
   const [draft, setDraft] = useState<string>('');
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
@@ -105,41 +106,41 @@ export default function WheelToolScreen() {
   }, [options, sliceAngle]);
 
   const addOption = () => {
+    if (spinningRef.current) return;
     const trimmed = draft.trim();
     if (!trimmed) return;
     if (trimmed.length > MAX_LABEL_LEN) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert('Too long', `Keep entries under ${MAX_LABEL_LEN} characters.`);
+      setError(`Use at most ${MAX_LABEL_LEN} characters.`);
       return;
     }
     if (options.length >= MAX_OPTIONS) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert('Maximum reached', `You can have up to ${MAX_OPTIONS} options.`);
+      setError(`You can have up to ${MAX_OPTIONS} options.`);
       return;
     }
     if (options.some((o) => o.toLowerCase() === trimmed.toLowerCase())) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert('Duplicate', `"${trimmed}" is already on the wheel.`);
+      setError('That option is already on the wheel.');
       return;
     }
+    setError('');
     setOptions([...options, trimmed]);
     setDraft('');
     setWinner(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-  const removeOption = (index: number) => {
-    if (options.length <= MIN_OPTIONS) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      Alert.alert('Need at least 2', 'A wheel needs at least 2 options to spin.');
-      return;
-    }
-    setOptions(options.filter((_, i) => i !== index));
+  const removeOption = (name: string) => {
+    if (spinningRef.current || options.length <= MIN_OPTIONS) return;
+    setError('');
+    setOptions(prev => prev.length > MIN_OPTIONS ? prev.filter(option => option !== name) : prev);
     setWinner(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-  const onSpinComplete = (finalRotation: number) => {
+  const onSpinComplete = (finalRotation: number, generation: number) => {
+    if (generation !== spinGeneration.current || !spinningRef.current) return;
     spinningRef.current = false;
     setIsSpinning(false);
     const normalized = ((finalRotation % 360) + 360) % 360;
@@ -152,12 +153,10 @@ export default function WheelToolScreen() {
     setWinner(result);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     toolAudio.finish();
-    if (removeAfterSpin && options.length > MIN_OPTIONS) {
-      const completedGeneration = spinGeneration.current;
-      toolAudio.later(() => {
-        if (completedGeneration !== spinGeneration.current) return;
-        setOptions((prev) => prev.filter((_, i) => i !== winnerIndex));
-      }, 1200);
+    if (removeAfterSpin) {
+      // Labels are unique and immutable, so they are stable identities. Commit
+      // the result and the next roster together, before another tap or edit.
+      setOptions(prev => prev.length > MIN_OPTIONS ? prev.filter(option => option !== result) : prev);
     }
   };
 
@@ -169,7 +168,8 @@ export default function WheelToolScreen() {
   const spin = () => {
     if (spinningRef.current || options.length < MIN_OPTIONS) return;
     spinningRef.current = true;
-    spinGeneration.current++;
+    const generation = ++spinGeneration.current;
+    setError('');
     Keyboard.dismiss();
     setWinner(null);
     setIsSpinning(true);
@@ -185,7 +185,7 @@ export default function WheelToolScreen() {
     const finalTarget = rotation.value + totalTurns * 360 + extraAngle;
 
 
-    rotation.value = withTiming(
+    rotation.set(withTiming(
       finalTarget,
       {
         duration: totalDuration,
@@ -193,10 +193,10 @@ export default function WheelToolScreen() {
       },
       (finished) => {
         if (finished) {
-          runOnJS(onSpinComplete)(finalTarget);
+          runOnJS(onSpinComplete)(finalTarget, generation);
         }
       },
-    );
+    ));
   };
 
   const wheelAnimatedStyle = useAnimatedStyle(() => ({
@@ -356,7 +356,7 @@ export default function WheelToolScreen() {
         {/* Result */}
         <View style={styles.resultArea}>
           <Text style={styles.resultLabel}>{isSpinning ? 'SPINNING…' : winner ? 'THE WHEEL CHOSE' : 'READY WHEN YOU ARE'}</Text>
-          <Text testID="wheel-result-value" style={[styles.resultValue, isSpinning && { opacity: 0.4 }]} numberOfLines={1}>
+          <Text accessibilityLiveRegion="polite" testID="wheel-result-value" style={[styles.resultValue, isSpinning && { opacity: 0.4 }]} numberOfLines={1}>
             {winner ?? (isSpinning ? 'Finding your pick…' : `${options.length} possibilities`)}
           </Text>
           <Text style={styles.hintText}>The pointer makes the final call.</Text>
@@ -388,7 +388,11 @@ export default function WheelToolScreen() {
 
       {/* Remove-winner toggle */}
       <Pressable
+        testID="wheel-remove-winner"
+        accessibilityRole="switch"
+        accessibilityState={{ checked: removeAfterSpin }}
         onPress={() => {
+          if (spinningRef.current) return;
           setRemoveAfterSpin((v) => !v);
           Haptics.selectionAsync();
         }}
@@ -402,7 +406,7 @@ export default function WheelToolScreen() {
         </View>
         <View style={styles.toggleTextWrap}>
           <Text style={styles.toggleTitle}>Remove winner after spin</Text>
-          <Text style={styles.toggleSub}>Optionally enable to avoid repeats.</Text>
+          <Text style={styles.toggleSub}>The last two options stay on the wheel.</Text>
         </View>
       </Pressable>
 
@@ -416,7 +420,8 @@ export default function WheelToolScreen() {
             placeholder="Add an option"
             placeholderTextColor="rgba(255,255,255,0.4)"
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={value => { setDraft(value); setError(''); }}
+            accessibilityLabel="Wheel option"
             autoCapitalize="words"
             returnKeyType="done"
             onSubmitEditing={addOption}
@@ -427,6 +432,7 @@ export default function WheelToolScreen() {
         </View>
         <Pressable
           testID="wheel-add-option-btn"
+          accessibilityLabel="Add wheel option"
           accessibilityRole="button"
           onPress={addOption}
           disabled={!draft.trim() || isSpinning}
@@ -440,6 +446,7 @@ export default function WheelToolScreen() {
         </Pressable>
       </View>
 
+      <EntryError message={error} />
       {/* Counter */}
       <View style={styles.counterRow}>
         <Text style={styles.counterText}>
@@ -456,7 +463,7 @@ export default function WheelToolScreen() {
           const color = SLICE_COLORS[i % SLICE_COLORS.length];
           return (
             <View
-              key={`${opt}-${i}`}
+              key={opt}
               testID={`wheel-option-item-${i}`}
               style={[styles.chip, { borderColor: `${color}66`, backgroundColor: `${color}1F` }]}
             >
@@ -464,16 +471,8 @@ export default function WheelToolScreen() {
               <Text style={styles.chipText} numberOfLines={1}>
                 {opt}
               </Text>
-              <Pressable
-                testID={`wheel-remove-option-${i}`}
-                accessibilityRole="button"
-                onPress={() => removeOption(i)}
-                disabled={isSpinning}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                style={({ pressed }) => [pressed && { opacity: 0.6 }]}
-              >
-                <IconSymbol name="xmark" size={10} color="white" weight="black" />
-              </Pressable>
+              <RemoveEntry testID={`wheel-remove-option-${i}`} name={opt}
+                disabled={isSpinning || options.length <= MIN_OPTIONS} onRemove={() => removeOption(opt)} />
             </View>
           );
         })}
@@ -724,8 +723,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingLeft: 12,
     borderRadius: 999,
     borderWidth: 1,
     maxWidth: '100%',

@@ -147,6 +147,7 @@ export function ColorTrapSession({ session }: Props) {
 
   // Game state
   const [forbiddenIdx, setForbiddenIdx] = useState(() => Math.floor(Math.random() * 5));
+  const [nextForbidden, setNextForbidden] = useState(() => Math.floor(Math.random() * PALETTE.length));
   const [spawns, setSpawns] = useState<Spawn[]>([]);
   const [activeTiles, setActiveTiles] = useState<ActiveTile[]>([]);
   const [elapsed, setElapsed] = useState(0);
@@ -182,6 +183,7 @@ export function ColorTrapSession({ session }: Props) {
     if (gameActiveRef.current || !players[turnIndex]) return;
     setPlayerIdx(turnIndex);
     setForbiddenIdx(turnForbidden);
+    setNextForbidden(Math.floor(Math.random() * PALETTE.length));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const seed = Date.now();
     const sp = generateSpawns(diff, seed);
@@ -206,10 +208,10 @@ export function ColorTrapSession({ session }: Props) {
       easing: Easing.linear,
     });
 
+    const startedAt = performance.now();
     tickRef.current = setInterval(() => {
       if (!gameActiveRef.current) return;
-      const step = 0.1;
-      elapsedRef.current += step;
+      elapsedRef.current = Math.min(diff.totalDuration, (performance.now() - startedAt) / 1000);
       setElapsed(elapsedRef.current);
 
       // Spawn new circles with collision avoidance
@@ -286,7 +288,7 @@ export function ColorTrapSession({ session }: Props) {
     setResults(prev => [...prev, {
       playerId: players[turnIndex].id, hits: h, misses: mi, mistakes: mk, score,
     }]);
-    setPhase(players.length === 1 ? 'results' : 'playerComplete');
+    setPhase(turnIndex + 1 >= players.length ? 'results' : 'playerComplete');
   }, [players]);
 
   const handleTap = (tileId: number) => {
@@ -328,7 +330,7 @@ export function ColorTrapSession({ session }: Props) {
         setResults(prev => [...prev, {
           playerId: player.id, hits: 0, misses: 0, mistakes: 0, score: 0,
         }]);
-        setPhase('playerComplete');
+        setPhase(playerIdx + 1 >= players.length ? 'results' : 'playerComplete');
       }, player?.displayName);
     } else {
       registerSkip(null);
@@ -364,7 +366,7 @@ export function ColorTrapSession({ session }: Props) {
 
             <Text style={st.readyWarningLabel}>DON'T TAP</Text>
             <Text style={[st.readyColorName, { color: forbiddenColor }]}>{forbiddenName}</Text>
-            <Text style={st.readyHint}>Tap every other color as fast as you can!</Text>
+            <Text style={st.readyHint}>{diff.totalDuration}s · Tap the other colors for +10. Miss −5 · Forbidden −15</Text>
 
             {/* Color palette preview */}
             <View style={st.readyPalette}>
@@ -497,9 +499,10 @@ export function ColorTrapSession({ session }: Props) {
         prevPlayerName={player?.displayName}
         nextPlayerName={nextPlayer?.displayName || 'Next Player'}
         prevResultLine={`${last?.score ?? 0} points\n${last?.hits ?? 0} correct hits · ${last?.misses ?? 0} missed\n${last?.mistakes ?? 0} forbidden-color taps`}
+        nextHint={`Don’t tap ${PALETTE_NAMES[nextForbidden]} · ${diff.totalDuration}s`}
         finalTurn={!nextPlayer}
-        onReady={() => nextPlayer ? startGame(playerIdx + 1, Math.floor(Math.random() * 5)) : setPhase('results')}
-        accentColor={PALETTE[forbiddenIdx]}
+        onReady={() => nextPlayer ? startGame(playerIdx + 1, nextForbidden) : setPhase('results')}
+        accentColor={Colors.blue}
       />
     );
   }

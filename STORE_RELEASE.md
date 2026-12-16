@@ -1,5 +1,25 @@
 # 8Playo store publication
 
+## December 16, 2026 — free iOS review candidate
+
+The previous submitted build is not this candidate. Keep the existing com.partybot identifier, free price and manual release. Do not attach any consumable. Use the production build with iOS runtime 1.4.0-free.1 and verify the processed binary in TestFlight.
+
+### Before submitting
+
+- Record the actual build on a physical iPhone on the latest iOS. Start recording before launch. Show onboarding, local play without registration, one full game, creating and signing back into a disposable account, the flag/report and block actions with a second consenting test account, Rewards and permanent deletion. Keep credentials, personal notifications and unrelated users out of the video. Verify the deleted account no longer works. Do not delete the App Review login.
+- Also test Sign in with Apple, cancellation and successful revocation on a disposable Apple-linked account, Google sign-in, microphone denial/retry, sharing, account switching, and iPad layouts. Check live server-side filtering and block enforcement in both directions. Ensure a designated moderator is monitoring reports, receiving support mail and acting promptly before opening the social service.
+- Verify reviewer credentials in App Review Information, rating responses, 16+ terms, support link, price, store screenshots and App Privacy against the archive. Check linked account, friends, support reports, gameplay and diagnostics collection. Confirm no iOS ads, tracking requests or RevenueCat initialization. Do not remove disclosures still applicable to other distributed iOS versions. Review the media licenses and the final screenshot set before using rights statements.
+- Replace the bracketed fields below with verified facts. Check video access in a signed-out browser. Add notes and the video in App Review Information and reply to the November 29 Guideline 2.1 request before submitting.
+
+### Draft App Review notes
+
+1. Physical iPhone demonstration — [review-accessible video URL], [device], [iOS version], 8Playo 1.4.0 build [number]. [Chapter times for launch, registration and login, gameplay, report and block, account deletion.]
+2. 8Playo gives friends aged 16 and over a selection of quick party games and group tools on one phone. It also includes individual practice and optional online play.
+3. Choose Play without an account, then Games, Color Match and Play Solo. Game Setup adds local players. Tools includes dice, a timer and cards. Sign in with the demo credentials in App Review Information to try online features. In Friends, open Online, find [second demo username], then use the flag to report or block. Profile includes Help & Safety and Delete Account. Use a disposable account for deletion. No sample files are required.
+4. Firebase Authentication, Realtime Database and Cloud Functions support accounts, rooms, moderation and game state. Google and Apple provide optional sign-in. Expo and React Native provide the client runtime. Reverse Singing processes audio locally and users can choose to share their recording. All games and tools are free. Stars are earned rewards. There are no purchases, subscriptions or advertising in this iOS candidate. The four catalog products are not offered or submitted.
+5. The game catalog and core features are the same across supported regions. Online features require connectivity and an account.
+6. This is a casual game. The random selection tools do not accept wagers or provide cash prizes. [Confirm rights for all included art, fonts, sounds and other material, and attach evidence where relevant.]
+
 ## December 14, 2026 — free launch (supersedes the paid submission steps below)
 
 - The publisher chose a free launch. Do not submit the four Stars products with this version. There are no paid modes, subscriptions or purchase buttons. Do not enable checkout again without working redemption, verified credits and clear user-facing descriptions. Keep existing balances and the store catalog intact.

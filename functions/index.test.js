@@ -108,6 +108,54 @@ afterAll(async () => {
 });
 
 describe('Security regression: account and event boundaries', () => {
+  test('a pending pair has one live invitation, including simultaneous reverse attempts', async () => {
+    const from = testEnvObj.authenticatedContext('alpha').database();
+    const to = testEnvObj.authenticatedContext('beta').database();
+    const request = { fromUserId: 'alpha', toUserId: 'beta', status: 'pending', createdAt: Date.now() };
+    const reverse = { ...request, fromUserId: 'beta', toUserId: 'alpha' };
+    const path = 'friendRequests/alpha:beta';
+    await assertSucceeds(from.ref(path).set(request));
+    await assertFails(from.ref(path).set(request));
+    await assertFails(to.ref('friendRequests/beta:alpha').set(reverse));
+    await assertSucceeds(to.ref(path).remove());
+    await assertSucceeds(to.ref(path).set(reverse));
+  });
+
+  test('public names and room names reject inappropriate content without affecting normal names', async () => {
+    const db = testEnvObj.authenticatedContext('sam').database();
+    await assertFails(db.ref('users/sam/username').set('www.spam'));
+    await assertFails(db.ref('users/sam/username').set('FUCK'));
+    await assertSucceeds(db.ref('users/sam/username').set('سام'));
+    await admin.database().ref('rooms/654322').set({ hostId: 'host', status: 'waiting' });
+    await assertFails(db.ref('rooms/654322/players/sam').set({ id: 'sam', displayName: 'FUCK' }));
+    await assertSucceeds(db.ref('rooms/654322/players/sam').set({ id: 'sam', displayName: 'Sam' }));
+  });
+
+  test('blocking is independent from reporting and hides search results and prior requests', async () => {
+    const db = admin.database();
+    await db.ref('users/beta').set({ username: 'Betty', usernameLower: 'betty' });
+    await db.ref('users/alpha').set({ username: 'Alice', usernameLower: 'alice' });
+    await db.ref('rooms/654322').set({ hostId: 'alpha', status: 'waiting' });
+    await db.ref('friendRequests/legacy').set({ fromUserId: 'beta', toUserId: 'alpha', status: 'pending' });
+    const target = { auth: { uid: 'alpha' }, data: { targetUid: 'beta' } };
+    await testEnv.wrap(functions.blockUser)(target);
+    expect((await db.ref('friendRequests/legacy').get()).exists()).toBe(false);
+    expect((await db.ref('reports').get()).exists()).toBe(false);
+    const guest = testEnvObj.authenticatedContext('beta').database().ref('rooms/654322/players/beta');
+    const player = { id: 'beta', displayName: 'Betty' };
+    await assertFails(guest.set(player));
+    const search = testEnv.wrap(functions.searchUsers);
+    const lookup = { auth: { uid: 'alpha' }, data: { query: 'be' } };
+    expect((await search(lookup)).results).toHaveLength(0);
+    expect((await search({ auth: { uid: 'beta' }, data: { query: 'al' } })).results).toHaveLength(0);
+    await testEnv.wrap(functions.unblockUser)(target);
+    expect((await search(lookup)).results[0].username).toBe('Betty');
+    await assertSucceeds(guest.set(player));
+    await testEnv.wrap(functions.reportUser)({ auth: target.auth, data: { ...target.data, reason: 'spam' } });
+    const reports = (await db.ref('reports').get()).val();
+    expect(Object.values(reports)[0]).toMatchObject({ status: 'pending', reason: 'spam', targetUid: 'beta' });
+  });
+
   test('clients cannot delete server wallet, receipts, invite markers or the user root', async () => {
     const uid = 'security_owner';
     const protectedFields = {

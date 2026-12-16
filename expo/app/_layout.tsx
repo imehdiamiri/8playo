@@ -3,7 +3,9 @@ import { Stack } from 'expo-router';
 import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, useRef } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, View, ActivityIndicator, Text, Pressable } from 'react-native';
+import { restoreProfile, finishOnboardingName } from '@/src/store/restoreProfile';
+import { onStorageIssue, storageIssue } from '@/src/store/profileStorage';
 import 'react-native-reanimated';
 import { Audio } from '@/src/services/GameAudio';
 import {
@@ -18,6 +20,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthStore } from '@/src/store/useAuthStore';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
+import { useGameStore } from '@/src/store/useGameStore';
 import { useEconomyStore } from '@/src/store/useEconomyStore';
 import { useAudioPreload } from '@/src/hooks/useAudioPreload';
 import { ToastOverlay } from '@/src/components/ToastOverlay';
@@ -37,13 +40,38 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   const { initialize, currentUser, isInitialized } = useAuthStore();
   const { hasCompletedOnboarding } = useSettingsStore();
-  const [settingsReady, setSettingsReady] = useState(useSettingsStore.persist.hasHydrated());
-  useEffect(() => {
-    const stop = useSettingsStore.persist.onFinishHydration(() => setSettingsReady(true));
-    if (useSettingsStore.persist.hasHydrated()) setSettingsReady(true);
-    return stop;
-  }, []);
   const registered = !!currentUser && !currentUser.isAnonymous && currentUser.uid !== 'guest_local';
+  const owner = registered ? 'account:' + currentUser.uid : 'local';
+  const [loadedOwner, setLoadedOwner] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [storageWarning, setStorageWarning] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const settingsReady = isInitialized && loadedOwner === owner;
+  const playing = useGameStore(state => !!state.activeSession);
+  const inRoom = useMultiplayerStore(state => !!state.roomCode || state.isBusy);
+  useEffect(() => onStorageIssue(() => setStorageWarning(true)), []);
+  useEffect(() => {
+    if (isInitialized) useMultiplayerStore.getState().resetForProfileChange();
+  }, [owner, isInitialized]);
+  useEffect(() => {
+    if (!isInitialized) return;
+    let active = true;
+    setLoadedOwner('');
+    setLoadError(false);
+    restoreProfile(owner).then(() => {
+      if (!active) return;
+      setStorageWarning(storageIssue());
+      setLoadedOwner(owner);
+    }).catch(() => { if (active) setLoadError(true); });
+    return () => { active = false; };
+  }, [isInitialized, owner, retry]);
+  useEffect(() => {
+    if (!settingsReady) return;
+    if (currentUser) finishOnboardingName();
+    // Signing out of local play keeps the same storage owner, so the restore
+    // effect does not run. Do not leave the old game active behind sign-in.
+    else useGameStore.getState().exitActiveSession();
+  }, [currentUser?.uid, settingsReady]);
 
   const appState = useRef(AppState.currentState ?? 'unknown');
 
@@ -80,20 +108,12 @@ export default function RootLayout() {
     return unsubscribe;
   }, [initialize]);
 
-  // Keep earned rewards attached to the signed-in account.
   useEffect(() => {
-    if (isWeb) {
-      useEconomyStore.getState().attach('guest_local');
-      return;
-    }
-
-    const uid = currentUser?.uid;
-    if (!uid) {
-      useEconomyStore.getState().detach();
-      return;
-    }
-    useEconomyStore.getState().attach(uid);
-  }, [currentUser?.uid]);
+    const store = useEconomyStore.getState();
+    if (registered && !isWeb) store.attach(currentUser.uid);
+    else store.detach();
+    return () => store.detach();
+  }, [currentUser?.uid, registered]);
 
   // Track app foreground/background for presence + room lifecycle (Native only).
   //
@@ -104,7 +124,7 @@ export default function RootLayout() {
   // (heartbeat + onDisconnect) gets a chance to recover the session.
   const backgroundTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (isWeb) return;
+    if (isWeb || !registered) return;
 
     const BACKGROUND_GRACE_MS = 45_000;
     const subscription = AppState.addEventListener('change', (nextState) => {
@@ -142,7 +162,7 @@ export default function RootLayout() {
         backgroundTimer.current = null;
       }
     };
-  }, [currentUser?.uid]);
+  }, [currentUser?.uid, registered]);
 
 
   return (
@@ -150,9 +170,18 @@ export default function RootLayout() {
       {isWeb && <Head><title>8Playo — Party Games with Friends</title></Head>}
       <WebInstallGate onboardingComplete={hasCompletedOnboarding} settingsReady={settingsReady}>
       {!isInitialized || !settingsReady || (!fontsLoaded && !fontError && !isWeb) ? (
-        <View style={{ flex: 1, backgroundColor: '#08080F' }} />
+        <View style={{ flex: 1, backgroundColor: '#08080F', alignItems: 'center', justifyContent: 'center' }}>
+          {loadError ? <Pressable accessibilityRole="button" onPress={() => setRetry(v => v + 1)} style={{ padding: 18 }}>
+            <Text style={{ color: 'white' }}>Couldn’t load this profile. Tap to retry.</Text>
+          </Pressable> : <ActivityIndicator color="#A990FF" accessibilityLabel="Opening 8Playo" />}
+        </View>
       ) : (
-        <ResponsiveWebContainer>
+        <ResponsiveWebContainer key={owner}>
+          {storageWarning && <View role="alert" style={{ paddingTop: 52, paddingBottom: 8, paddingHorizontal: 16, backgroundColor: '#322841', flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ flex: 1, color: 'white' }}>Some local data is unavailable. You can keep playing.</Text>
+            {!playing && !inRoom && <Pressable accessibilityRole="button" style={{ padding: 14 }} onPress={() => setRetry(v => v + 1)}><Text style={{ color: 'white' }}>Retry</Text></Pressable>}
+            <Pressable accessibilityRole="button" style={{ padding: 14 }} onPress={() => setStorageWarning(false)}><Text style={{ color: 'white' }}>Close</Text></Pressable>
+          </View>}
           <ThemeProvider value={isWeb || colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
             <Stack screenOptions={{ headerShown: false, statusBarStyle: 'light', gestureEnabled: false, fullScreenGestureEnabled: false,
               contentStyle: { backgroundColor: '#08080F' },
@@ -164,7 +193,7 @@ export default function RootLayout() {
               <Stack.Protected guard={!registered && hasCompletedOnboarding}>
               <Stack.Screen name="auth" options={{ headerShown: false, animation: 'fade' }} />
               </Stack.Protected>
-              <Stack.Protected guard={registered}>
+              <Stack.Protected guard={registered || currentUser?.uid === 'guest_local'}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="(tools)" options={{ headerShown: false, presentation: 'modal' }} />
               <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
@@ -173,11 +202,13 @@ export default function RootLayout() {
               <Stack.Screen name="team-setup" options={{ headerShown: false }} />
               <Stack.Screen name="game/[id]/setup" />
               <Stack.Screen name="game/[id]/session" />
-              <Stack.Screen name="game/[id]/lobby/create" />
               <Stack.Screen name="cards/[categoryId]" />
-              <Stack.Screen name="lobby/join" />
-              <Stack.Screen name="lobby/[roomCode]" />
-              <Stack.Screen name="invite" />
+              <Stack.Protected guard={registered}>
+                <Stack.Screen name="game/[id]/lobby/create" />
+                <Stack.Screen name="lobby/join" />
+                <Stack.Screen name="lobby/[roomCode]" />
+                <Stack.Screen name="invite" />
+              </Stack.Protected>
               <Stack.Screen name="play" />
               <Stack.Screen name="+not-found" />
               </Stack.Protected>

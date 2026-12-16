@@ -3,6 +3,7 @@ export const AppConstants = {
   // Firebase config is read directly from EXPO_PUBLIC_FIREBASE_* in src/lib/firebase.ts.
   // Do not duplicate or fall back here — see firebase.ts for the source of truth.
   URLs: {
+    support: 'https://8playo.com/support/',
     privacyPolicy: 'https://8playo.com/privacy',
     termsOfService: 'https://8playo.com/terms',
     marketingSite: 'https://8playo.com',

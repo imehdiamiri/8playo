@@ -63,7 +63,9 @@ export function PartyToolsSection({ showsHeader = true }: PartyToolsSectionProps
               >
                 <LiquidGlass variant="low" radius={22} shadow={false} style={styles.card}>
                   <ToolIllustration tool={tool.id} />
-                  <Text adjustsFontSizeToFit numberOfLines={2} style={styles.title}>{tool.title}</Text>
+                  <View style={styles.labelSlot}>
+                    <Text adjustsFontSizeToFit numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.title}>{tool.title}</Text>
+                  </View>
                 </LiquidGlass>
               </Pressable>
             ))}
@@ -122,7 +124,14 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 22,
   },
+  labelSlot: {
+    minHeight: 34,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: {
+    lineHeight: 17,
     alignSelf: 'stretch',
     color: 'white',
     fontSize: 14,

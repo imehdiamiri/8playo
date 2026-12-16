@@ -2,6 +2,7 @@ import { GameGrid } from './GameGrid';
 import { AudioManager } from '@/src/services/AudioManager';
 import { SecondaryPlayerLabel, useGameActivity } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
+import { elapsedMs } from '@/src/utils/partyRounds';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions, Animated, ActivityIndicator } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
@@ -86,6 +87,7 @@ export function TapInOrderSession({ session }: Props) {
   const [gaveUp, setGaveUp] = useState(false);
   const [results, setResults] = useState<PlayerResult[]>([]);
 
+  const startedAt = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const previewRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -177,7 +179,8 @@ export function TapInOrderSession({ session }: Props) {
     if (isMultiplayer) return;
     if (phase === 'playing') {
       progressAnim.setValue(0);
-      timerRef.current = setInterval(() => setElapsed(p => +(p + 0.1).toFixed(1)), 100);
+      startedAt.current = performance.now();
+      timerRef.current = setInterval(() => setElapsed(elapsedMs(startedAt.current) / 1000), 100);
     }
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [isMultiplayer, phase, progressAnim]);
@@ -350,7 +353,7 @@ export function TapInOrderSession({ session }: Props) {
     if (previewRef.current) clearInterval(previewRef.current);
 
     setResults(prev => [...prev, {
-      playerId: player.id, missTaps, timeMs: elapsed * 1000,
+      playerId: player.id, missTaps, timeMs: elapsedMs(startedAt.current),
       correctCount: finalCorrectCount, totalTargets, didFinish: didWin,
     }]);
 
@@ -585,6 +588,7 @@ export function TapInOrderSession({ session }: Props) {
       const entries: RankEntry[] = ranked.map(r => ({
         id: r.playerId,
         name: r.displayName,
+        rankKey: [r.score, r.secondaryScore ?? 0],
         isSkipped: !r.didFinish,
         primary: r.didFinish ? `${(r.score / 1000).toFixed(1)}s` : 'DNF',
         secondary: r.didFinish
@@ -823,6 +827,7 @@ export function TapInOrderSession({ session }: Props) {
               id: player.id,
               name: player.displayName ?? 'Player',
               isSkipped,
+              rankKey: [result?.missTaps ?? 0, result?.timeMs ?? 0],
               primary: didFinish ? `${displayTime}s` : 'Skipped',
               secondary: didFinish ? `${result!.correctCount}/${result!.totalTargets} correct · ${result!.missTaps} mistakes` : 'Did not finish',
             };

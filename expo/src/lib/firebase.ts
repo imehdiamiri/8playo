@@ -14,6 +14,7 @@
  */
 
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
+import { publicPlayerName } from '../utils/socialNames';
 // @ts-ignore: getReactNativePersistence is valid at runtime in RN context
 import { initializeAuth, getReactNativePersistence, getAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, Auth } from 'firebase/auth';
 import { getFirestore, Firestore, doc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -95,13 +96,14 @@ interface UserProfileData {
 async function syncUserProfile(data: UserProfileData): Promise<void> {
   try {
     const now = Date.now();
+    const username = publicPlayerName(data.username, data.uid);
 
     const rtdbUserRef = ref(rtdb, `users/${data.uid}`);
     // Merge only profile fields; replacing the root would erase server-owned
     // wallet, receipts and invite redemption state on every sign-in.
     await fbUpdate(rtdbUserRef, {
-      username: data.username,
-      usernameLower: data.username.toLowerCase(),
+      username,
+      usernameLower: username.toLowerCase(),
       email: data.email || null,
       provider: data.provider,
       avatarURL: data.avatarURL || null,
@@ -110,7 +112,7 @@ async function syncUserProfile(data: UserProfileData): Promise<void> {
     });
 
     await setDoc(doc(db, 'users', data.uid), {
-      username: data.username,
+      username,
       email: data.email || null,
       provider: data.provider,
       avatarURL: data.avatarURL || null,

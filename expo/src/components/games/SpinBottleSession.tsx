@@ -1,7 +1,8 @@
 import { SecondaryPlayerLabel, useGameActivity, GAME_UI } from './GameActivity';
+import { bottleLanding } from '@/src/utils/partyRounds';
 import { Colors } from '@/src/theme/Colors';
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing, runOnJS } from 'react-native-reanimated';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -18,17 +19,142 @@ type Difficulty = 'mild' | 'classic' | 'bold';
 
 const PLAYER_COLORS = [Colors.red,Colors.orange,Colors.yellow,Colors.green,'#00C7BE','#5AC8FA','#007AFF','#5856D6','#AF52DE','#FF2D55','#A2845E','#30B0C7'];
 
-// All content from SpinBottleContent (iOS)
 const TRUTHS: Record<Difficulty, string[]> = {
-  mild: ["What's the silliest thing you believed as a kid?","What's your guilty pleasure song?","What's the weirdest food combination you secretly love?","What's a small habit you can't break?","What's your most-used emoji and why?","What's a movie you can watch over and over?","What's the worst gift you've ever received?","What's the last lie you told today?","Who in this room makes you laugh the most?","What's something you're proud of but never talk about?","What was your most embarrassing school moment?","What's a talent you wish you had?","What's your biggest pet peeve?","What's the longest you've gone without sleep?","What's a fear you had as a child that you still kind of have?","What's the most useless thing you know how to do?","What's your dream vacation spot?","What show do you secretly love but won't admit?","What's the most childish thing you still do?","What was your worst haircut?"],
-  classic: ["Who in this room would you trust with your phone unlocked?","What's the biggest lie you've told your parents?","Who was your first crush?","What's the most embarrassing thing in your search history?","Have you ever pretended to like a gift?","What's a secret you've kept from your best friend?","Who in this room do you find most attractive?","What's the worst date you've ever been on?","What's the meanest thing you've ever done?","Have you ever ghosted someone? Why?","What's a rumor about you that's actually true?","What's the most trouble you've ever been in?","Who's the last person you stalked online?","What's something you've Googled but would be embarrassed to admit?","Have you ever lied to get out of plans? With who?","What's the longest you've held a grudge?","Who's the worst kisser you've ever kissed?","What's the most awkward text you've ever sent?","What's a moment you wish you could redo?","What's the boldest thing you've done for love?"],
-  bold: ["Who in this room would you kiss if you had to?","What's your wildest fantasy you'd actually try?","Who in this room have you thought about more than once?","What's the most scandalous text you've ever sent?","Have you ever been attracted to a friend's partner?","What's something you want in a partner but never asked for?","What's the most risky place you've kissed someone?","Who's the last person you flirted with that wasn't your partner?","What's a deal-breaker that secretly turns you on?","Have you ever lied about how many people you've kissed?","Who in this room would you consider dating?","What's the boldest thing you've done to get someone's attention?","What's a secret about your dating life nobody knows?","Have you ever sent a message you immediately regretted?","What's something you've done that you'd never tell your parents?","Who's the last person you thought about before sleeping?","What's the most jealous you've ever felt?","Have you ever cheated, even just emotionally?","What's a thought you've had about someone here that surprised you?","What's the most you've ever lied about yourself to impress someone?"],
+  mild: [
+    "What did you believe as a kid that sounds silly now?",
+    "Which song makes you smile instantly?",
+    "What unusual food combination do you enjoy?",
+    "Which everyday sound could you imitate?",
+    "Which emoji describes your day?",
+    "Which movie could you watch every week?",
+    "What would you name a pet dragon?",
+    "Which kitchen tool would you invent?",
+    "What makes you laugh the fastest?",
+    "Which tiny accomplishment makes you proud?",
+    "What was your favorite playground game?",
+    "What talent would you like to learn?",
+    "Which chore would you give a robot?",
+    "What would you grow in a garden?",
+    "What is the best smell in the world?",
+    "Where would you go for one free day?",
+    "What would be your superhero name?",
+    "What is your favorite rainy day activity?",
+    "Which sport would you invent?",
+    "What snack would you bring to the moon?",
+  ],
+  classic: [
+    "What would be the title of a movie about your day?",
+    "What is the funniest way you have misunderstood a word?",
+    "What trend did you never understand?",
+    "What silly rule would you add to this game?",
+    "Which animal would make a terrible waiter?",
+    "What fictional place would you move to?",
+    "What is your most impractical talent?",
+    "What makes you lose track of time?",
+    "Which harmless habit do you hide from guests?",
+    "When did you last laugh at your own mistake?",
+    "What dish did you try to make that went wrong?",
+    "What would your pet say about you?",
+    "Which word do you keep forgetting?",
+    "What's the funniest excuse for a late train?",
+    "Which game could you teach in one minute?",
+    "What would your dream job have been at age seven?",
+    "What task always takes you longer than expected?",
+    "If you hosted a show, who would be your first guest?",
+    "What song would play when you enter a room?",
+    "What is the most creative gift you have made?",
+  ],
+  bold: [
+    "Which opinion about food would you defend in a debate?",
+    "What is a challenge you once thought impossible?",
+    "If you could be famous for a useless skill, what would it be?",
+    "What would you perform at a talent show tomorrow?",
+    "Which imaginary creature would you trust as your coach?",
+    "What unexpected thing did you learn from a mistake?",
+    "What fictional villain would make a great teacher?",
+    "What skill do you wish you were better at than everyone else?",
+    "What everyday object would you pitch to an investor?",
+    "What would you change if you were mayor for a day?",
+    "What advice would you give your younger self?",
+    "Which movie ending would you rewrite?",
+    "What harmless superstition do you still follow?",
+    "When did you change your mind about something important?",
+    "What would a museum of your life display first?",
+    "Which tiny decision changed your day?",
+    "What would you do with a surprise hour of free time today?",
+    "What topic could you give a speech on without preparation?",
+    "What would you put on your own flag?",
+    "What would your future self thank you for?",
+  ],
 };
 
 const DARES: Record<Difficulty, string[]> = {
-  mild: ["Do your best impression of someone in the room.","Sing the chorus of the last song you played.","Speak in an accent until your next turn.","Do 10 jumping jacks right now.","Tell a joke. If no one laughs, tell another.","Do your best runway walk across the room.","Show the last photo in your camera roll.","Let the group pick your next selfie pose. Take it.","Dance for 15 seconds with no music.","Speak only in questions for one minute.","Do your best superhero landing.","Whisper a compliment to everyone in the room.","Eat or drink something in the most dramatic way possible.","Pretend to be a news anchor reporting this party.","Balance something on your head for 30 seconds.","Do your best evil villain laugh.","Talk like a baby until your next turn.","Make up a song about the person on your left.","Do 5 push-ups. Now.","Give a TED talk about a random object in the room."],
-  classic: ["Send a flirty emoji to the last person in your messages.","Let the group post a one-word status on your socials.","Show the last 3 people you texted to the room.","Call someone in your contacts and sing them happy birthday.","Let the group pick a contact — send them 'I was just thinking about you.'","Show your most recent search history.","Read the last DM you sent out loud.","Let the player on your left write your next Instagram caption.","Do a slow-motion hair flip on command.","Try to make someone in the room laugh in 10 seconds.","Whisper a secret to the player on your right.","Hold eye contact with someone for 30 seconds without speaking.","Imitate the voice of the person across from you.","Let the group give you a new ringtone for the next round.","Confess one thing you Googled this week.","Send a heart emoji to your 5th contact.","Take a goofy selfie and set it as your lock screen for the night.","Trade phones with someone for 30 seconds. No peeking allowed.","Let the group pick an emoji to text your last contact.","Tell the group the most awkward DM you've ever sent."],
-  bold: ["Whisper something flirty to the player on your left.","Slow dance with someone in the room for 15 seconds.","Send a risky text to your crush — the group helps write it.","Sit on the lap of the person to your right for one round.","Give the player across from you a 5-second back massage.","Take a sultry selfie. Show it to the group.","Whisper your type out loud to someone here.","Hold hands with the player on your right until your next turn.","Pick someone here and describe what you'd do on a perfect date with them.","Lock eyes with someone for 20 seconds without smiling.","Let someone in the room write a flirty message and send it from your phone.","Compliment someone here in the most seductive voice you can.","Bite your lip and stare at the player of your choice for 5 seconds.","Reveal which player here you'd swipe right on.","Whisper a confession to the group that would surprise them.","Text your ex one word of the group's choosing.","Take off one accessory and give it to the player you find most attractive.","Pick someone and tell them what you noticed first about them.","Give your most dramatic, slow wink to someone of your choice.","Tell the player on your left exactly what you're thinking right now."],
+  mild: [
+    "Mime brushing your teeth in slow motion.",
+    "Sing a tune using only the word banana.",
+    "Speak like a friendly robot until your next turn.",
+    "Clap a beat for the group to copy.",
+    "Tell a joke with a serious face.",
+    "Show your best royal wave.",
+    "Describe an imaginary vacation photo.",
+    "Pose like a statue for five seconds.",
+    "Dance with just your fingers for 10 seconds.",
+    "Speak only in questions for one minute.",
+    "Pretend you are flying a spaceship.",
+    "Give the group a cheerful compliment.",
+    "Pretend to taste an invisible cake.",
+    "Report the weather on Mars.",
+    "Pretend to balance a stack of books.",
+    "Do your best cartoon villain laugh.",
+    "Make three different bird sounds.",
+    "Make up a song about a nearby object.",
+    "Pretend to blow a giant bubble.",
+    "Give a tiny speech about a spoon.",
+  ],
+  classic: [
+    "Act out a conversation between two socks.",
+    "Invent a headline about this game.",
+    "Give a weather forecast using three animal sounds.",
+    "Sing a birthday song for a chair.",
+    "Act out opening a mysterious gift.",
+    "Tell a story in exactly five words.",
+    "Pretend to read a letter from a time traveler.",
+    "Create a slogan for an invisible shoe.",
+    "Do a slow-motion victory celebration.",
+    "Try to make someone laugh in 10 seconds.",
+    "Whisper an imaginary movie trailer.",
+    "Freeze like a statue on a windy day.",
+    "Give a toast to a household object.",
+    "Invent a new sound for a doorbell.",
+    "Describe a pizza without mentioning food.",
+    "Draw a star in the air with your elbow.",
+    "Act like a sleepy tour guide.",
+    "Pretend to play a tiny piano.",
+    "Announce the next turn like a sports commentator.",
+    "Explain how to use a fork to an alien.",
+  ],
+  bold: [
+    "Perform a 15-second musical about a lost key.",
+    "Narrate your own movements like a nature documentary.",
+    "Sell the group a holiday on a cloud.",
+    "Switch between three characters in one short scene.",
+    "Act out a detective solving a missing-cookie mystery.",
+    "Celebrate a tiny achievement like a world record.",
+    "Give an acceptance speech entirely in questions.",
+    "Improvise a radio ad for the color blue.",
+    "Mime a movie scene for the others to guess.",
+    "Tell a story with a surprise ending in 15 seconds.",
+    "Act out a superhero whose only power is folding laundry.",
+    "Invent and teach the group a five-beat rhythm.",
+    "Pretend you are a chef presenting a culinary disaster.",
+    "Explain gravity without using the word down.",
+    "Act out a silent argument between two puppets.",
+    "Perform your best impression of a broken alarm clock.",
+    "Describe the room as if it were a castle.",
+    "Narrate a dramatic race between two snails.",
+    "Invent a song with three words chosen by the group.",
+    "Host a ten-second awards ceremony for imaginary pets.",
+  ],
 };
 
 export function SpinBottleSession({ session }: Props) {
@@ -58,12 +184,7 @@ export function SpinBottleSession({ session }: Props) {
     setPhase('spinning');
 
     const target = Math.floor(Math.random() * players.length);
-    const baseRotations = (10 + Math.floor(Math.random() * 5)) * 360;
-    const targetAngle = anglePerPlayer * target;
-    const jitter = (Math.random() - 0.5) * anglePerPlayer * 0.5;
-    const currentAngle = bottleAngleRef.current;
-    const newAngle = currentAngle + baseRotations + targetAngle + jitter;
-
+    const newAngle = bottleLanding(bottleAngleRef.current, target, players.length);
     bottleAngleRef.current = newAngle;
 
     const onSpinDone = () => {
@@ -133,7 +254,7 @@ export function SpinBottleSession({ session }: Props) {
   if (phase === 'prompt') {
     const promptColor = choice === 'truth' ? '#007AFF' : Colors.red;
     return (
-      <View style={st.container}>
+      <ScrollView style={st.container} contentContainerStyle={{ flexGrow: 1 }}>
         <View style={st.promptWrap}>
           <View style={[st.choicePill, { backgroundColor: promptColor }]}>
             <IconSymbol name={choice === 'truth' ? 'bubble.left.and.bubble.right.fill' as any : 'flame.fill'} size={14} color="#fff" />
@@ -165,8 +286,11 @@ export function SpinBottleSession({ session }: Props) {
               <Text style={st.doneBtnTx}>Done · Next Spin</Text>
             </LinearGradient>
           </Pressable>
+          <Pressable testID="spin-bottle-pass" accessibilityRole="button" onPress={handleDone} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#C5D6F3', fontWeight: '600', fontSize: 16 }}>Pass · No penalty</Text>
+          </Pressable>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -310,7 +434,7 @@ const st = StyleSheet.create({
   choiceBtn: { alignItems: 'center', gap: 6, paddingVertical: 18, borderRadius: 18 },
   choiceBtnTx: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
   // Prompt screen
-  promptWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, gap: 16, maxWidth: 540, width: '100%', alignSelf: 'center' },
+  promptWrap: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20, gap: 16, maxWidth: 540, width: '100%', alignSelf: 'center' },
   choicePill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
   choicePillTx: { color: '#fff', fontSize: 12, fontFamily: 'Viral-Black', letterSpacing: 2 },
   promptPlayer: { color: '#fff', fontSize: 20, fontFamily: 'Viral-Black' },

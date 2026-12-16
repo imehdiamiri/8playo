@@ -1,4 +1,5 @@
-import { GameSlider, GameActionButton, GameControlCard, MatchPreview } from './GameControls';
+import { soundTargets } from '@/src/utils/matchTargets';
+import { MatchShare, GameSlider, GameActionButton, GameControlCard, MatchPreview } from './GameControls';
 import { GameDesign as D } from '@/src/theme/GameDesign';
 import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 import { useGameActivity, GAME_UI } from './GameActivity';
@@ -200,13 +201,7 @@ export function SoundMatchSession({ session }: Props) {
   const registerSkip = useRegisterSkip();
   const maxRounds = session.maxRounds || 5;
 
-  // Generate target frequencies for all rounds
-  const [targetFrequencies] = useState<number[]>(() => {
-    return Array.from({ length: maxRounds }, () => {
-      const scale = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25, 698.46, 783.99, 880.00];
-      return scale[Math.floor(Math.random() * scale.length)];
-    });
-  });
+  const [targetFrequencies, setTargetFrequencies] = useState(() => soundTargets(maxRounds));
 
   const [phase, setPhase] = useState<Phase>('ready');
   const [roundIdx, setRoundIdx] = useState(0);
@@ -215,6 +210,9 @@ export function SoundMatchSession({ session }: Props) {
   const [currentGuessFreq, setCurrentGuessFreq] = useState(440);
   const [guesses, setGuesses] = useState<PlayerRoundResult[]>([]);
 
+  const [temporarySound, setTemporarySound] = useState(false);
+  const [toneError, setToneError] = useState(false);
+  const [heardTarget, setHeardTarget] = useState(false);
   const [isPlayingTarget, setIsPlayingTarget] = useState(false);
   const [isPlayingGuess, setIsPlayingGuess] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -358,24 +356,20 @@ export function SoundMatchSession({ session }: Props) {
     await stopped;
     if (!mounted.current || generation !== soundGeneration.current) return;
 
-    if (!useSettingsStore.getState().isSoundEnabled) {
-      if (isTarget) {
-        setIsPlayingTarget(true);
-        webToneTimerRef.current = setTimeout(() => setIsPlayingTarget(false), duration * 1000);
-      } else {
-        setIsPlayingGuess(true);
-        webToneTimerRef.current = setTimeout(() => setIsPlayingGuess(false), duration * 1000);
-      }
-      return;
-    }
-
+    if (!temporarySound && !useSettingsStore.getState().isSoundEnabled) return;
+    setToneError(false);
     if (isWeb) {
-      if (isTarget) setIsPlayingTarget(true);
-      else setIsPlayingGuess(true);
-
       const tone = playWebTone(freq, duration);
       webToneStopRef.current = tone.stop;
-
+      const ready = await tone.ready;
+      if (!mounted.current || generation !== soundGeneration.current) return;
+      if (!ready) {
+        tone.stop();
+        setToneError(true);
+        return;
+      }
+      if (isTarget) { setIsPlayingTarget(true); setHeardTarget(true); }
+      else setIsPlayingGuess(true);
       webToneTimerRef.current = setTimeout(() => {
         setIsPlayingTarget(false);
         setIsPlayingGuess(false);
@@ -386,9 +380,6 @@ export function SoundMatchSession({ session }: Props) {
     }
 
     try {
-      if (isTarget) setIsPlayingTarget(true);
-      else setIsPlayingGuess(true);
-
       const fileUri = await generateToneWav(freq, duration);
       if (!mounted.current || generation !== soundGeneration.current) return;
       const { sound } = await Audio.Sound.createAsync(
@@ -410,8 +401,12 @@ export function SoundMatchSession({ session }: Props) {
         }
       });
       await sound.playAsync();
+      if (!mounted.current || generation !== soundGeneration.current) return;
+      if (isTarget) { setIsPlayingTarget(true); setHeardTarget(true); }
+      else setIsPlayingGuess(true);
     } catch (e) {
       if (!mounted.current || generation !== soundGeneration.current) return;
+      setToneError(true);
       console.warn('Failed to play tone', e);
       setIsPlayingTarget(false);
       setIsPlayingGuess(false);
@@ -486,6 +481,7 @@ export function SoundMatchSession({ session }: Props) {
   }, []);
 
   const handleStartMatch = async () => {
+    if (!heardTarget || toneError) return;
     if (transitionBusy.current) return;
     transitionBusy.current = true;
     await stopActiveSound();
@@ -561,11 +557,12 @@ export function SoundMatchSession({ session }: Props) {
     return players.map(p => {
       const playerGuesses = guesses.filter(g => g.playerId === p.id && !g.skipped);
       const isSkipped = playerGuesses.length === 0;
-      const totalScore = playerGuesses.reduce((sum, g) => sum + g.score, 0);
+      const totalScore = Math.round(playerGuesses.reduce((sum, g) => sum + g.score, 0) * 100) / 100;
       return {
         id: p.id,
         name: p.displayName,
         isSkipped,
+        rankKey: [totalScore],
         primary: isSkipped ? 'Skipped' : `${totalScore.toFixed(2)} pts`,
         secondary: isSkipped ? 'Did not play' : `${(totalScore / playerGuesses.length).toFixed(2)} avg. score`,
         scoreValue: totalScore,
@@ -586,6 +583,16 @@ export function SoundMatchSession({ session }: Props) {
 
   // ─── RENDER ────────────────────────────────────────────────────────
 
+  const soloFinal = players.length === 1 && roundIdx + 1 >= maxRounds;
+  const playAgain = () => {
+    void stopActiveSound();
+    setTargetFrequencies(soundTargets(maxRounds, targetFrequencies));
+    setRoundIdx(0);
+    setPlayerIdx(0);
+    setGuesses([]);
+    setPhase('ready');
+  };
+
   if (phase === 'ready') {
     return (
       <GamePassPhoneView
@@ -593,12 +600,24 @@ export function SoundMatchSession({ session }: Props) {
         title={`Round ${roundIdx + 1} of ${maxRounds}`}
         subtitle="Listen closely to the tone, then recreate it!"
         onReady={() => {
+          setHeardTarget(false);
+          setToneError(false);
           setPhase('memorize');
           setIsPlayingTarget(false);
           setIsPlayingGuess(false);
         }}
       />
     );
+  }
+
+  if (phase === 'memorize' && !temporarySound && !useSettingsStore.getState().isSoundEnabled) {
+    return <MatchStudio kind="sound" step={0} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
+      <View style={{ gap: 16 }}>
+        <Text style={st.sectionTitle}>Sound is off</Text>
+        <Text style={st.instructionsText}>Sound Match needs audio. Allow tones until you leave the game? Your profile setting will stay off.</Text>
+        <GameActionButton testID="sound-match-allow-tone" label="Allow game tones" onPress={() => setTemporarySound(true)} />
+      </View>
+    </MatchStudio>;
   }
 
   if (phase === 'memorize') {
@@ -615,6 +634,7 @@ export function SoundMatchSession({ session }: Props) {
               style={[st.playBigButton, isPlayingTarget && st.playBigButtonActive]}
               activeOpacity={0.85}
               accessibilityRole="button"
+              accessibilityLabel={toneError ? 'Retry target tone' : 'Play target tone'}
               testID="sound-match-play-target-button"
             >
               <LinearGradient
@@ -639,11 +659,12 @@ export function SoundMatchSession({ session }: Props) {
           </View>
 
           <Text style={st.instructionsText}>
-            {isPlayingTarget ? 'Playing target frequency...' : 'Tap the button to play the tone'}
+            {toneError ? 'Could not play the tone. Tap Play to retry.' : isPlayingTarget ? 'Playing target frequency...' : 'Tap the button to play the tone'}
           </Text>
 
           <TouchableOpacity
-            style={st.readyMatchButton}
+            disabled={!heardTarget || toneError}
+            style={[st.readyMatchButton, (!heardTarget || toneError) && { opacity: 0.45 }]}
             onPress={handleStartMatch}
             activeOpacity={0.8}
             accessibilityRole="button"
@@ -667,6 +688,7 @@ export function SoundMatchSession({ session }: Props) {
 
   if (phase === 'recreate') {
     return <MatchStudio scrollEnabled={!isDragging} kind="sound" step={1} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
+      {toneError && <Text style={st.instructionsText}>Audio unavailable. Tap Play to retry.</Text>}
       <MatchPreview frequency={Math.round(currentGuessFreq)} onPlay={() => playFrequency(currentGuessFreq, 3, false)} playing={isPlayingGuess} />
       <GameControlCard>
         <GameSlider label="Frequency" testID="sound-match-slider-track" value={currentGuessFreq} min={FREQ_MIN} max={FREQ_MAX}
@@ -763,6 +785,7 @@ export function SoundMatchSession({ session }: Props) {
               </TouchableOpacity>
             </View>
 
+            {toneError && <Text style={st.instructionsText}>Audio unavailable. Tap a tone to retry.</Text>}
             {/* Difference indicator */}
             <View style={st.diffBadge}>
               <Text style={st.diffText}>
@@ -771,7 +794,7 @@ export function SoundMatchSession({ session }: Props) {
             </View>
           </View>
 
-          <TouchableOpacity style={st.continueButton} onPress={handleContinueFromRoundResult} activeOpacity={0.8}>
+          <TouchableOpacity testID="sound-match-continue-button" accessibilityRole="button" style={st.continueButton} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8}>
             <LinearGradient
               colors={[Colors.blue, '#1D62CD']}
               start={{ x: 0, y: 0 }}
@@ -780,11 +803,12 @@ export function SoundMatchSession({ session }: Props) {
             />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={st.continueButtonText}>
-                {playerIdx + 1 < players.length ? 'Pass to Next Player' : roundIdx + 1 < maxRounds ? 'Next Round' : 'View Final Standings'}
+                {soloFinal ? 'Play Again' : playerIdx + 1 < players.length ? 'Pass to Next Player' : roundIdx + 1 < maxRounds ? 'Next Round' : 'View Final Standings'}
               </Text>
               <IconSymbol name="arrow.right" size={18} color="white" />
             </View>
           </TouchableOpacity>
+          {soloFinal && <MatchShare game="Sound Match" score={lastResult.score} total={maxRounds > 1 ? scoreboardEntries[0]?.primary : undefined} />}
         </View>
       </MatchStudio>
     );
@@ -796,12 +820,7 @@ export function SoundMatchSession({ session }: Props) {
         entries={scoreboardEntries}
         title="Final Leaderboard"
         shareGameName="Sound Match"
-        onPlayAgain={() => {
-          setPhase('ready');
-          setRoundIdx(0);
-          setPlayerIdx(0);
-          setGuesses([]);
-        }}
+        onPlayAgain={playAgain}
       />
     </ScrollView>
   );

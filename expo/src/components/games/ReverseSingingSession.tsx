@@ -6,6 +6,7 @@ import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrowserRecordingPlayback } from '@/src/utils/browserRecordingPlayback';
 import { LiquidGlass } from '@/src/components/LiquidGlass';
+import { shareRecording } from '@/src/utils/shareRecording';
 import { isWeb } from '@/src/utils/platform';
 import { WebAudioRecorder, isWebMediaRecorderSupported, revokeWebAudioUrl } from '@/src/utils/browserMediaAdapter';
 import { slowVoiceWav } from '@/src/utils/slowVoiceWav';
@@ -244,6 +245,7 @@ export function ReverseSingingSession({ session }: Props) {
   const captureOperation = useRef(false);
   const mounted = useRef(true);
   const playbackGeneration = useRef(0);
+  const [shareOpen, setShareOpen] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
 
   const soundRef = useRef<any>(null);
@@ -265,7 +267,8 @@ export function ReverseSingingSession({ session }: Props) {
   const revokeTrackedUrl = (url?: string | null) => {
     if (url && url.startsWith('blob:')) {
       webPlaybackRef.current?.forget(url);
-      revokeWebAudioUrl(url);
+      if (webRecorderRef.current) webRecorderRef.current.revokeUrl(url);
+      else revokeWebAudioUrl(url);
       trackedUrlsRef.current.delete(url);
     }
   };
@@ -302,6 +305,7 @@ export function ReverseSingingSession({ session }: Props) {
     setCaptureBusy(true);
     try {
       await stopPlayback();
+      setShareOpen(false);
       revokeAllTrackedUrls();
       webRecorderRef.current?.revokeAllCreatedUrls();
       setP1Uri(null); setP1ReversedUri(null); setP1Duration(0);
@@ -391,6 +395,7 @@ export function ReverseSingingSession({ session }: Props) {
     try {
     await stopPlayback();
     if (isWeb) {
+      setShareOpen(false);
       if (!isWebMediaRecorderSupported()) {
         setMicError('Microphone recording is not supported in this browser. Please use Chrome, Safari, Firefox, or Edge.');
         return;
@@ -656,13 +661,26 @@ export function ReverseSingingSession({ session }: Props) {
 
   // ── Sharing ──
   async function handleShare(uri: string | null) {
-    if (!uri || !Sharing) { Alert.alert('Share', 'No audio to share yet.'); return; }
-    const available = await Sharing.isAvailableAsync();
-    if (!available) { Alert.alert('Sharing not available'); return; }
-    await Sharing.shareAsync(uri, { mimeType: 'audio/wav', dialogTitle: 'Share Recording' });
+    if (!uri) return;
+    try {
+      if (isWeb) {
+        const name = uri === p2ReversedUri ? '8Playo-result.wav' : '8Playo-mimic.wav';
+        await shareRecording(uri, name, webRecorderRef.current?.wavBlob?.(uri));
+        if (mounted.current) setShareOpen(false);
+        return;
+      }
+      if (!Sharing || !(await Sharing.isAvailableAsync())) {
+        setMicError('Sharing is unavailable on this device.');
+        return;
+      }
+      await Sharing.shareAsync(uri, { mimeType: 'audio/wav', dialogTitle: 'Share Recording' });
+    } catch (error) {
+      if (mounted.current && (error as Error)?.name !== 'AbortError') setMicError('Could not share this recording. Please try again.');
+    }
   }
 
   function showShareOptions() {
+    if (isWeb) { setShareOpen(show => !show); return; }
     const options: { label: string; uri: string | null }[] = [];
     if (p2Uri) options.push({ label: 'Share Player 2 Raw Mimic', uri: p2Uri });
     if (p2ReversedUri) options.push({ label: 'Share Result (Reversed Mimic)', uri: p2ReversedUri });
@@ -836,6 +854,7 @@ export function ReverseSingingSession({ session }: Props) {
               testID="reverse-singing-p2-share"
               accessibilityRole="button"
               style={[styles.circleBtn, (!p2Uri && !p2ReversedUri) && styles.disabled]}
+              accessibilityLabel="Share or download recording"
               onPress={showShareOptions}
               disabled={(!p2Uri && !p2ReversedUri) || playbackBlocked}
             >
@@ -845,6 +864,13 @@ export function ReverseSingingSession({ session }: Props) {
         </View>
       </LiquidGlass>
 
+      {isWeb && shareOpen && !playbackBlocked && p2Uri && <View style={{ gap: 8 }}>
+        {[{ label: 'Mimic', uri: p2Uri }, { label: 'Result', uri: p2ReversedUri }].map(({ label, uri }) =>
+          uri && <Pressable key={label} testID={`reverse-singing-share-${label}`} accessibilityRole="button"
+            onPress={() => handleShare(uri)} style={{ minHeight: 48, borderRadius: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: '#253451' }}>
+            <Text style={{ color: '#fff', fontSize: 16 }}>Share or download · {label} WAV</Text>
+          </Pressable>)}
+      </View>}
       {isPlaying && <Pressable testID="reverse-singing-stop-playback" accessibilityRole="button"
         accessibilityLabel="Stop playback" onPress={stopPlayback} style={{ alignSelf: 'center', padding: 12, minHeight: 44 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>■ Stop playback</Text>

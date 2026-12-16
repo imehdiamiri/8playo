@@ -33,7 +33,7 @@ import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { LiquidGlass } from '@/src/components/LiquidGlass';
 import { Colors } from '@/src/theme/Colors';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
-import { useFriendsStore } from '@/src/store/useFriendsStore';
+import { stagePlayerName } from '@/src/store/profileStorage';
 
 const PAGES = [0, 1, 2] as const;
 type PageIndex = 0 | 1 | 2;
@@ -78,8 +78,8 @@ const THEMES: PageTheme[] = [
     accent: Colors.blue,
     glow: ['rgba(10, 132, 255, 0.55)', 'rgba(94, 92, 230, 0.3)', 'rgba(0, 0, 0, 0)'],
     eyebrow: "WHAT'S YOUR NAME?",
-    title: 'Slap your\nname on it',
-    subtitle: 'Your leaderboard name is ready. Pick your first game and own the room.',
+    title: 'Pick a nickname',
+    subtitle: 'Use a nickname for local games or leave this blank.',
     art: ART_LOCAL.portrait,
   },
 
@@ -146,7 +146,7 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { setHasCompletedOnboarding, setPlayerName } = useSettingsStore();
+  const { setHasCompletedOnboarding } = useSettingsStore();
   const [currentPage, setCurrentPage] = useState<PageIndex>(0);
   const [name, setName] = useState<string>('');
   const [keyboardVisible, setKeyboardVisible] = useState<boolean>(false);
@@ -193,29 +193,15 @@ export default function OnboardingScreen() {
   }, [currentPage, goToPage]);
 
   const complete = useCallback(() => {
-    const trimmed = name.trim();
+    const trimmed = name.trim() || 'Player 1';
     if (trimmed.length < 2) { goToPage(2); return; }
     Keyboard.dismiss();
-    setPlayerName(trimmed);
-    // Sync the user's name as the first offline friend ("me")
-    const { offlineFriends } = useFriendsStore.getState();
-    const hasMe = offlineFriends.length > 0 && offlineFriends[0].id === 'me';
-    if (hasMe) {
-      useFriendsStore.getState().updateOfflineFriend('me', trimmed);
-    } else {
-      // Replace all default placeholder friends with just the user
-      useFriendsStore.setState({
-        offlineFriends: [
-          { id: 'me', name: trimmed, isOnline: false, status: 'Offline player', kind: 'offline' },
-          ...offlineFriends.filter(f => f.id !== 'me' && f.id !== '1' && f.id !== '2'),
-        ],
-      });
-    }
+    stagePlayerName(trimmed);
     setHasCompletedOnboarding(true);
-    router.replace('/auth?mode=signup');
-  }, [name, router, setHasCompletedOnboarding, setPlayerName, goToPage]);
+    router.replace('/auth');
+  }, [name, router, setHasCompletedOnboarding, goToPage]);
 
-  const isNameValid = name.trim().length >= 2;
+  const isNameValid = !name.trim() || name.trim().length >= 2;
   const onLastPage = currentPage === 2;
   const activeAccent = THEMES[currentPage].accent;
 
@@ -268,6 +254,7 @@ export default function OnboardingScreen() {
           <View style={styles.navRow}>
             {currentPage > 0 && (
               <Pressable
+                accessibilityRole="button" accessibilityLabel="Back"
                 onPress={goBack}
                 style={({ pressed }) => [
                   styles.backBtn,
@@ -281,6 +268,7 @@ export default function OnboardingScreen() {
             )}
 
             <Pressable
+              accessibilityRole="button"
               disabled={currentPage === 2 && !isNameValid}
               testID="onboarding-continue"
               onPress={onLastPage ? complete : goNext}
@@ -299,7 +287,7 @@ export default function OnboardingScreen() {
               />
               <View style={styles.ctaInner}>
                 <Text style={styles.ctaText}>
-                  {onLastPage ? (isNameValid ? "Let’s play" : "Type your name") : "Continue"}
+                  {onLastPage ? (isNameValid ? (name.trim() ? "Let’s play" : "Skip for now") : "Use at least 2 letters") : "Continue"}
                 </Text>
                 <IconSymbol name={onLastPage ? 'gamecontroller.fill' : 'chevron.right'} size={18} color="#fff" />
               </View>
@@ -354,11 +342,11 @@ function NameSticker({ active, name, setName, inputRef, accent }: { active: bool
           <TextInput
             ref={inputRef}
             testID="onboarding-name"
-            accessibilityLabel="Your name"
+            accessibilityLabel="Optional nickname, 2 to 14 characters"
             selectionColor={Colors.blue}
             value={name}
             onChangeText={setName}
-            placeholder="Type here…"
+            placeholder="2–14 characters"
             placeholderTextColor="rgba(255,255,255,0.3)"
             style={styles.nameInput}
             autoCapitalize="words"

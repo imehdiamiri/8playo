@@ -7,12 +7,13 @@ import {
   TextInput, 
   Pressable, 
   ScrollView,
-  Alert,
   Keyboard
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/preferredHaptics';
+import { EntryError, RemoveEntry } from '@/src/components/tools/EntryControls';
+import { shuffled } from '@/src/utils/shuffle';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useToolAudio } from '@/src/hooks/useToolAudio';
 import { FriendSuggestions } from '@/src/components/FriendSuggestions';
@@ -22,24 +23,10 @@ const TEAM_ICONS = ['flame.fill', 'bolt.fill', 'heart.fill', 'leaf.fill', 'star.
 
 export default function TeamSplitterToolScreen() {
   const toolAudio = useToolAudio('teams');
-const playDiceRoll = () => {
-  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  toolAudio.begin(500);
-};
-const playButtonTap = () => {
-  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  toolAudio.cue();
-};
-const playSuccess = () => {
-  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  toolAudio.finish();
-};
-const playError = () => {
-  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-  toolAudio.cue();
-};
-
-
+  const playButtonTap = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toolAudio.cue();
+  };
   const insets = useSafeAreaInsets();
   const [names, setNames] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
@@ -49,54 +36,44 @@ const playError = () => {
 
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
-  const addName = () => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    
-    if (names.some(n => n.toLowerCase() === trimmed.toLowerCase())) {
-      playError();
-      Alert.alert(
-        "Duplicate name",
-        `“${trimmed}” is already in the list. Please use a different name.`
-      );
+  const [error, setError] = useState('');
+  const addName = (value: string) => {
+    const name = value.trim();
+    if (!name || isShuffling) return;
+    if (names.some(n => n.toLowerCase() === name.toLowerCase())) {
+      setError('That name is already in the list. Try a nickname.');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return;
     }
-    
-    setNames([...names, trimmed]);
-    setDraft("");
+    setTeams([]);
+    setNames([...names, name]);
+    setError('');
+    if (value === draft) setDraft('');
     playButtonTap();
   };
 
-  const removeName = (index: number) => {
-    setNames(names.filter((_, i) => i !== index));
+  const removeName = (name: string) => {
+    if (isShuffling) return;
+    setTeams([]);
+    setError('');
+    setNames(names.filter(n => n !== name));
     playButtonTap();
   };
 
   const split = () => {
     if (isShuffling || names.length < teamCount) return;
-    
-    setIsShuffling(true);
-    playDiceRoll();
-    [60, 140, 240, 370].forEach(delay => toolAudio.later(() => toolAudio.tick(), delay));
     Keyboard.dismiss();
-
-    // Shuffle array
-    const shuffled = [...names].sort(() => Math.random() - 0.5);
+    setIsShuffling(true);
+    toolAudio.begin(500);
     const buckets: string[][] = Array.from({ length: teamCount }, () => []);
-    
-    shuffled.forEach((name, i) => {
-      buckets[i % teamCount].push(name);
-    });
-
-    // Simulate animation delay
+    shuffled(names).forEach((name, index) => buckets[index % teamCount].push(name));
+    // Commit the result immediately. A delayed callback must never restore stale teams.
+    setTeams(buckets);
     toolAudio.later(() => {
-      setTeams(buckets);
-      
-      toolAudio.later(() => {
-        setIsShuffling(false);
-        playSuccess();
-      }, 50);
-    }, 450);
+      setIsShuffling(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toolAudio.finish();
+    }, 500);
   };
 
   return (
@@ -111,18 +88,21 @@ const playError = () => {
             placeholder="Add a name"
             placeholderTextColor="rgba(255,255,255,0.4)"
             value={draft}
-            onChangeText={setDraft}
+            editable={!isShuffling}
+            accessibilityLabel="Player name"
+            onChangeText={value => { setError(''); setDraft(value); }}
             autoCapitalize="words"
             returnKeyType="done"
-            onSubmitEditing={addName}
+            onSubmitEditing={() => addName(draft)}
             blurOnSubmit={false}
           />
         </View>
         <Pressable
           testID="teams-add-name-btn"
           accessibilityRole="button"
-          onPress={addName}
-          disabled={!draft.trim()}
+          accessibilityLabel="Add player"
+          onPress={() => addName(draft)}
+          disabled={!draft.trim() || isShuffling}
           style={({ pressed }) => [
             styles.addButton,
             pressed && { opacity: 0.8 },
@@ -133,15 +113,10 @@ const playError = () => {
         </Pressable>
       </View>
 
-      {/* Friend Suggestions */}
-      <FriendSuggestions
-        existingNames={names}
-        onSelectFriend={(name) => {
-          if (names.some(n => n.toLowerCase() === name.toLowerCase())) return;
-          setNames(prev => [...prev, name]);
-          playButtonTap();
-        }}
-      />
+      <EntryError message={error} />
+      <View pointerEvents={isShuffling ? 'none' : 'auto'}>
+        <FriendSuggestions existingNames={names} onSelectFriend={addName} />
+      </View>
 
       {/* Names Chips */}
       {names.length > 0 && (
@@ -152,11 +127,9 @@ const playError = () => {
             contentContainerStyle={styles.chipsScroll}
           >
             {names.map((name, i) => (
-              <View key={i} testID={`teams-name-chip-${i}`} style={styles.chip}>
+              <View key={name} testID={`teams-name-chip-${i}`} style={styles.chip}>
                 <Text style={styles.chipText}>{name}</Text>
-                <Pressable onPress={() => removeName(i)} style={({ pressed }) => [pressed && { opacity: 0.6 }]}>
-                  <IconSymbol name="xmark" size={10} color="white" weight="black" />
-                </Pressable>
+                <RemoveEntry name={name} disabled={isShuffling} onRemove={() => removeName(name)} testID={`teams-remove-${i}`} />
               </View>
             ))}
           </ScrollView>
@@ -174,8 +147,11 @@ const playError = () => {
                 key={n}
                 testID={`teams-count-btn-${n}`}
                 accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${n} teams`}
                 onPress={() => {
-                  if (isShuffling) return;
+                  if (isShuffling || isSelected) return;
+                  setTeams([]);
                   playButtonTap();
                   setTeamCount(n);
                 }}
@@ -211,28 +187,30 @@ const playError = () => {
             <Text style={styles.emptyStateDesc}>Players will be randomly distributed into teams.</Text>
           </View>
         ) : (
-          <View style={styles.gridContainer}>
+          <View style={styles.gridContainer} accessibilityLiveRegion="polite">
             {teams.map((members, idx) => {
               const color = TEAM_COLORS[idx % TEAM_COLORS.length];
               const icon = TEAM_ICONS[idx % TEAM_ICONS.length];
               return (
-                <View key={idx} testID={`teams-card-${idx}`} style={[styles.teamCard, { backgroundColor: `${color}1A`, borderColor: `${color}4D` }]}>
-                  <View style={styles.teamHeader}>
-                    <IconSymbol name={icon as any} size={12} color={color} weight="bold" />
-                    <Text style={styles.teamName}>Team {idx + 1}</Text>
-                    <View style={{ flex: 1 }} />
-                    <Text style={styles.teamSize}>{members.length}</Text>
-                  </View>
-                  <View style={styles.teamMembers}>
-                    {members.map((name, i) => (
-                      <View key={i} style={styles.memberRow}>
-                        <View style={[styles.memberDot, { backgroundColor: `${color}B3` }]} />
-                        <Text testID="teams-member-name" style={styles.memberName} numberOfLines={1}>{name}</Text>
-                      </View>
-                    ))}
-                    {members.length === 0 && (
-                      <Text style={styles.emptyMemberText}>—</Text>
-                    )}
+                <View key={idx} style={styles.teamColumn}>
+                  <View testID={`teams-card-${idx}`} style={[styles.teamCard, { backgroundColor: `${color}1A`, borderColor: `${color}4D` }]}>
+                    <View style={styles.teamHeader}>
+                      <IconSymbol name={icon as any} size={12} color={color} weight="bold" />
+                      <Text style={styles.teamName}>Team {idx + 1}</Text>
+                      <View style={{ flex: 1 }} />
+                      <Text style={styles.teamSize}>{members.length}</Text>
+                    </View>
+                    <View style={styles.teamMembers}>
+                      {members.map((name, i) => (
+                        <View key={i} style={styles.memberRow}>
+                          <View style={[styles.memberDot, { backgroundColor: `${color}B3` }]} />
+                          <Text testID="teams-member-name" style={styles.memberName} numberOfLines={1}>{name}</Text>
+                        </View>
+                      ))}
+                      {members.length === 0 && (
+                        <Text style={styles.emptyMemberText}>—</Text>
+                      )}
+                    </View>
                   </View>
                 </View>
               );
@@ -261,9 +239,9 @@ const playError = () => {
           end={{ x: 1, y: 0 }}
           style={styles.splitButton}
         >
-          <IconSymbol name="shuffle" size={20} color="white" weight="heavy" />
+          <IconSymbol name="shuffle" size={20} color="#08150F" weight="heavy" />
           <Text style={styles.splitButtonText}>
-            {teams.length === 0 ? "Split into Teams" : "Shuffle Again"}
+            {isShuffling ? "Shuffling…" : teams.length === 0 ? "Split into Teams" : "Shuffle Again"}
           </Text>
         </LinearGradient>
       </Pressable>
@@ -319,8 +297,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: 'rgba(255,255,255,0.08)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingLeft: 14,
     borderRadius: 999,
   },
   chipText: {
@@ -346,6 +323,8 @@ const styles = StyleSheet.create({
   countBtn: {
     flex: 1,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: 9,
     borderRadius: 999,
     borderWidth: 1,
@@ -399,10 +378,15 @@ const styles = StyleSheet.create({
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    marginHorizontal: -5,
+    rowGap: 10,
+  },
+  teamColumn: {
+    width: '50%',
+    paddingHorizontal: 5,
   },
   teamCard: {
-    width: '48.5%', // Slightly less than 50% to account for gap
+    flex: 1,
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
@@ -416,6 +400,7 @@ const styles = StyleSheet.create({
   teamName: {
     color: 'white',
     fontSize: 15,
+    flexShrink: 1,
     fontWeight: '900',
   },
   teamSize: {
@@ -467,7 +452,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   splitButtonText: {
-    color: 'white',
+    color: '#08150F',
     fontSize: 16,
     fontWeight: '900',
   },

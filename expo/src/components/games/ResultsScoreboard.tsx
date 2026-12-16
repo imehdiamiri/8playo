@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Share, Platform } from 'react-native';
+import { rankedGroups } from '@/src/utils/partyRounds';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 
 /**
@@ -19,6 +20,8 @@ export interface RankEntry {
   nameColor?: string;
   /** When true, player is clearly marked as skipped and placed at the bottom without winning. */
   isSkipped?: boolean;
+  rankKey?: readonly number[];
+  unrankedReason?: string;
 }
 
 interface Props {
@@ -38,18 +41,21 @@ export function ResultsScoreboard({
   entries, title = 'Final Results', subtitle, onPlayAgain, shareGameName,
   playAgainTitle = 'Play Again', playAgainIcon = 'arrow.clockwise', badgeLabel = 'STANDINGS',
 }: Props) {
-  const completed = entries.filter(e => !e.isSkipped && e.primary !== 'Skipped' && e.primary !== '—');
-  const skipped = entries.filter(e => e.isSkipped || e.primary === 'Skipped' || e.primary === '—');
-  // Callers own game-specific ranking and units. Never sort formatted scores here.
-  const winner = completed[0];
+  const excluded = (entry: RankEntry) => !!entry.isSkipped || !!entry.unrankedReason || entry.primary === 'Skipped' || entry.primary === '—';
+  const solo = entries.length === 1;
+  const [top, ...others] = rankedGroups(entries.filter(e => !excluded(e)));
+  const leaders = top?.entries ?? [];
+  const skipped = entries.filter(excluded);
+  const outcome = !top ? 'Round ended' : solo ? 'Your result' : leaders.length > 1 ? 'Joint winners' : 'Winner';
   useEffect(() => {
+    if (!top) return;
     import('@/src/services/AudioManager').then(({ AudioManager }) => AudioManager.play('success')).catch(() => {});
   }, []);
   const share = async () => {
     try {
       await Share.share({ message: [
-        `${winner ? winner.name + ' won' : 'Finished'} ${shareGameName} on 8Playo!`,
-        winner ? 'Score: ' + winner.primary : '',
+        `${shareGameName} on 8Playo! · ${outcome}`,
+        ...leaders.map(entry => `${entry.name} · ${entry.primary}`),
         'Play with friends → https://8playo.com',
       ].filter(Boolean).join('\n') });
     } catch {}
@@ -59,33 +65,32 @@ export function ResultsScoreboard({
       <View accessible={false} style={styles.podium}>
         {[24, 40, 16].map((height, i) => <View key={i} style={{ width: 12, height, borderRadius: 3, backgroundColor: i === 1 ? '#68E8A8' : '#35495A' }} />)}
       </View>
-      <Text style={styles.eyebrow}>{badgeLabel}</Text>
+      <Text style={styles.eyebrow}>{solo ? 'SOLO' : badgeLabel}</Text>
       <Text style={styles.title}>{title}</Text>
-      {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+      {!!subtitle && !!top && <Text style={styles.subtitle}>{subtitle}</Text>}
     </View>
-    {winner ? <View testID="results-winner" style={styles.winner}>
-      <View style={styles.winnerHeading}><Text style={styles.rank}>01</Text><Text style={styles.eyebrow}>WINNER</Text></View>
-      <Text style={[styles.winnerName, winner.nameColor ? { color: winner.nameColor } : null]}>{winner.name}</Text>
-      <Text style={styles.score}>{winner.primary}</Text>
-      {!!winner.secondary && <Text style={styles.subtitle}>{winner.secondary}</Text>}
-    </View> : <View style={styles.winner}>
-      <Text style={styles.title}>Round Ended</Text>
-      <Text style={styles.subtitle}>No completed scores recorded this round.</Text>
-    </View>}
-    {completed.slice(1).map((entry, i) => <View key={entry.id} style={styles.row}>
-      <Text style={styles.rank}>{String(i + 2).padStart(2, '0')}</Text>
+    {top ? <View testID="results-winner" style={styles.winner}>
+      <Text style={styles.eyebrow}>{outcome.toUpperCase()}</Text>
+      {leaders.map(entry => <View key={entry.id} style={{ alignItems: 'center', gap: 6 }}>
+        {!solo && <Text style={[styles.winnerName, entry.nameColor ? { color: entry.nameColor } : null]}>{entry.name}</Text>}
+        <Text style={styles.score}>{entry.primary}</Text>
+        {!!entry.secondary && <Text style={styles.subtitle}>{entry.secondary}</Text>}
+      </View>)}
+    </View> : <Text style={styles.subtitle}>No completed scores recorded this round.</Text>}
+    {others.map(group => group.entries.map(entry => <View key={entry.id} style={styles.row}>
+      <Text style={styles.rank}>{String(group.rank).padStart(2, '0')}</Text>
       <View style={styles.rowBody}>
         <Text style={[styles.name, entry.nameColor ? { color: entry.nameColor } : null]}>{entry.name}</Text>
         <Text style={styles.metric}>{entry.primary}</Text>
         {!!entry.secondary && <Text style={styles.detail}>{entry.secondary}</Text>}
       </View>
-    </View>)}
-    {!!skipped.length && <Text style={styles.eyebrow}>DID NOT PLAY / SKIPPED</Text>}
+    </View>))}
+    {!!skipped.length && <Text style={styles.eyebrow}>UNRANKED</Text>}
     {skipped.map(entry => <View key={entry.id} style={styles.row}>
       <Text style={styles.rank}>—</Text>
       <View style={styles.rowBody}><Text style={styles.name}>{entry.name}</Text>
         <Text style={styles.detail}>{entry.secondary || 'Skipped turn'}</Text>
-      </View><Text style={styles.skipped}>Skipped</Text>
+      </View><Text style={styles.skipped}>{entry.unrankedReason || 'Skipped'}</Text>
     </View>)}
     <View style={styles.actions}>
       {!!onPlayAgain && <TouchableOpacity accessibilityRole="button" style={styles.primaryButton} onPress={onPlayAgain}>
@@ -116,7 +121,7 @@ const styles = StyleSheet.create({
   name: { color: '#E8EEF7', fontSize: 16, fontWeight: '700' },
   metric: { color: '#FFFFFF', fontSize: 19, fontWeight: '600' },
   detail: { color: '#AAB8CC', fontSize: 13, lineHeight: 19 },
-  skipped: { color: '#C3AD94', fontSize: 12 },
+  skipped: { color: '#C3AD94', fontSize: 14, flexShrink: 1 },
   actions: { gap: 10, marginTop: 12 },
   primaryButton: { minHeight: 56, padding: 16, borderRadius: 16, backgroundColor: '#F1F5FA', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   buttonText: { color: '#10151E', fontSize: 17, fontWeight: '700', textAlign: 'center', flexShrink: 1 },

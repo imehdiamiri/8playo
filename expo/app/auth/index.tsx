@@ -13,7 +13,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Typography } from '../../src/theme/Colors';
@@ -30,6 +31,7 @@ if (Platform.OS === 'ios') {
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [isLogin, setIsLogin] = useState(mode !== 'signup');
@@ -44,7 +46,14 @@ export default function AuthScreen() {
     signUp,
     signInWithApple,
     signInWithGoogle,
+    signInAnonymously,
+    currentUser,
   } = useAuthStore();
+
+  const [openingLocal, setOpeningLocal] = useState(false);
+  React.useEffect(() => {
+    if (openingLocal && currentUser?.uid === 'guest_local') router.replace('/');
+  }, [openingLocal, currentUser?.uid, router]);
 
   const handleSubmit = () => {
     const trimmedUser = username.trim();
@@ -79,22 +88,30 @@ export default function AuthScreen() {
             <View style={styles.heroSection}>
               <Image source={require('@/assets/images/8playo-logo.png')} style={{ width: 220, height: 52 }} resizeMode="contain" />
               <Text style={styles.appSubtitle}>
-                Create an account or sign in,{'\n'}earn rewards & play with friends
+                Free party games, all on one phone.
               </Text>
             </View>
 
-            {/* Social Buttons */}
+            <TouchableOpacity accessibilityRole="button" testID="play-as-guest"
+              style={styles.guestCTA} disabled={isBusy}
+              onPress={() => { Keyboard.dismiss(); setOpeningLocal(true); void signInAnonymously(); }}>
+              <Ionicons name="play" size={22} color="#fff" />
+              <Text style={styles.guestText}>{currentUser?.isAnonymous ? 'Back to games' : 'Play without an account'}</Text>
+            </TouchableOpacity>
+            <Text style={styles.guestHint}>{Platform.OS === 'web'
+              ? 'Play together on this device or sign in to your account.'
+              : 'Sign in to play online and add friends.'}</Text>
             <View style={styles.socialBlock}>
               {Platform.OS === 'ios' && (
-                <TouchableOpacity
-                  style={styles.socialBtn}
-                  disabled={isBusy}
-                  onPress={() => signInWithApple().catch(() => {})}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="logo-apple" size={20} color={Colors.white} />
-                  <Text style={styles.socialBtnText}>Continue with Apple</Text>
-                </TouchableOpacity>
+                <View pointerEvents={isBusy ? 'none' : 'auto'} style={isBusy && styles.primaryBtnDisabled}>
+                  <AppleAuthentication.AppleAuthenticationButton
+                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                    buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+                    cornerRadius={16}
+                    style={{ width: '100%', height: 60 }}
+                    onPress={() => { if (!isBusy) signInWithApple().catch(() => {}); }}
+                  />
+                </View>
               )}
 
               <TouchableOpacity
@@ -144,7 +161,7 @@ export default function AuthScreen() {
                     accessibilityLabel="Username or email"
                     selectionColor={Colors.blue}
                     placeholder="Username or email"
-                    placeholderTextColor="rgba(255,255,255,0.3)"
+                    placeholderTextColor="#BDC2D2"
                     autoCapitalize="none"
                     autoCorrect={false}
                     textContentType="username"
@@ -162,7 +179,7 @@ export default function AuthScreen() {
                     accessibilityLabel="Password"
                     selectionColor={Colors.blue}
                     placeholder="Password"
-                    placeholderTextColor="rgba(255,255,255,0.3)"
+                    placeholderTextColor="#BDC2D2"
                     secureTextEntry={!showPassword}
                     textContentType={isLogin ? 'password' : 'newPassword'}
                     value={password}
@@ -292,7 +309,7 @@ const styles = StyleSheet.create({
   // ─── Hero ───
   heroSection: {
     alignItems: 'center',
-    marginBottom: 32,
+    marginBottom: 20,
     marginTop: 12,
   },
   appIconWrapper: {
@@ -315,9 +332,15 @@ const styles = StyleSheet.create({
     color: Colors.white,
     marginBottom: 8,
   },
+  guestCTA: {
+    minHeight: 60, borderRadius: 16, padding: 14, flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#285CD6',
+  },
+  guestText: { fontSize: 18, fontWeight: '700', flexShrink: 1, color: '#FFF', textAlign: 'center' },
+  guestHint: { color: '#BCC4D8', fontSize: 14, lineHeight: 20, marginTop: 24, marginBottom: 12, textAlign: 'center' },
   appSubtitle: {
     fontSize: 15,
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: '#BCC4D8',
     textAlign: 'center',
     lineHeight: 21,
   },
@@ -405,7 +428,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   toggleTextLeft: {
-    color: 'rgba(255, 255, 255, 0.45)',
+    color: '#B8BECE',
     fontSize: 14,
   },
   toggleTextRight: {
@@ -427,7 +450,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
   dividerText: {
-    color: 'rgba(255, 255, 255, 0.3)',
+    color: '#B8BECE',
     fontSize: 13,
     fontWeight: '500',
     paddingHorizontal: 16,
@@ -459,24 +482,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     textAlign: 'center',
   },
-  socialBtn: {
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    borderWidth: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    gap: 10,
-  },
-  socialBtnText: {
-    color: Colors.white,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-
   // ─── Footer ───
   footerSection: {
     alignItems: 'center',
@@ -484,29 +489,13 @@ const styles = StyleSheet.create({
     marginTop: 'auto',
     paddingTop: 8,
   },
-  guestBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-  },
-  guestText: {
-    color: 'rgba(255, 255, 255, 0.5)',
-    fontSize: 15,
-    fontWeight: '500',
-  },
-  hintText: {
-    color: 'rgba(255, 255, 255, 0.25)',
-    fontSize: 12,
-  },
   legalRow: {
     flexDirection: 'row',
     gap: 12,
     marginTop: 4,
   },
   legalLink: {
-    color: 'rgba(255, 255, 255, 0.35)',
+    color: '#B8BECE',
     fontSize: 12,
     fontWeight: '500',
   },

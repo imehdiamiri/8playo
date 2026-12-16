@@ -1,6 +1,7 @@
 import { AudioManager } from '@/src/services/AudioManager';
 import { SecondaryPlayerLabel, useGameActivity } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
+import { elapsedMs } from '@/src/utils/partyRounds';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSequence, withTiming } from 'react-native-reanimated';
@@ -45,6 +46,7 @@ export function MemoryPathSession({ session }: Props) {
   const [highlightIndex, setHighlightIndex] = useState<number | null>(null);
   const shakeAnim = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeAnim.value }] }));
+  const startedAt = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pendingTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const finishing = useRef(false);
@@ -60,12 +62,13 @@ export function MemoryPathSession({ session }: Props) {
 
   const players = session.players;
   const player = players[playerIndex];
-  const stepsToFind = Math.max(0, path.length - 2);
+  const stepsToFind = Math.max(0, path.length - 1);
   const stepsFound = Math.max(0, progress - 1);
 
   useEffect(() => {
     if (phase === 'playing') {
-      timerRef.current = setInterval(() => setElapsed(p => +(p + 0.1).toFixed(1)), 100);
+      startedAt.current = performance.now();
+      timerRef.current = setInterval(() => setElapsed(elapsedMs(startedAt.current) / 1000), 100);
     }
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [phase]);
@@ -150,6 +153,8 @@ export function MemoryPathSession({ session }: Props) {
       if (newProg >= path.length) {
         finishing.current = true;
         registerSkip(null);
+        const timeMs = elapsedMs(startedAt.current);
+        setElapsed(timeMs / 1000);
         // Complete!
         if (timerRef.current) clearInterval(timerRef.current);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); AudioManager.play('scoreUp', 0.6);
@@ -174,7 +179,7 @@ export function MemoryPathSession({ session }: Props) {
             setHighlightIndex(null);
             later(() => {
               setIsAnimating(false);
-              setResults(prev => [...prev, { playerId: player.id, timeMs: elapsed * 1000, attempts, finished: true, progress: newProg }]);
+              setResults(prev => [...prev, { playerId: player.id, timeMs, attempts: attempts + 1, finished: true, progress: newProg }]);
               if (playerIndex + 1 >= players.length) setPhase('results');
               else setPhase('playerComplete');
             }, 400);
@@ -198,11 +203,12 @@ export function MemoryPathSession({ session }: Props) {
         if (remaining <= 0) {
           finishing.current = true;
           registerSkip(null);
-          // Out of attempts — fail this player
+          const timeMs = elapsedMs(startedAt.current);
+          if (timerRef.current) clearInterval(timerRef.current);
           later(() => {
             setWrongTile(null);
             if (timerRef.current) clearInterval(timerRef.current);
-            setResults(prev => [...prev, { playerId: player.id, timeMs: elapsed * 1000, attempts: attempts + 1, finished: false, progress }]);
+            setResults(prev => [...prev, { playerId: player.id, timeMs, attempts: attempts + 1, finished: false, progress: stepsFound }]);
             if (playerIndex + 1 >= players.length) setPhase('results');
             else setPhase('playerComplete');
           }, 500);
@@ -342,7 +348,9 @@ export function MemoryPathSession({ session }: Props) {
       <GamePlayerCompleteView
         prevPlayerName={players[playerIndex]?.displayName}
         nextPlayerName={players[playerIndex + 1]?.displayName || 'Next Player'}
-        prevResultLine={`Completed in ${formatTime(elapsed)}`}
+        prevResultLine={results[playerIndex]?.finished
+          ? `Completed in ${formatTime(elapsed)}`
+          : `Out of tries · ${results[playerIndex]?.progress ?? 0} correct steps`}
         onReady={() => { setPlayerIndex(i => i+1); handleStart(); }}
         accentColor="#00C7BE"
       />
@@ -374,11 +382,12 @@ export function MemoryPathSession({ session }: Props) {
             id: player.id,
             name: player.displayName ?? 'Player',
             isSkipped,
+            rankKey: [result?.timeMs ?? 0],
+            unrankedReason: !isFinished && result?.attempts ? 'Out of tries' : undefined,
             primary: isFinished ? `${(result!.timeMs / 1000).toFixed(1)}s` : 'Skipped',
-            secondary: isFinished ? `${result!.attempts} tries` : (result && result.progress > 0 ? `${result.progress} steps reached` : 'Did not finish'),
+            secondary: isFinished ? `${result!.attempts} tries` : (result?.attempts ? `${result.progress} correct steps` : 'Skipped turn'),
           }))}
-          title={players.length > 1 ? 'Final Rankings' : 'Complete!'}
-          subtitle={players.length > 1 ? undefined : 'Great memory!'}
+          title={players.length > 1 ? 'Final Rankings' : results[0]?.finished ? 'Complete!' : 'Round ended'}
           shareGameName="Memory Path"
           onPlayAgain={() => {
             setPlayerIndex(0);

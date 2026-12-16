@@ -51,7 +51,9 @@ export function WebInstallGate({ children, onboardingComplete, settingsReady }: 
     } catch { setHint('Follow the two steps above to add 8Playo.'); }
     finally { setPrompt(null); setInstalling(false); }
   };
-  if (!status || !settingsReady) return <View style={styles.canvas} />;
+  // The root owns loading and recovery. Do not swallow its retry button.
+  if (!settingsReady) return <>{children}</>;
+  if (!status) return <View style={styles.canvas} />;
   if (!needsInstallGuide(status.installed, status.seen, status.returningFromGoogle, onboardingComplete)) return <>{children}</>;
   return <ScrollView testID="web-safe-area-shell" style={styles.canvas} contentContainerStyle={styles.page}>
     <Image source={require('@/assets/images/icon.png')} style={styles.appIcon} />

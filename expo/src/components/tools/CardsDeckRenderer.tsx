@@ -1,4 +1,3 @@
-import { Colors } from '@/src/theme/Colors';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { View, Text, ScrollView, StyleSheet, Animated, Easing, AccessibilityInfo, PanResponder, useWindowDimensions, Pressable, Platform, Modal, TextInput, KeyboardAvoidingView, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,19 +21,46 @@ const CARDS_BY_CATEGORY: Record<string, PartyCard[]> = (() => {
   return out;
 })();
 
-let BlurView: any = null;
-if (Platform.OS === 'ios') {
-  try { BlurView = require('expo-blur').BlurView; } catch {}
-}
-
 const SWIPE_OUT_DURATION = 420;
 // Stable fan silhouettes: clearly separate sheets without reordering them
 // when a real face is promoted. Keep the spread within narrow phone gutters.
 const DECK_BACK_POSES = [
   { x: -9, y: 20, angle: '-4deg', scale: 0.96 },
   { x: 9, y: 14, angle: '4deg', scale: 0.98 },
-  { x: 0, y: 8, angle: '-1deg', scale: 0.99 },
 ];
+
+interface GestureConfig {
+  locked: () => boolean;
+  reducedMotion: boolean;
+  currentIndex: number;
+  threshold: number;
+  swipe: (direction: 'left' | 'right') => void;
+  reset: () => void;
+}
+
+// Keep one responder through the gesture. Only commit fresh callbacks and
+// dimensions after React commits the corresponding card and its layout.
+function createDeckGesture(position: Animated.ValueXY) {
+  let config: GestureConfig | undefined;
+  const { panHandlers } = PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_event, gesture) =>
+      !!config && !config.locked() && Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+    onPanResponderGrant: () => { if (config && !config.locked()) position.stopAnimation(); },
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_event, { dx }) => {
+      if (!config || config.locked() || config.reducedMotion) return;
+      position.setValue({ x: config.currentIndex === 0 ? Math.min(0, dx) : dx, y: 0 });
+    },
+    onPanResponderRelease: (_event, { dx }) => {
+      if (!config || config.locked()) return;
+      if (Math.abs(dx) > config.threshold) config.swipe(dx > 0 ? 'right' : 'left');
+      else config.reset();
+    },
+    onPanResponderTerminate: () => config?.reset(),
+  });
+  return { panHandlers, configure(next: GestureConfig) { config = next; } };
+}
 
 interface Props {
   categoryId: CardCategory;
@@ -43,19 +69,21 @@ interface Props {
 export function CardsDeckRenderer({ categoryId }: Props) {
   const insets = useSafeAreaInsets();
   const category = CardCategoryInfo[categoryId];
-  const [selectedSubtype, setSelectedSubtype] = useState<string | null>(null);
+  const [selectedSubtype, setSelectedSubtype] = useState<CardSubtype | null>(null);
   const [language, setLanguage] = useState<CardLanguage | null>(null);
   const [availableDeckHeight, setAvailableDeckHeight] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const transitionRef = useRef(false);
   const generationRef = useRef(0);
-  const reducedMotion = useRef(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   
   const [isAddModalVisible, setIsAddModalVisible] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const localEdit = useRef(false);
   const [newCardText, setNewCardText] = useState('');
 
   const { savedCardIds, toggleCard, isCardSaved } = useSavedCardsStore();
-  const { customCards, addCustomCard } = useCustomCardsStore();
+  const { customCards, addCustomCard, removeCustomCard } = useCustomCardsStore();
 
   // Saving a card outside Favorites must not reshuffle the active deck.
   const favoriteIds = categoryId === CardCategory.Favorites ? savedCardIds : null;
@@ -84,27 +112,29 @@ export function CardsDeckRenderer({ categoryId }: Props) {
 
   const [deck, setDeck] = useState<PartyCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
-  const currentIndexRef = useRef(currentIndex);
-  currentIndexRef.current = currentIndex;
   const deckLengthRef = useRef<number>(0);
-  const position = useRef(new Animated.ValueXY()).current;
+  const [position] = useState(() => new Animated.ValueXY());
   const [shuffleVersion, setShuffleVersion] = useState(0);
   const avoidRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted) reducedMotion.current = value; });
-    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', value => { reducedMotion.current = value; });
-    return () => { mounted = false; listener.remove(); generationRef.current++; position.stopAnimation(); };
+    AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted) setReducedMotion(value); });
+    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion);
+    return () => { mounted = false; listener.remove(); position.stopAnimation(); };
   }, [position]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const generation = ++generationRef.current;
+    // Synchronous edits preserve the current order. Other changes get a
+    // fresh deal and invalidate any animation from the previous deck.
+    if (localEdit.current) {
+      localEdit.current = false;
+      return;
+    }
     transitionRef.current = true;
-    setIsTransitioning(true);
     position.stopAnimation();
     position.setValue({ x: 0, y: 0 });
-    setDeck([]);
     let cards = categoryCards;
     if (selectedSubtype) cards = cards.filter(c => c.subtype === selectedSubtype);
     const avoid = avoidRef.current;
@@ -117,7 +147,7 @@ export function CardsDeckRenderer({ categoryId }: Props) {
       transitionRef.current = false;
       setIsTransitioning(false);
     });
-    return () => { generationRef.current++; position.stopAnimation(); };
+    return () => { generationRef.current = generation + 1; position.stopAnimation(); };
   }, [categoryCards, categoryId, selectedSubtype, shuffleVersion, position]);
 
   // Reset only after the next card has committed, before painting. No 16ms timer
@@ -125,7 +155,6 @@ export function CardsDeckRenderer({ categoryId }: Props) {
   useLayoutEffect(() => {
       position.setValue({ x: 0, y: 0 });
       transitionRef.current = false;
-      setIsTransitioning(false);
   }, [currentIndex, position]);
 
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -138,58 +167,32 @@ export function CardsDeckRenderer({ categoryId }: Props) {
   const swipeThreshold = cardWidth * 0.3;
   const swipeOutDistance = cardWidth * 1.5;
 
-  const swipeThresholdRef = useRef(swipeThreshold);
-  swipeThresholdRef.current = swipeThreshold;
-
-  const swipeOutDistanceRef = useRef(swipeOutDistance);
-  swipeOutDistanceRef.current = swipeOutDistance;
-
-  const forceSwipeRef = useRef<(direction: 'left' | 'right') => void>(() => {});
-  const resetPositionRef = useRef<() => void>(() => {});
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_e, g) => !transitionRef.current && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
-      onPanResponderGrant: () => { if (!transitionRef.current) position.stopAnimation(); },
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_event, gesture) => {
-        if (transitionRef.current) return;
-        position.setValue({ x: currentIndexRef.current === 0 ? Math.min(0, gesture.dx) : gesture.dx, y: 0 });
-      },
-      onPanResponderRelease: (_event, gesture) => {
-        const threshold = swipeThresholdRef.current;
-        if (gesture.dx > threshold) {
-          forceSwipeRef.current('right');
-        } else if (gesture.dx < -threshold) {
-          forceSwipeRef.current('left');
-        } else {
-          resetPositionRef.current();
-        }
-      },
-      onPanResponderTerminate: () => {
-        resetPositionRef.current();
-      },
-    })
-  ).current;
+  const [panResponder] = useState(() => createDeckGesture(position));
 
   const forceSwipe = (direction: 'left' | 'right') => {
     if (transitionRef.current) return;
     const nextIndex = navigateCardIndex(currentIndex, deckLengthRef.current, direction);
     if (nextIndex === currentIndex) { resetPosition(); return; }
-    if (currentIndex >= deckLengthRef.current) { setCurrentIndex(nextIndex); return; }
+    if (reducedMotion || currentIndex >= deckLengthRef.current) { setCurrentIndex(nextIndex); return; }
     transitionRef.current = true;
     setIsTransitioning(true);
     const generation = generationRef.current;
-    const distance = swipeOutDistanceRef.current;
+    const distance = swipeOutDistance;
     const x = direction === 'right' ? distance : -distance;
     Animated.timing(position, {
       toValue: { x, y: 0 },
-      duration: reducedMotion.current ? 0 : SWIPE_OUT_DURATION,
+      duration: SWIPE_OUT_DURATION,
       easing: Easing.inOut(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     }).start(({ finished }) => {
-      if (!finished || generation !== generationRef.current) return;
+      if (generation !== generationRef.current) return;
+      if (!finished) {
+        position.setValue({ x: 0, y: 0 });
+        transitionRef.current = false;
+        setIsTransitioning(false);
+        return;
+      }
+      setIsTransitioning(false);
       setCurrentIndex(nextIndex);
     });
   };
@@ -198,22 +201,40 @@ export function CardsDeckRenderer({ categoryId }: Props) {
     if (transitionRef.current) return;
     Animated.timing(position, {
       toValue: { x: 0, y: 0 },
-      duration: reducedMotion.current ? 0 : 240,
+      duration: reducedMotion ? 0 : 240,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     }).start();
   };
 
-  forceSwipeRef.current = forceSwipe;
-  resetPositionRef.current = resetPosition;
+  useLayoutEffect(() => {
+    panResponder.configure({
+      locked: () => transitionRef.current,
+      currentIndex, reducedMotion, threshold: swipeThreshold,
+      swipe: forceSwipe, reset: resetPosition,
+    });
+  });
+
+  const beginDeal = () => {
+    transitionRef.current = true;
+    setIsTransitioning(true);
+    setDeck([]);
+  };
+  const chooseFilter = (filter: CardSubtype | null) => {
+    if (transitionRef.current || selectedSubtype === filter) return;
+    beginDeal();
+    setSelectedSubtype(filter);
+  };
 
   const handleShuffle = () => {
+    if (transitionRef.current) return;
     avoidRef.current = deck[currentIndex]?.id;
+    beginDeal();
     setShuffleVersion(value => value + 1);
   };
 
   const handleAddCard = () => {
-    if (!newCardText.trim()) return;
+    if (!newCardText.trim() || transitionRef.current || localEdit.current) return;
 
     let subtype = CardSubtype.Personal;
     if (categoryId === CardCategory.Act) subtype = CardSubtype.Dare;
@@ -226,22 +247,51 @@ export function CardsDeckRenderer({ categoryId }: Props) {
     const newCard: PartyCard = {
       id: `custom-${Date.now()}`,
       category: categoryId,
-      subtype,
+      subtype: selectedSubtype ?? subtype,
       text: newCardText.trim(),
       isSpicy: false,
     };
 
+    localEdit.current = true;
+    deckLengthRef.current++;
+    setDeck(prev => [...prev.slice(0, currentIndex), newCard, ...prev.slice(currentIndex)]);
     addCustomCard(newCard);
     setNewCardText('');
     setIsAddModalVisible(false);
-    handleShuffle();
+  };
+
+  const removeFromDeck = (id: string) => {
+    if (selectedSubtype && deck.length === 1) {
+      chooseFilter(null);
+      return;
+    }
+    localEdit.current = true;
+    deckLengthRef.current = deck.length - 1;
+    setDeck(prev => prev.filter(card => card.id !== id));
+    setCurrentIndex(index => Math.max(0, Math.min(index, deck.length - 2)));
   };
 
   const handleSave = () => {
-    if (currentIndex >= deck.length) return;
-    const currentCard = deck[currentIndex];
-    toggleCard(currentCard.id);
+    if (transitionRef.current || localEdit.current || currentIndex >= deck.length) return;
+    const { id } = deck[currentIndex];
+    if (categoryId === CardCategory.Favorites) removeFromDeck(id);
+    toggleCard(id);
   };
+
+  const handleDelete = () => {
+    setDeleteId(null);
+    if (!deleteId || transitionRef.current || localEdit.current || deck[currentIndex]?.id !== deleteId) return;
+    if (!customCards.some(card => card.id === deleteId)) return;
+    removeFromDeck(deleteId);
+    if (isCardSaved(deleteId)) toggleCard(deleteId);
+    removeCustomCard(deleteId);
+  };
+
+  const previousOpacity = position.x.interpolate({
+    inputRange: [0, swipeThreshold],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
 
   const nextOpacity = position.x.interpolate({
     inputRange: [-swipeThreshold, 0],
@@ -251,10 +301,12 @@ export function CardsDeckRenderer({ categoryId }: Props) {
   const renderFilters = () => {
     const content = (
       <View style={styles.filtersInner}>
-        <View style={styles.chipsWrap}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsWrap}>
           <Pressable
+            testID="cards-filter-all" accessibilityRole="button"
+            disabled={isTransitioning} accessibilityState={{ selected: !selectedSubtype }}
             style={[styles.chip, !selectedSubtype && styles.chipActive]}
-            onPress={() => setSelectedSubtype(null)}
+            onPress={() => chooseFilter(null)}
           >
             <Text style={[styles.chipText, !selectedSubtype && styles.chipTextActive]}>All</Text>
           </Pressable>
@@ -262,29 +314,22 @@ export function CardsDeckRenderer({ categoryId }: Props) {
             const active = selectedSubtype === subtype;
             return (
               <Pressable
-                key={subtype}
+                key={subtype} testID={`cards-filter-${subtype}`} accessibilityRole="button"
+                disabled={isTransitioning} accessibilityState={{ selected: active }}
                 style={[styles.chip, active && styles.chipActive]}
-                onPress={() => setSelectedSubtype(active ? null : subtype)}
+                onPress={() => chooseFilter(active ? null : subtype)}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{subtype}</Text>
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
       </View>
     );
 
     return (
       <View style={styles.filtersContainer}>
-        {BlurView ? (
-          <BlurView intensity={40} tint="dark" style={styles.filtersBlur}>
-            {content}
-          </BlurView>
-        ) : (
-          <View style={[styles.filtersBlur, { backgroundColor: 'rgba(20,20,30,0.85)' }]}>
-            {content}
-          </View>
-        )}
+        {content}
       </View>
     );
   };
@@ -297,15 +342,15 @@ export function CardsDeckRenderer({ categoryId }: Props) {
       return (
         <View style={[styles.emptyDeck, { width: cardWidth, height: cardHeight }]} testID="cards-empty-deck">
           <IconSymbol name="sparkle.magnifyingglass" size={48} color="rgba(255,255,255,0.3)" />
-          <Text style={styles.emptyTextTitle}>No more cards</Text>
-          <Text style={styles.emptyText}>Change your filters or shuffle to start over.</Text>
+          <Text style={styles.emptyTextTitle}>{deck.length ? 'No more cards' : 'No saved cards yet'}</Text>
+          <Text style={styles.emptyText}>{deck.length ? 'Shuffle to start over.' : 'Tap the star on a card to save it here.'}</Text>
           {deck.length > 0 && <Pressable testID="deck-previous-button" accessibilityRole="button" style={styles.shuffleAgain} onPress={() => forceSwipe('right')}>
             <Text style={styles.shuffleAgainText}>Previous card</Text>
           </Pressable>}
-          <Pressable style={styles.shuffleAgain} onPress={handleShuffle}>
+          {deck.length > 0 && <Pressable style={styles.shuffleAgain} accessibilityRole="button" onPress={handleShuffle}>
             <IconSymbol name="shuffle" size={16} color="black" />
             <Text style={styles.shuffleAgainText}>Shuffle deck</Text>
-          </Pressable>
+          </Pressable>}
         </View>
       );
     }
@@ -313,7 +358,7 @@ export function CardsDeckRenderer({ categoryId }: Props) {
     // Fixed deck layers never get new offsets when the index commits. Only
     // the outgoing face and the real destination face move; no tail card is
     // inserted at a different visible position after the animation finishes.
-    const layerCount = Math.min(3, deck.length - 1);
+    const layerCount = Math.min(DECK_BACK_POSES.length, deck.length - 1);
     const backgrounds = DECK_BACK_POSES.slice(0, layerCount).map((pose, index) => (
       <Animated.View key={`back-${index}`} testID={`deck-back-${index}`} pointerEvents="none"
         accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden
@@ -377,6 +422,9 @@ export function CardsDeckRenderer({ categoryId }: Props) {
           {active && <Animated.View pointerEvents="none" style={[styles.stamp, styles.stampLike, { opacity: nextOpacity }]}>
             <Text style={styles.stampText}>NEXT</Text>
           </Animated.View>}
+          {active && currentIndex > 0 && <Animated.View pointerEvents="none" style={[styles.stamp, styles.stampPrevious, { opacity: previousOpacity }]}>
+            <Text style={styles.stampText}>PREV</Text>
+          </Animated.View>}
         </Animated.View>
       );
     });
@@ -405,12 +453,12 @@ export function CardsDeckRenderer({ categoryId }: Props) {
             style={[styles.nextButton, { flex: 1, opacity: currentIndex === 0 ? 0.3 : 1 }]}
             onPress={() => forceSwipe('right')}>
             <IconSymbol name="arrow.left" size={18} color="black" />
-            <Text style={styles.nextButtonText}>Previous</Text>
+            <Text style={styles.nextButtonText} numberOfLines={1} adjustsFontSizeToFit>Previous</Text>
           </Pressable>
           {/* Center: Next */}
           <Pressable 
             accessibilityRole="button"
-            testID="deck-next-button"
+            testID="deck-next-button" accessibilityLabel="Next card"
             disabled={isTransitioning}
             style={[styles.nextButton, { flex: 1 }]}
             onPress={() => forceSwipe('left')}
@@ -419,18 +467,28 @@ export function CardsDeckRenderer({ categoryId }: Props) {
             <IconSymbol name="arrow.right" size={18} color="black" />
           </Pressable>
         </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-            <Pressable testID="deck-shuffle-button" accessibilityRole="button" accessibilityLabel="Shuffle deck" style={styles.actionButton} onPress={handleShuffle}>
+          <View style={[styles.actionBar, isTransitioning && { opacity: 0.55 }]}>
+            <Pressable testID="deck-shuffle-button" disabled={isTransitioning} accessibilityRole="button" accessibilityLabel="Shuffle deck" style={styles.actionButton} onPress={handleShuffle}>
               <IconSymbol name="shuffle" size={20} color="white" />
             </Pressable>
             {categoryId !== CardCategory.Favorites && (
-              <Pressable style={styles.actionButton} onPress={() => setIsAddModalVisible(true)} hitSlop={8}>
+              <Pressable testID="deck-add-button" accessibilityRole="button" accessibilityLabel="Add custom card"
+                disabled={isTransitioning} style={styles.actionButton} onPress={() => setIsAddModalVisible(true)}>
                 <IconSymbol name="plus" size={22} color="white" />
               </Pressable>
             )}
-            <Pressable style={styles.actionButton} onPress={handleSave} hitSlop={8}>
+            <Pressable testID="deck-save-button" accessibilityRole="button"
+              accessibilityLabel={isSaved ? 'Remove from favorites' : 'Save to favorites'}
+              accessibilityState={{ selected: isSaved }} disabled={isTransitioning}
+              style={styles.actionButton} onPress={handleSave}>
               <IconSymbol name={isSaved ? 'star.fill' : 'star'} size={22} color={isSaved ? category.accentColor : 'white'} />
             </Pressable>
+            {customCards.some(card => card.id === currentCard.id) && (
+              <Pressable testID="deck-delete-button" accessibilityRole="button" accessibilityLabel="Delete custom card"
+                disabled={isTransitioning} style={styles.actionButton} onPress={() => setDeleteId(currentCard.id)}>
+                <IconSymbol name="trash" size={20} color="#FFBDB8" />
+              </Pressable>
+            )}
           </View>
       </View>
     );
@@ -444,10 +502,28 @@ export function CardsDeckRenderer({ categoryId }: Props) {
       </View>
       {renderActionBar()}
 
+      <Modal transparent visible={deleteId !== null} animationType="none" onRequestClose={() => setDeleteId(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent} accessibilityViewIsModal>
+            <Text style={styles.modalTitle}>Delete this card?</Text>
+            <Text style={styles.modalSubtitle}>This also removes it from Favorites. You cannot undo this.</Text>
+            <View style={styles.modalButtons}>
+              <Pressable accessibilityRole="button" testID="cancel-card-delete" style={[styles.modalButton, styles.cancelButton]}
+                onPress={() => setDeleteId(null)}>
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" testID="confirm-card-delete" style={[styles.modalButton, { backgroundColor: '#C53647' }]}
+                onPress={handleDelete}>
+                <Text style={styles.submitButtonText}>Delete</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <Modal
         visible={isAddModalVisible}
         transparent={true}
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setIsAddModalVisible(false)}
       >
         <Pressable 
@@ -460,9 +536,10 @@ export function CardsDeckRenderer({ categoryId }: Props) {
           >
             <Pressable style={styles.modalContent} onPress={(e) => e.stopPropagation()}>
               <Text style={styles.modalTitle}>Add Custom Card</Text>
-              <Text style={styles.modalSubtitle}>Create your own custom prompt for {category?.title || 'this category'}.</Text>
+              <Text style={styles.modalSubtitle}>{category.title}{selectedSubtype ? ` · ${selectedSubtype}` : ''}</Text>
               
               <TextInput
+                testID="custom-card-prompt" accessibilityLabel="Card prompt"
                 style={styles.input}
                 placeholder="Type your card prompt here..."
                 placeholderTextColor="rgba(255,255,255,0.4)"
@@ -484,8 +561,8 @@ export function CardsDeckRenderer({ categoryId }: Props) {
                   <Text style={styles.cancelButtonText}>Cancel</Text>
                 </TouchableOpacity>
                 
-                <TouchableOpacity 
-                  style={[styles.modalButton, styles.submitButton, { backgroundColor: category?.accentColor || '#FFF' }]} 
+                <TouchableOpacity testID="confirm-card-add" disabled={!newCardText.trim()} accessibilityRole="button"
+                  style={[styles.modalButton, styles.submitButton, { backgroundColor: '#285CC5', opacity: newCardText.trim() ? 1 : 0.5 }]}
                   onPress={handleAddCard}
                 >
                   <Text style={styles.submitButtonText}>Add Card</Text>
@@ -508,7 +585,7 @@ function CardFace({ card, category, language, onLanguage, active = false }: { ca
         <Text style={styles.cornerText}>{card.subtype.toUpperCase()}</Text>
       </View>
       <ScrollView style={{ flex: 1, zIndex: 2 }} contentContainerStyle={styles.cardContent} nestedScrollEnabled>
-        <Text testID={active ? 'card-english-text' : `card-preview-text-${card.id}`} style={styles.cardText}>{card.text}</Text>
+        <Text accessibilityLiveRegion={active ? 'polite' : 'none'} testID={active ? 'card-english-text' : `card-preview-text-${card.id}`} style={styles.cardText}>{card.text}</Text>
         <CardTranslationText cardId={card.id} language={language} active={active} />
       </ScrollView>
       {/* Keep the same content/controls mounted behind the front card: adding
@@ -557,10 +634,9 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     alignSelf: 'center',
   },
-  filtersBlur: {
-    paddingVertical: 10,
-  },
   filtersInner: {
+    paddingVertical: 4,
+    backgroundColor: '#161924',
     gap: 10,
     width: '100%',
     alignSelf: 'center',
@@ -568,11 +644,11 @@ const styles = StyleSheet.create({
   chipsWrap: {
     paddingHorizontal: 12,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    rowGap: 8,
   },
   chip: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 22,
@@ -677,9 +753,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   cardCorner: {
-    position: 'absolute',
-    top: 18,
-    left: 20,
+    marginTop: 12,
+    marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -699,7 +774,7 @@ const styles = StyleSheet.create({
   cardContent: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingTop: 54,
+    paddingTop: 12,
     paddingBottom: 20,
     justifyContent: 'center',
     alignItems: 'center',
@@ -756,9 +831,9 @@ const styles = StyleSheet.create({
     borderColor: '#22C55E',
     transform: [{ rotate: '-14deg' }],
   },
-  stampNope: {
+  stampPrevious: {
     right: 24,
-    borderColor: '#EF4444',
+    borderColor: '#4776E9',
     transform: [{ rotate: '14deg' }],
   },
   stampText: {
@@ -832,6 +907,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   nextButtonText: {
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '600',
     color: 'black',

@@ -45,8 +45,8 @@ test.each(['4/4','3/4','6/8','8/8'])('Metronome %s waits through listening and s
  await act(async()=>jest.advanceTimersByTime(plan.audibleMs));
  expect(button().props.disabled).toBe(false);
  await act(async()=>jest.advanceTimersByTime(plan.targetMs-plan.audibleMs+125));
- const tap=button().props.onPress;
- await act(async()=>{tap();tap();});
+ const {onPressIn, onPress}=button().props;
+ await act(async()=>{onPressIn(); jest.advanceTimersByTime(400); onPress();});
  expect(JSON.stringify(screen.toJSON())).toContain('125 ms late');
  await act(async()=>jest.advanceTimersByTime(5000));
  expect(screen.root.findAllByProps({testID:'drum-challenge-next-attempt'})).toHaveLength(1);
@@ -84,12 +84,10 @@ test('Color Trap completes both players and shows final results',async()=>{
  await act(async()=>screen.root.findByProps({testID:'color-trap-ready-button'}).props.onPress());
  await act(async()=>jest.advanceTimersByTime(21000));
  expect(screen.root.findByType('Complete').props.nextPlayerName).toBe('Bob');
+ expect(screen.root.findByType('Complete').props.nextHint).toMatch(/Don’t tap .+ · 20s/);
  await act(async()=>screen.root.findByType('Complete').props.onReady());
  await act(async()=>jest.advanceTimersByTime(21000));
- expect(screen.root.findByType('Complete').props.finalTurn).toBe(true);
- expect(screen.root.findByType('Complete').props.prevPlayerName).toBe('Bob');
- expect(screen.root.findByType('Complete').props.prevResultLine).toContain('forbidden-color taps');
- await act(async()=>screen.root.findByType('Complete').props.onReady());
+ expect(screen.root.findByType('Results').props.results).toHaveLength(2);
  expect(screen.root.findAllByType('Complete')).toHaveLength(0);
  expect(screen.root.findAllByType('Results')).toHaveLength(1);
  await act(async()=>screen.unmount());
