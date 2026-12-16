@@ -89,6 +89,7 @@ const assert = require('assert');
     console.log('Metronome only: no retired commercial recording is played PASS');
     for (const [tool,button,duration,loop] of [['bottle','bottle-spin-btn',1.3,false],['dice','dice-roll-btn',1.35,false],['wheel','wheel-spin-btn',.18,false]]) {
       await page.goto('https://layout.invalid/'+tool,{waitUntil:'networkidle0'});
+      if (tool === 'bottle') await click('bottle-no-names');
       await click(button);
       await page.waitForFunction((duration,loop)=>window.playedClips.some(c=>Math.abs(c.duration-duration)<.001 && c.loop===loop),{},duration,loop);
       console.log(tool+': actual recorded WAV playback PASS');

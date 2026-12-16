@@ -398,7 +398,7 @@ export function BeerBottleView({ width: w }: { width: number }) {
   const h = w * 2.4;
 
   return (
-    <View style={{
+    <View style={Platform.OS === 'web' ? { filter: 'drop-shadow(0px 6px 9px rgba(0,0,0,0.55))' } : {
       shadowColor: 'black',
       shadowOffset: { width: 0, height: 6 },
       shadowOpacity: 0.55,

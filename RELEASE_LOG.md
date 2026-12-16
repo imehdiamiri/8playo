@@ -1,5 +1,11 @@
 # Release log
 
+### December 16, 2026 — Bottle on the web
+
+- Checkpoint `checkpoint/web-bottle-modes-77239c5`. Retain the original bottle artwork. With names requires two players. No names spins freely by touch or button, hides the roster and result, and preserves the list while switching back. Avoid a rectangular shadow around the bottle on the web.
+- One-off Expo export, `node scripts/verify-web-tools.cjs` and the seven toolsFlow Jest cases passed. Checked 8, 16 and 30 players, edit locks, anonymous spin, restoration and touch at 320 × 568, 390 × 844 and 844 × 390 in local Chrome. The shadow refinement followed the geometry test.
+- Web Hosting target https://8playo.com/bottle. No update to native releases or backend. Other visual options stay separate for review.
+
 ### December 16, 2026 — S4–S18 web review
 
 - Checkpoint `checkpoint/web-screens-cf74d0a`. Implemented the selected introduction, setup, recording, color, sound, Tools, card, timer, bottle, friends, profile, sign-in and nickname patterns. See DESIGN_GUIDE.md v1.1. The separate shared-screen experiments remain proposals. Preserved all 16 selected covers and G/R behavior. Fixed the Memory Path restore override and a late web timer scroll event after preset selection.

@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   Keyboard,
   Platform,
+  Pressable,
 } from 'react-native';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,7 +55,9 @@ export default function BottleToolScreen() {
   const toolAudio = useToolAudio('bottle');
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height } = useWindowDimensions();
-  const compact = web && height < 700;
+  const compact = web && height < 800;
+  const [noNames, setNoNames] = useState(false);
+  const [freeSize, setFreeSize] = useState(0);
   const [names, setNames] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
@@ -64,6 +67,16 @@ export default function BottleToolScreen() {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const bottleAngle = useSharedValue(0);
+  const needsNames = web && !noNames && names.length < 2;
+  const chooseMode = (next: boolean) => {
+    if (locked.current || next === noNames) return;
+    Keyboard.dismiss();
+    setError('');
+    setSelectedIndex(null);
+    bottleAngle.set(0);
+    setNoNames(next);
+    Haptics.selectionAsync();
+  };
   const onRotationTick = () => toolAudio.tick();
   useAnimatedReaction(() => Math.floor(bottleAngle.value / 90), (value, previous) => {
     if (previous !== null && value !== previous) runOnJS(onRotationTick)();
@@ -107,7 +120,7 @@ export default function BottleToolScreen() {
   }, [toolAudio]);
 
   const spin = useCallback(() => {
-    if (locked.current) return;
+    if (locked.current || needsNames) return;
     const generation = ++spinId.current;
     locked.current = true;
     setError('');
@@ -117,7 +130,7 @@ export default function BottleToolScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     toolAudio.begin(8000);
 
-    const hasNames = names.length > 0;
+    const hasNames = !noNames && names.length > 0;
     const target = hasNames ? Math.floor(Math.random() * names.length) : 0;
     const perSlice = hasNames ? 360 / names.length : 0;
     const baseRotations = (Math.floor(Math.random() * 5) + 10) * 360;
@@ -133,10 +146,12 @@ export default function BottleToolScreen() {
       duration: 8000,
       easing: Easing.bezier(0.15, 0.45, 0.2, 1.0),
     }, finished => { if (finished) runOnJS(onSpinDone)(target, hasNames, generation); }));
-  }, [names.length, bottleAngle, onSpinDone, toolAudio]);
+  }, [noNames, needsNames, names.length, bottleAngle, onSpinDone, toolAudio]);
 
   const viewport = screenWidth > 0 ? screenWidth : 390;
-  const bottleSize = web ? Math.min(viewport - 16, compact ? Math.max(292, height - 300) : 448) : Math.min(viewport * 0.85, 360);
+  const bottleSize = web
+    ? Math.min(viewport - 16, 448, Math.max(208, height - (compact ? 344 : 464) - insets.bottom - insets.top))
+    : Math.min(viewport * 0.85, 360);
   const ring = bottleRing(bottleSize, names.length);
   const radius = web ? ring.radius : bottleSize / 2 - 44;
 
@@ -149,9 +164,64 @@ export default function BottleToolScreen() {
     </View>
   );
 
+  const spinButton = (
+    <View style={[styles.bottomArea, { paddingBottom: compact ? insets.bottom + 8 : Math.max(28, insets.bottom + 12) }]}>
+      <TouchableOpacity
+        testID="bottle-spin-btn"
+        accessibilityRole="button"
+        onPress={spin}
+        disabled={isSpinning || needsNames}
+        activeOpacity={0.8}
+        style={[styles.spinButtonWrapper, (isSpinning || needsNames) && { opacity: 0.6 }]}
+      >
+        <LinearGradient
+          colors={web ? [WebDesign.primary, '#6035C6'] : ['#FF2D55', '#AF52DE']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.spinButton}
+        >
+          <IconSymbol name="arrow.triangle.2.circlepath" size={18} color="white" />
+          <Text style={styles.spinButtonText}>{isSpinning ? 'Spinning...' : 'Spin'}</Text>
+        </LinearGradient>
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
     <View style={styles.container}>
       <AppBackgroundView />
+      {web && (
+        <View style={styles.modeBar}>
+          {[false, true].map(free => (
+            <TouchableOpacity key={String(free)} accessibilityRole="button" disabled={isSpinning}
+              testID={free ? 'bottle-no-names' : 'bottle-with-names'}
+              accessibilityState={{ selected: free === noNames, disabled: isSpinning }}
+              onPress={() => chooseMode(free)} style={[styles.mode, free === noNames && styles.activeMode]}>
+              <IconSymbol name={free ? 'scope' : 'person.2.fill'} size={19} color={free === noNames ? '#FFFFFF' : '#AAB8CD'} />
+              <Text style={[styles.modeText, free === noNames && { color: '#FFFFFF' }]}>{free ? 'No names' : 'With names'}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+      {noNames ? (
+        <View style={[styles.content, { flex: 1 }]}>
+          <View style={styles.spinArea} onLayout={({ nativeEvent: { layout } }) =>
+            setFreeSize(Math.max(0, Math.min(layout.width, layout.height) - 16))}>
+            {freeSize > 0 && (
+              <Pressable testID="bottle-free-area" accessibilityRole="button" accessibilityLabel="Spin the bottle"
+                onPress={spin} disabled={isSpinning}
+                style={[styles.wheelContainer, { width: freeSize, height: freeSize }]}>
+                <View pointerEvents="none" style={[styles.webRing, { width: freeSize, height: freeSize }]} />
+                <Animated.View pointerEvents="none" testID="bottle-free-rotor" style={[styles.bottleWrapper, bottleAnimatedStyle]}>
+                  {/* The diagonal of a 1:2.4 bottle is 2.6 times its width. */}
+                  <BeerBottleView width={freeSize / 2.6} />
+                </Animated.View>
+              </Pressable>
+            )}
+          </View>
+          {spinButton}
+        </View>
+      ) : (
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* Input Row */}
       <View style={[styles.inputContainer, compact && { paddingTop: 8 }]}>
@@ -251,41 +321,22 @@ export default function BottleToolScreen() {
       </View>
 
       {/* Empty hint */}
-      {names.length === 0 && (
-        <Text style={styles.emptyText}>Add names to spin the bottle</Text>
+      {(names.length === 0 || needsNames) && (
+        <Text style={[styles.emptyText, web && { color: '#AAB8CD' }]}>{web
+          ? names.length ? 'Add one more name' : 'Add at least two names'
+          : 'Add names to spin the bottle'}</Text>
       )}
-      {web && names.length > 0 && (!compact || selectedIndex !== null) && (
+      {web && !needsNames && (!compact || selectedIndex !== null) && (
         <Text testID={selectedIndex === null ? 'bottle-player-count' : 'bottle-selected-pill'} accessibilityLiveRegion="polite"
           style={[styles.playerCount, selectedIndex !== null && { color: WebDesign.success }]}>
           {selectedIndex === null ? `${names.length} ${names.length === 1 ? 'player' : 'players'}` : `Selected · ${names[selectedIndex]}`}
         </Text>
       )}
 
-      {/* Spin Button */}
-      <View style={[styles.bottomArea, { paddingBottom: compact ? insets.bottom + 8 : Math.max(28, insets.bottom + 12) }]}>
-        <TouchableOpacity
-          testID="bottle-spin-btn"
-          accessibilityRole="button"
-          onPress={spin}
-          disabled={isSpinning}
-          activeOpacity={0.8}
-          style={[styles.spinButtonWrapper, isSpinning && { opacity: 0.6 }]}
-        >
-          <LinearGradient
-            colors={web ? [WebDesign.primary, '#6035C6'] : ['#FF2D55', '#AF52DE']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.spinButton}
-          >
-            <IconSymbol name="arrow.triangle.2.circlepath" size={18} color="white" />
-            <Text style={styles.spinButtonText}>
-              {isSpinning ? 'Spinning...' : 'Spin'}
-            </Text>
-          </LinearGradient>
-        </TouchableOpacity>
-      </View>
+      {spinButton}
       {compact && suggestions}
       </ScrollView>
+      )}
     </View>
   );
 }
@@ -303,6 +354,15 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
+  modeBar: {
+    width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 16, gap: 6, flexDirection: 'row',
+  },
+  mode: {
+    minHeight: WebDesign.touchSize, flex: 1, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+    flexDirection: 'row', gap: 7, backgroundColor: '#171927', borderWidth: 1, borderColor: '#393D54',
+  },
+  activeMode: { borderColor: '#9F83EF', backgroundColor: '#39276A' },
+  modeText: { fontSize: 14, color: '#AAB8CD', fontWeight: '700' },
   inputContainer: {
     flexDirection: 'row',
     paddingHorizontal: 16,
@@ -408,7 +468,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.6,
+    shadowOpacity: web ? 0 : 0.6,
     shadowRadius: 16,
     elevation: 12,
   },

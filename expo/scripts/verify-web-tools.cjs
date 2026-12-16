@@ -99,8 +99,13 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
       console.log(width + ': timer selection, progress, pause, resume, cancel PASS');
     }
 
-    await page.setViewport({ width: 390, height: 844 });
+    const bottleViewport = async (width, height) => {
+      await page.setViewport({ width, height, hasTouch: true });
+      await delay(300);
+    };
+    await bottleViewport(390, 844);
     await visit('bottle', 'bottle-name-input');
+    const disabled = id => page.$eval(byId(id), el => el.getAttribute('aria-disabled') === 'true');
     const fillTo = async count => {
       const n = (await boxes(group('bottle-name-chip-'))).length;
       for (let i = n; i < count; i++) {
@@ -109,11 +114,15 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         await page.waitForSelector(byId('bottle-label-' + i));
       }
     };
+    assert(await disabled('bottle-spin-btn'), 'named mode starts disabled');
+    await fillTo(1);
+    assert(await disabled('bottle-spin-btn'), 'a second name is needed');
+    await fillTo(2);
+    assert(!(await disabled('bottle-spin-btn')));
     for (const n of [8, 16, 30]) {
       await fillTo(n);
       for (const [width, height] of [[320, 568], [390, 844], [1440, 900]]) {
-        await page.setViewport({ width, height });
-        await delay(300);
+        await bottleViewport(width, height);
         const labels = await boxes(group('bottle-label-'));
         assert.equal(labels.length, n);
         assert((await rect('bottle-spin-btn')).bottom <= height + 1, 'Spin visible at ' + width);
@@ -128,15 +137,55 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
           for (const b of labels.slice(i + 1)) assert(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
         });
         await capture(n === 8 ? 'bottle' : 'bottle-' + n);
+        if (n === 8 && width === 390) await capture('bottle-with-names');
       }
       console.log(n + ' players: bottle clearance and label spacing PASS');
     }
     await click('bottle-spin-btn');
+    await page.waitForSelector(byId('bottle-no-names') + '[aria-disabled="true"]');
     await page.waitForSelector(byId('bottle-selected-pill'));
     assert.match(await read('bottle-selected-pill'), /Friend \d+/);
+
+    const names = () => page.$$eval(group('bottle-name-chip-'), els => els.map(el => el.innerText));
+    const originalNames = await names();
+    const checkAnonymous = async () => {
+      const hidden = [group('bottle-label-'), group('bottle-name-chip-'), byId('bottle-name-input'),
+        byId('bottle-add-name-btn'), byId('bottle-player-count'), byId('bottle-selected-pill')];
+      assert.equal(await page.$(hidden.join(',')), null);
+      assert.doesNotMatch(await page.$eval('body', el => el.innerText), /Friend \d+|Add names|Selected ·/i);
+    };
+    await click('bottle-no-names');
+    await page.waitForSelector(byId('bottle-free-area'), { visible: true });
+    await checkAnonymous();
+    for (const [width, height] of [[320, 568], [844, 390], [390, 844]]) {
+      await bottleViewport(width, height);
+      const mode = await rect('bottle-no-names');
+      const area = await rect('bottle-free-area');
+      const spin = await rect('bottle-spin-btn');
+      assert(Math.abs(area.width - area.height) <= 1 && Math.abs(area.left + area.width / 2 - width / 2) < 2);
+      assert(area.top >= mode.bottom - 1 && area.bottom <= spin.top + 1 && spin.bottom <= height + 1,
+        'free spin controls fit the screen at ' + width);
+      // Use untransformed dimensions, even if the previous spin ended at an angle.
+      const rotor = await page.$eval(byId('bottle-free-rotor'), el => [el.offsetWidth, el.offsetHeight]);
+      assert(rotor[1] >= area.height * 0.75 && Math.hypot(...rotor) <= area.width + 2,
+        'large bottle clears the edges during rotation at ' + width);
+      await capture('bottle-no-names');
+    }
+    const rotor = byId('bottle-free-rotor');
+    const initialTransform = await page.$eval(rotor, el => getComputedStyle(el).transform);
+    await page.tap(byId('bottle-free-area'));
+    await page.waitForSelector(byId('bottle-with-names') + '[aria-disabled="true"]');
+    assert(await disabled('bottle-spin-btn'));
+    await page.waitForFunction((selector, initial) => getComputedStyle(document.querySelector(selector)).transform !== initial,
+      { timeout: 2500 }, rotor, initialTransform);
+    await page.waitForSelector(byId('bottle-spin-btn') + ':not([aria-disabled="true"])');
+    await checkAnonymous();
+    await click('bottle-with-names');
+    await page.waitForSelector(byId('bottle-name-input'), { visible: true });
+    assert.deepEqual(await names(), originalNames, 'switching back restores the full roster');
     await click('bottle-remove-0');
     assert.equal(await read('bottle-player-count'), '29 players');
     assert.deepEqual(errors, []);
-    console.log('Spin and player removal PASS');
+    console.log('Named spin, anonymous touch spin, roster restoration and player removal PASS');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
