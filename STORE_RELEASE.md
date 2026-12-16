@@ -1,5 +1,10 @@
 # 8Playo store publication
 
+## December 16, 2026 — current device test versions
+
+- iOS 1.4.0 (19) is assigned to 8Playo Internal QA in TestFlight and saved in [the distribution draft](https://appstoreconnect.apple.com/apps/6825284815/distribution/ios/version/inflight). Open online and relaunch for the `a0afe63` fixes. Keep manual release. Complete the physical-device and review evidence checklist below before submitting.
+- Android 1.4.0 (11) is available to the designated internal tester on Google Play. The production track is inactive and closed testing is unchanged. Test the Play installation and include `a0afe63` or later in the next candidate. The embedded build contains the approved UI but predates the two navigation and step-count fixes.
+
 ## December 16, 2026 — store handoff for the illustrated library
 
 - The approved home design is embedded in `ee0e052`. Build 18 needs to download and reopen to display it. Build 19 is the first iOS binary with all 16 covers, raised menu and the two studios at first launch. The later `a0afe63` session exit and step count fixes are JS-only.

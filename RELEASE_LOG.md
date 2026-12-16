@@ -1,5 +1,11 @@
 # Release log
 
+### December 16, 2026 — TestFlight 19 and Play internal 11 delivered
+
+- Supersedes the queue snapshot below. Both signed builds embed `ee0e052` with all 16 illustrated, outlined tiles, the compact menu and both studio interfaces. [Web](https://8playo.com/), SDK 58 Expo Go and compatible iOS updates remain on `a0afe63` as recorded below. No additional hosting or backend deployment.
+- EAS submission `a50da7cb-2771-4dbb-8317-56d82cec0aed` for iOS build `fb37e442-8dce-4dad-a5fd-dbdf1f8f99ca` reached [TestFlight 1.4.0 (19)](https://appstoreconnect.apple.com/apps/6825284815/testflight/ios/68a98dd0-d0a1-4583-9bb4-df4a30e83dc3). Apple finished processing. Confirmed 8Playo Internal QA assigned. Updated and saved the build selection and review notes on version 1.4.0 to 19. Status Prepare for Submission, manual release. No App Review submission. Physical iPhone QA, the requested video, store media and final disclosure checks remain open.
+- Android EAS build `5a6c2fc3-fad6-40c6-93a2-68c9c51f4b65` finished. AAB 93,100,817 bytes, SHA-256 `a53fcf65999ba1a08cc7df801db548e590cb5ff18c2db0f065da3c3a2f5a8838`. ZIP CRC, bundletool validate, package/version, signature comparison to 9 and 16 cover checks passed. Replaced draft artifact 9 with 11 only. [Play internal testing](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/tracks/internal-testing) confirmed “Available to internal testers” for 1.4.0 (11). No Alpha or production rollout. No standalone Android OTA to the shared 1.4.0 runtime. Include the later history and Memory Path count fixes in the next Android binary and verify a Play-installed copy.
+
 ### December 16, 2026 — session exit delivery receipts
 
 - 15:33 UTC store snapshot: TestFlight upload of 19 and Android 11 build both `IN_QUEUE` in EAS. No duplicate requests. Apple 18 was the latest confirmed processed build, with 8Playo Internal QA and the manual-release draft configured. Google published production availability for 178 targets. The production track is inactive. Play internal testing has one authorized tester selected, with 9 still a draft pending the 11 artifact. No public store submission. Physical iPhone video and Play-installed QA remain pending.
