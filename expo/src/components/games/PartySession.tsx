@@ -309,6 +309,37 @@ function MissionHold({ reveal, hide }: { reveal: () => void; hide: () => void })
   </button>;
 }
 
+// Chromium may discard the next click after a fast swipe off the reveal
+// control. Only accept a fresh, stationary tap on the enabled pass button.
+function MissionPass({ label, disabled, advance }: { label: string; disabled: boolean; advance: () => void }) {
+  const touch = useRef<{ id: number; x: number; y: number } | null>(null);
+  const fallback = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(fallback.current), [disabled]);
+  const passed = useRef(false);
+  function pass() {
+    clearTimeout(fallback.current);
+    if (passed.current || disabled) return;
+    passed.current = true;
+    advance();
+  }
+  return <View onPointerDown={({ nativeEvent: e }) => {
+    clearTimeout(fallback.current);
+    touch.current = !disabled && e.isPrimary && e.pointerType === 'touch'
+      ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  }} onPointerCancel={() => { touch.current = null; }}
+    onPointerUp={({ nativeEvent: e }) => {
+      const start = touch.current;
+      touch.current = null;
+      // Let the browser deliver its click first. Swapping the control at
+      // pointerup would let WebKit click Start timer through the last pass.
+      if (start?.id === e.pointerId && Math.hypot(start.x - e.clientX, start.y - e.clientY) < 10) {
+        fallback.current = setTimeout(pass, 400);
+      }
+    }}>
+    <Button id="mission-hide" label={label} secondary disabled={disabled} onPress={pass}/>
+  </View>;
+}
+
 type MissionPhase = 'handoff' | 'private' | 'ready' | 'playing' | 'review' | 'reveal' | 'results';
 
 function SecretMission({ session, replay }: Props) {
@@ -394,9 +425,9 @@ function SecretMission({ session, replay }: Props) {
       <MissionHold key={turn} reveal={() => {
         AudioManager.play('tileFlip', 0.55); setSeen(true); setPhase('private');
       }} hide={hide}/>
-      <Button key={'pass-' + turn} id="mission-hide" secondary disabled={!seen || visible}
+      <MissionPass key={'pass-' + turn} disabled={!seen || visible}
         label={last ? 'Hide & finish' : 'Hide & pass to ' + session.players[turn + 1].displayName}
-        onPress={() => {
+        advance={() => {
           AudioManager.play('cardSlide', 0.55);
           setSeen(false); setTurn(last ? 0 : turn + 1); setPhase(last ? 'ready' : 'handoff');
         }}/>

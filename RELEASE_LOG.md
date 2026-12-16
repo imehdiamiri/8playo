@@ -4,7 +4,8 @@
 
 - Checkpoint `checkpoint/web-iphone-55ecee6` on `codex/party-webkit-cloud`. The phone tap count could carry over from Setup or the previous player's handoff. Scope duplicate protection to the current control and player. Refresh clocks on visibility changes and cover a private mission on pagehide.
 - Show player information below narrow illustrations. Compact the three results screens on short viewports and put replay beside the results in landscape. Added a Cloud handoff guide and repeatable WebKit and Chromium modes to the offline game suite.
-- Local web export, TypeScript, 22 focused Jest checks and 3 deployment scope checks passed. Tested countdown, judgement, timers, scores, replay and confirmed exits with an intercepted test identity. WebKit 26.5 in phone viewports, mobile Chromium and Puppeteer ran on Windows. A separate three-minute mission timeout completed. No real iPhone, hardware keyboard, live Firebase login or physical Safari test.
+- Local web export, TypeScript, 23 focused Jest checks and 3 deployment scope checks passed. Tested countdown, judgement, timers, scores, replay and confirmed exits with an intercepted test identity. WebKit 26.5 in phone viewports, mobile Chromium and Puppeteer ran on Windows. A separate three-minute mission timeout completed. No real iPhone, hardware keyboard, live Firebase login or physical Safari test.
+- A fast drag off the reveal button could suppress Chromium's following click. Only a fresh stationary touch on the enabled pass control can supply a missing click. Let the original click finish first to prevent it from hitting Start timer on WebKit. Short portrait guides keep the action clear of navigation.
 - Web target https://8playo.com only. No backend, mobile build, OTA or store releases. The existing iOS ads configuration warning remains a native-release check.
 
 ### December 16, 2026 — Recurring cast on new web covers

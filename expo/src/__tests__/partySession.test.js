@@ -193,6 +193,46 @@ test('Secret Mission ignores a double click on Hide and covers an open card on t
   }
 });
 
+test('passing after a swipe requires a fresh tap and never advances twice', async () => {
+  await mount('secret_mission', 3);
+  const pointer = (x = 20) => ({
+    nativeEvent: { pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: x, clientY: 20 },
+  });
+  const control = () => screen.root.findAllByType('View').find(node => node.props.onPointerUp).props;
+  const tap = async () => act(async () => {
+    const handlers = control();
+    handlers.onPointerDown(pointer());
+    handlers.onPointerUp(pointer());
+  });
+  await tap();
+  await hold();
+  const first = find('mission-text').props.children;
+  await release();
+  await act(async () => {
+    control().onPointerDown(pointer());
+    control().onPointerCancel();
+    control().onPointerUp(pointer());
+    control().onPointerDown(pointer());
+    control().onPointerUp(pointer(90));
+  });
+  await hold();
+  expect(find('mission-text').props.children).toBe(first);
+  await release();
+  const click = find('mission-hide').props.onPress;
+  await tap();
+  expect(find('mission-hide').props.disabled).toBe(false);
+  await act(async () => click({ nativeEvent: { detail: 1 } }));
+  await advance(500);
+  expect(find('mission-hide').props.disabled).toBe(true);
+  await hold();
+  expect(find('mission-text').props.children).not.toBe(first);
+  await release();
+  await tap();
+  await advance(500);
+  expect(find('mission-hide').props.disabled).toBe(true);
+  expect(peek()).toBeDefined();
+});
+
 test('Secret Mission hides on pointer cancellation, lost capture and keyboard release', async () => {
   await mount('secret_mission', 3);
   await press('mission-hide');

@@ -29,23 +29,23 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
   const heightLeft = height - bottom - insets.top - 66;
   const split = width >= 680 || (width >= 520 && width > height);
   const landscape = split && heightLeft < 400;
-  const tight = landscape && heightLeft < 190;
   const compact = landscape || (!split && heightLeft < 590);
   // Reserve the tab bar plus enough space to keep all three steps and the
   // single action visible on phones. Long text can still scroll at high zoom.
   const maxArtHeight = split
     ? heightLeft - (landscape ? 78 : 12)
     : heightLeft - (canPlaySolo ? 128 : 76) - (compact ? 183 : width < 360 ? 305 : 281);
-  const artWidth = Math.max(tight ? 122 : 144, Math.floor(maxArtHeight * ratio));
+  const artWidth = Math.max(landscape && heightLeft < 190 ? 122 : 144, Math.floor(maxArtHeight * ratio));
   // Keep the clue visible when the player label would cover most of a small image.
   const caption = Math.min(artWidth, width - 32) < 280 &&
     ['mind_sync', 'wrong_answers_only', 'secret_mission'].includes(game.id);
+  const tight = landscape ? heightLeft < 190 : caption && heightLeft < 355;
   const widthLimit = split ? 880 : 460;
   const steps = webGameGuides[game.id];
 
   const instructions = (
     <View testID="game-detail-instructions" style={{ gap: tight ? 4 : compact ? 7 : 14 }}>
-      {!landscape && <Text accessibilityRole="header" style={styles.heading}>How to play</Text>}
+      {!landscape && !tight && <Text accessibilityRole="header" style={styles.heading}>How to play</Text>}
       {steps.map(([title, detail], i) => (
         <View key={title} testID={`instruction-step-${i + 1}`} style={styles.step}>
           <View style={[styles.badge, compact && styles.smallBadge, tight && styles.tinyBadge]}>
