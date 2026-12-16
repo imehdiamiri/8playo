@@ -77,7 +77,18 @@ test('a muted profile requires an explicit opt-in, actual playback, and supports
   await press('sound-match-play-target-button');
   expect(byId('sound-match-ready-button').props.disabled).toBe(false);
   await press('sound-match-ready-button');
+  const pitch = byId('sound-match-slider-track');
+  expect(pitch.props.formatValue).toBeUndefined();
+  await press('sound-match-freq-up-button');
+  expect(playWebTone.mock.calls.at(-1)[0]).toBe(441);
+  await press('sound-match-freq-down-button');
+  expect(playWebTone.mock.calls.at(-1)[0]).toBe(440);
   await press('sound-match-submit-button');
+  expect(JSON.stringify(screen.toJSON())).not.toMatch(/Hz/);
+  await press('sound-match-replay-target');
+  expect(playWebTone.mock.calls.at(-1)[0]).toBe(playWebTone.mock.calls[1][0]);
+  await press('sound-match-replay-guess');
+  expect(playWebTone.mock.calls.at(-1)[0]).toBe(440);
   expect(screen.root.findByType('MatchShare').props.game).toBe('Sound Match');
   expectCompactSoloResult('sound');
   await press('sound-match-continue-button');

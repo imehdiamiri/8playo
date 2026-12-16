@@ -8,7 +8,7 @@ jest.mock('react-native', () => ({
 }));
 jest.mock('../theme/Colors', () => ({ Colors: { red: '#f00', green: '#0f0', yellow: '#ff0' } }));
 jest.mock('@/components/ui/icon-symbol', () => ({ IconSymbol: 'Icon' }));
-jest.mock('../components/LiquidGlass', () => ({ LiquidGlass: 'Glass' }));
+jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'Gradient' }));
 jest.mock('../utils/platform', () => ({ isWeb: false }));
 jest.mock('expo-sharing', () => ({}));
 jest.mock('../utils/browserMediaAdapter', () => ({ revokeWebAudioUrl: jest.fn(), getWebAudioContext: () => null }));
@@ -58,7 +58,7 @@ test('native source and mimic reversal produce playable WAVs; replay and Retry k
   };
   try {
     await press('p1-record'); await press('p1-record');
-    expect(button('p1-record').props.disabled).toBe(true);
+    expect(screen.root.findAllByProps({ testID: 'reverse-singing-p1-record' })).toHaveLength(0);
     await press('p1-play-reverse');
     expect(mockSounds.at(-1).uri).toBe('file:///take-1_reversed.wav');
     expect(mockSounds.at(-1).playAsync).toHaveBeenCalled();
@@ -83,7 +83,7 @@ test('native source and mimic reversal produce playable WAVs; replay and Retry k
     await press('retry');
     expect(playing.unloadAsync).toHaveBeenCalled();
     expect(button('p1-record').props.disabled).toBeFalsy();
-    expect(button('p2-result').props.disabled).toBe(true);
+    expect(screen.root.findAllByProps({ testID: 'reverse-singing-p2-result' })).toHaveLength(0);
     expect(mockMode).toHaveBeenCalledWith({ allowsRecordingIOS: false, playsInSilentModeIOS: true, playThroughEarpieceAndroid: false });
   } finally { await act(async () => screen.unmount()); }
 });
@@ -106,6 +106,6 @@ test('Retry cancels pending slow preparation and cannot start stale audio', asyn
     await press('retry');
     await act(async () => { release({ exists: false }); await pending; });
     expect(mockSounds).toHaveLength(before);
-    expect(button('p1-play-slow').props.disabled).toBe(true);
+    expect(screen.root.findAllByProps({ testID: 'reverse-singing-p1-play-slow' })).toHaveLength(0);
   } finally { await act(async () => screen.unmount()); }
 });

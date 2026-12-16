@@ -25,23 +25,27 @@ export function GameSlider({ label, value, min, max, onChange, onComplete, onDra
   renderTrack, thumbColor, testID }: {
   label: string; value: number; min: number; max: number; onChange: (value: number) => void;
   onComplete?: (value: number) => void; onDraggingChange: (value: boolean) => void;
-  formatValue: (value: number) => string; renderTrack: () => React.ReactNode; thumbColor: string; testID: string;
+  formatValue?: (value: number) => string; renderTrack: () => React.ReactNode; thumbColor: string; testID: string;
 }) {
-  const compact = useCompactGame();
+  const compact = useCompactGame() && !!formatValue;
   const [width, setWidth] = useState(1);
   const responders = useSliderDrag({ axis: 'x', length: width, value, min, max, onChange, onComplete, onDraggingChange });
   return <View style={[s.slider, compact && s.sliderCompact]}>
     <View style={[s.labelRow, compact && s.labelCompact]}>
       <Text style={s.label}>{label}</Text>
-      {!compact && <Text style={s.value}>{formatValue(value)}</Text>}
+      {!compact && formatValue && <Text style={s.value}>{formatValue(value)}</Text>}
     </View>
     <View style={{ flex: compact ? 1 : undefined, marginHorizontal: 16 }}>
       <View testID={testID} onLayout={e => setWidth(e.nativeEvent.layout.width)} {...responders}
         accessibilityRole="adjustable" role="slider" accessibilityLabel={label}
-        accessibilityValue={{ min, max, now: Math.round(value), text: formatValue(value) }}
+        accessibilityValue={{ min, max, now: Math.round(value), text: formatValue?.(value) ?? "Adjust by ear" }}
         aria-valuemin={min} aria-valuemax={max} aria-valuenow={Math.round(value)}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={e => onChange(Math.max(min, Math.min(max, value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
+        onAccessibilityAction={e => {
+          const next = Math.max(min, Math.min(max, value + (e.nativeEvent.actionName === 'increment' ? 1 : -1)));
+          onChange(next);
+          onComplete?.(next);
+        }}
         {...(Platform.OS === 'web' ? { tabIndex: 0, onKeyDown: (nativeEvent: Parameters<NonNullable<React.ComponentProps<typeof View>['onKeyDown']>>[0]) => {
           // react-native-web supplies a DOM keyboard event; RN's strict API uses a native event type.
           const event = nativeEvent as unknown as React.KeyboardEvent;
@@ -58,25 +62,17 @@ export function GameSlider({ label, value, min, max, onChange, onComplete, onDra
         </View>
       </View>
     </View>
-    {compact && <Text style={[s.value, { width: 38, textAlign: 'right', fontSize: 12 }]}>{formatValue(value)}</Text>}
+    {compact && formatValue && <Text style={[s.value, { width: 38, textAlign: 'right', fontSize: 12 }]}>{formatValue(value)}</Text>}
   </View>;
 }
 
-export function MatchPreview({ color, frequency, onPlay, playing = false }: { color?: string; frequency?: number; onPlay?: () => void; playing?: boolean }) {
+export function MatchPreview({ color }: { color: string }) {
   const compact = useCompactGame();
   const height = useContext(MatchHeightContext);
   const swatchHeight = Math.max(76, Math.min(compact ? 200 : 300, height - (compact ? 292 : 472)));
-  if (color) return <View style={[s.preview, { flexDirection: 'column', alignItems: 'stretch', padding: compact ? 8 : 12, gap: 8 }]}>
+  return <View style={[s.preview, { flexDirection: 'column', alignItems: 'stretch', padding: compact ? 8 : 12, gap: 8 }]}>
     <View testID="color-match-guess-swatch" style={{ width: '100%', height: swatchHeight, borderRadius: 14, backgroundColor: color, borderWidth: 1, borderColor: '#FFFFFF33' }} />
     <Text style={[s.previewLabel, { fontSize: compact ? 13 : 14 }]}>Your color</Text>
-  </View>;
-  return <View style={[s.preview, { padding: compact ? 4 : 16, minHeight: compact ? 52 : 96 }]}>
-    <View testID="sound-match-freq-circle"><Text style={[s.frequency, { fontSize: compact ? 28 : 40 }]}>{frequency}<Text style={{ fontSize: 14, color: D.muted }}> Hz</Text></Text></View>
-    <View style={{ flex: 1, gap: 4 }}><Text style={s.previewLabel}>Your tone</Text>
-      {!compact && <Text style={{ color: D.muted, fontSize: 13 }}>Listen and fine-tune</Text>}
-    </View>
-    {onPlay && <Pressable testID="sound-match-play-guess-button" accessibilityRole="button" accessibilityLabel="Play your tone for 3 seconds" onPress={onPlay}
-      style={({ pressed }) => [s.play, { opacity: pressed ? .7 : 1 }]}><Text style={{ color: D.text, fontSize: 18 }}>{playing ? '♫' : '▶'}</Text></Pressable>}
   </View>;
 }
 
@@ -103,8 +99,6 @@ const s = StyleSheet.create({
   card: { borderRadius: D.radius, backgroundColor: D.surface, borderWidth: 1, borderColor: D.border },
   preview: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: D.radius, backgroundColor: '#20283A', borderWidth: 1, borderColor: '#3A4862' },
   previewLabel: { color: D.text, fontSize: 16, fontWeight: '700' },
-  frequency: { color: '#83E7D2', fontWeight: '700', fontVariant: ['tabular-nums'] },
-  play: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#34445C' },
   action: { backgroundColor: D.primary, borderRadius: D.buttonRadius, paddingHorizontal: 20, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center' },
   actionText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
   slider: { width: '100%', paddingVertical: 0 },

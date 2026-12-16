@@ -1,5 +1,20 @@
 # Release log
 
+### December 16, 2026 — Sound Match G and Reverse Singing H
+
+- Branch `codex/home-cover-selection`, draft PR #5. Recovery tag `checkpoint/2026-12-16-before-audio-ui` at `1c34e850`.
+- Replaced the Sound Match studio with a central listening control, horizontal ear-only tuning, fine adjustment and a separate submit action. Results support both replays without displaying a frequency. Kept the mute opt-in and existing scoring.
+- Split Reverse Singing into Record, Mimic and Compare. Added paired large reverse/record controls and preserved half-speed, restart, re-record and sharing. The bars are a decorative recording indicator, not a measured waveform.
+- Verified with `npm run typecheck`, targeted Jest (5 suites, 18 tests), static Expo web export and isolated Chromium using a test account fixture and synthetic microphone. Web export warns about the missing iOS ads ID. The iOS build config excludes that plugin.
+- No native dependency, runtime or backend changes. No public deployment URL, OTA or build ID for this draft. Physical iOS and Android checks remain pending.
+
+### December 16, 2026 — selected home game illustrations
+
+- Branch `codex/home-cover-selection`, recovery tag `checkpoint/2026-12-16-before-home-covers` at `745d951c`. Applied the revised 13 selections including Reaction Time E. The existing Reverse Singing, Sound Match and Memory Path tiles and all game-detail art remain unchanged. The separate audio UI study is outside this release.
+- Added 13 bundled WebP assets (249,592 bytes total) with source and selection records in `docs/home-cover-selections-2026-12-16.json`. The existing navigation button and game modes are preserved.
+- Passed Expo typecheck and 44 targeted Jest tests (homeGridHydration, modesAndIcons, gameLogic). Expo static web export passed. Isolated Chromium fixture checks at widths 320, 390, 768 and 1440 verified square cards, title fit, all 13 decoded asset hashes and three original tiles. Opened and returned from all 16 details at 390.
+- Pending review. No public URL, OTA, new binary, store submission or backend deployment in this batch. Shared component only, no native configuration or dependency changes. Device verification remains outstanding.
+
 ### December 16, 2026 — card gestures and overflow controls
 
 - Recovery tag `checkpoint/2026-12-16-before-card-topics` at `5cc7fb67`. Branch `codex/card-topic-scroll`. Design comparisons are separate previews, not release changes.

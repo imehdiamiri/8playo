@@ -1,14 +1,11 @@
 import { soundTargets } from '@/src/utils/matchTargets';
-import { MatchShare, GameSlider, GameActionButton, GameControlCard, MatchPreview } from './GameControls';
-import { GameDesign as D } from '@/src/theme/GameDesign';
-import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
-import { useGameActivity, GAME_UI } from './GameActivity';
-import { Colors } from '@/src/theme/Colors';
-import { MatchStudio } from './MatchStudio';
+import { MatchShare, GameSlider } from './GameControls';
+import { useGameActivity } from './GameActivity';
 import { compactResult, matchFeedback } from './MatchResultStyles';
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, Pressable, Dimensions, useWindowDimensions, TouchableOpacity, GestureResponderEvent, ScrollView } from 'react-native';
-import Animated, { FadeIn, FadeOut, SlideInRight, SlideOutLeft, useSharedValue, useAnimatedStyle, withTiming, withRepeat, withSequence, Easing } from 'react-native-reanimated';
+import { AudioStudio, studio } from './AudioStudio';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, withSequence, Easing } from 'react-native-reanimated';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import * as Haptics from '@/src/utils/safeHaptics';
@@ -156,47 +153,6 @@ function calculateAuditoryScore(target: number, guess: number): number {
 const FREQ_MIN = 200;
 const FREQ_MAX = 1000;
 
-// Sound Wave Bar helper component for premium animated audio visualizer
-function SoundWaveBar({ active, height, delay, color = '#FF2D55' }: { active: boolean; height: number; delay: number; color?: string }) {
-  const scale = useSharedValue(0.2);
-
-  useEffect(() => {
-    if (active) {
-      scale.value = withRepeat(
-        withSequence(
-          withTiming(1.0, { duration: 350 + (delay % 180), easing: Easing.inOut(Easing.ease) }),
-          withTiming(0.2, { duration: 350 + (delay % 180), easing: Easing.inOut(Easing.ease) })
-        ),
-        -1,
-        true
-      );
-    } else {
-      scale.value = withTiming(0.2);
-    }
-  }, [active]);
-
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ scaleY: scale.value }],
-    };
-  });
-
-  return (
-    <Animated.View
-      style={[
-        {
-          width: 5,
-          height: height,
-          backgroundColor: color,
-          borderRadius: 2.5,
-          marginHorizontal: 3,
-        },
-        animatedStyle,
-      ]}
-    />
-  );
-}
-
 export function SoundMatchSession({ session }: Props) {
   const players = session.players;
   const registerSkip = useRegisterSkip();
@@ -259,8 +215,9 @@ export function SoundMatchSession({ session }: Props) {
 
   const lastResult = guesses[guesses.length - 1];
 
-  const { height: viewportHeight } = useWindowDimensions();
-  const compact = viewportHeight < 800;
+  const [height, setHeight] = useState(460);
+  const compact = height < 590;
+  const short = height < 470;
   const feedbackConfig = lastResult && matchFeedback(lastResult.score);
 
   useEffect(() => {
@@ -409,7 +366,7 @@ export function SoundMatchSession({ session }: Props) {
   };
 
   // Live play: debounced auto-play while dragging the slider
-  const schedulePlayLive = useCallback((freq: number) => {
+  const schedulePlayLive = (freq: number) => {
     if (livePlayTimerRef.current) clearTimeout(livePlayTimerRef.current);
 
     // Only replay if frequency changed enough (> 8 Hz difference)
@@ -420,7 +377,7 @@ export function SoundMatchSession({ session }: Props) {
       lastPlayedFreqRef.current = freq;
       playFrequency(freq, 0.6, false);
     }, 80); // 80ms debounce — responsive but avoids overlapping
-  }, []);
+  };
 
   // Turn skipping logic
   useEffect(() => {
@@ -466,14 +423,6 @@ export function SoundMatchSession({ session }: Props) {
       registerSkip(null);
     };
   }, [phase, playerIdx, roundIdx, activePlayer, activeTargetFreq]);
-
-  // Clean up sound on unmount
-  useEffect(() => {
-    return () => {
-      stopActiveSound();
-      if (livePlayTimerRef.current) clearTimeout(livePlayTimerRef.current);
-    };
-  }, []);
 
   const handleStartMatch = async () => {
     if (!heardTarget || toneError) return;
@@ -605,701 +554,117 @@ export function SoundMatchSession({ session }: Props) {
     );
   }
 
-  if (phase === 'memorize' && !temporarySound && !useSettingsStore.getState().isSoundEnabled) {
-    return <MatchStudio kind="sound" step={0} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-      <View style={{ gap: 16 }}>
-        <Text style={st.sectionTitle}>Sound is off</Text>
-        <Text style={st.instructionsText}>Sound Match needs audio. Allow tones until you leave the game? Your profile setting will stay off.</Text>
-        <GameActionButton testID="sound-match-allow-tone" label="Allow game tones" onPress={() => setTemporarySound(true)} />
-      </View>
-    </MatchStudio>;
+  if (phase === 'results') {
+    return <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+      <ResultsScoreboard entries={scoreboardEntries} title="Final Leaderboard" shareGameName="Sound Match" onPlayAgain={playAgain} />
+    </ScrollView>;
   }
 
-  if (phase === 'memorize') {
-    return (
-      <MatchStudio kind="sound" step={0} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-        <View style={st.card} testID="sound-match-target-card">
-          <Text style={st.sectionTitle}>Target Tone</Text>
-          <Text style={st.countdownLabel}>Listen and memorize the pitch</Text>
-
-          <View style={st.visualizerContainer}>
-            <Animated.View style={[st.pulseRing, pulseAnimatedStyle]} />
-            <TouchableOpacity
-              onPress={() => playFrequency(activeTargetFreq, 3, true)}
-              style={[st.playBigButton, isPlayingTarget && st.playBigButtonActive]}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel={toneError ? 'Retry target tone' : 'Play target tone'}
-              testID="sound-match-play-target-button"
-            >
-              <LinearGradient
-                colors={['#FF2D55', '#D32F2F', '#9C27B0']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <IconSymbol name={isPlayingTarget ? 'waveform' : 'play.fill'} size={40} color="white" />
-            </TouchableOpacity>
-          </View>
-
-          {/* Symmetrical dynamic wave visualizer */}
-          <View style={st.visualizerWaveContainer}>
-            <SoundWaveBar active={isPlayingTarget} height={16} delay={0} />
-            <SoundWaveBar active={isPlayingTarget} height={28} delay={90} />
-            <SoundWaveBar active={isPlayingTarget} height={42} delay={180} />
-            <SoundWaveBar active={isPlayingTarget} height={52} delay={270} />
-            <SoundWaveBar active={isPlayingTarget} height={42} delay={360} />
-            <SoundWaveBar active={isPlayingTarget} height={28} delay={450} />
-            <SoundWaveBar active={isPlayingTarget} height={16} delay={540} />
-          </View>
-
-          <Text style={st.instructionsText}>
-            {toneError ? 'Could not play the tone. Tap Play to retry.' : isPlayingTarget ? 'Playing target frequency...' : 'Tap the button to play the tone'}
-          </Text>
-
-          <TouchableOpacity
-            disabled={!heardTarget || toneError}
-            style={[st.readyMatchButton, (!heardTarget || toneError) && { opacity: 0.45 }]}
-            onPress={handleStartMatch}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            testID="sound-match-ready-button"
-          >
-            <LinearGradient
-              colors={[Colors.blue, '#1D62CD']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={st.readyMatchButtonText}>I'm Ready to Match</Text>
-              <IconSymbol name="arrow.right" size={16} color="white" />
-            </View>
-          </TouchableOpacity>
-        </View>
-      </MatchStudio>
-    );
-  }
-
-  if (phase === 'recreate') {
-    return <MatchStudio scrollEnabled={!isDragging} kind="sound" step={1} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-      {toneError && <Text style={st.instructionsText}>Audio unavailable. Tap Play to retry.</Text>}
-      <MatchPreview frequency={Math.round(currentGuessFreq)} onPlay={() => playFrequency(currentGuessFreq, 3, false)} playing={isPlayingGuess} />
-      <GameControlCard>
-        <GameSlider label="Frequency" testID="sound-match-slider-track" value={currentGuessFreq} min={FREQ_MIN} max={FREQ_MAX}
-          formatValue={value => `${Math.round(value)}`} thumbColor="#5CD9C0" onDraggingChange={setIsDragging}
-          onChange={value => { const frequency = Math.round(value); setCurrentGuessFreq(frequency); schedulePlayLive(frequency); }}
-          onComplete={value => { if (livePlayTimerRef.current) clearTimeout(livePlayTimerRef.current); lastPlayedFreqRef.current = Math.round(value); void playFrequency(Math.round(value), 1, false); }}
-          renderTrack={() => <LinearGradient colors={['#305EA5', '#5CD9C0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 12, borderRadius: 6 }} />} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <Pressable testID="sound-match-freq-down-button" accessibilityRole="button" accessibilityLabel="Decrease frequency by 1 Hz"
-            onPress={() => adjustFreq(-1)} style={st.fineTuneBtn}><Text style={{ color: D.text, fontSize: 22 }}>−</Text></Pressable>
-          <Text style={{ color: D.muted, fontSize: 12 }}>Fine tune · 1 Hz</Text>
-          <Pressable testID="sound-match-freq-up-button" accessibilityRole="button" accessibilityLabel="Increase frequency by 1 Hz"
-            onPress={() => adjustFreq(1)} style={st.fineTuneBtn}><Text style={{ color: D.text, fontSize: 22 }}>+</Text></Pressable>
-        </View>
-      </GameControlCard>
-      <GameActionButton testID="sound-match-submit-button" onPress={handleSubmitGuess} />
-    </MatchStudio>;
-  }
-
-  if (phase === 'roundResult') {
-    const lastResult = guesses[guesses.length - 1];
-    const isGoodScore = lastResult.score >= 7.5;
-
-    const targetPct = (lastResult.targetFrequency - FREQ_MIN) / (FREQ_MAX - FREQ_MIN);
-    const guessPct = (lastResult.guessFrequency - FREQ_MIN) / (FREQ_MAX - FREQ_MIN);
-    const targetHue = targetPct * 270;
-    const guessHue = guessPct * 270;
-    const targetColor = `hsl(${Math.round(targetHue)}, 85%, 55%)`;
-    const guessColor = `hsl(${Math.round(guessHue)}, 85%, 55%)`;
-
-    return (
-      <MatchStudio kind="sound" step={2} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-        <View style={[st.roundResultCard, compact && compactResult.card]}>
-          {players.length > 1 && <Text style={st.roundResultPlayer}>{activePlayer?.displayName} · Result</Text>}
-
-          <View style={[st.scoreBubbleContainer, compact && compactResult.scoreRow]}>
-            <View style={[st.scoreBubble, compact && compactResult.bubble, { borderColor: isGoodScore ? Colors.green : Colors.orange }]}>
-              <Text style={[st.scoreValue, compact && compactResult.value]}>{lastResult.score.toFixed(2)}</Text>
-              <Text style={st.scoreMax}>/ 10</Text>
-            </View>
-
-            {/* Animated Feedback Badge */}
-            {feedbackConfig && (
-              <Animated.View style={[st.feedbackBadge, compact && compactResult.badge, animatedBadgeStyle, { backgroundColor: feedbackConfig.color + '15', borderColor: feedbackConfig.color }]}>
-                <IconSymbol name={feedbackConfig.icon as any} size={15} color={feedbackConfig.color} />
-                <Text style={[st.feedbackBadgeText, { color: feedbackConfig.color }]}>{feedbackConfig.text}</Text>
-              </Animated.View>
-            )}
-          </View>
-
-          {/* Frequency comparison bars */}
-          <View style={[st.comparisonContainer, compact && compactResult.comparison]}>
-            <View style={st.comparisonRow}>
-              <View style={st.comparisonLabelCol}>
-                <Text style={st.comparisonLabel}>Target</Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => playFrequency(activeTargetFreq, 3, true)}
-                style={[st.comparisonBar, { backgroundColor: `hsla(${Math.round(targetHue)}, 85%, 55%, 0.08)`, borderColor: targetColor }]}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={[`hsla(${Math.round(targetHue)}, 85%, 55%, 0.06)`, targetColor]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={[st.comparisonBarFill, { width: `${targetPct * 100}%` }]}
-                />
-                <View style={st.comparisonBarContent}>
-                  <IconSymbol name={isPlayingTarget ? 'waveform' : 'play.fill'} size={16} color="white" />
-                  <Text style={st.comparisonFreqText}>{Math.round(lastResult.targetFrequency)} Hz</Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            <View style={st.comparisonRow}>
-              <View style={st.comparisonLabelCol}>
-                <Text style={st.comparisonLabel}>Yours</Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => playFrequency(lastResult.guessFrequency, 3, false)}
-                style={[st.comparisonBar, { backgroundColor: `hsla(${Math.round(guessHue)}, 85%, 55%, 0.08)`, borderColor: guessColor }]}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={[`hsla(${Math.round(guessHue)}, 85%, 55%, 0.06)`, guessColor]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={[st.comparisonBarFill, { width: `${guessPct * 100}%` }]}
-                />
-                <View style={st.comparisonBarContent}>
-                  <IconSymbol name={isPlayingGuess ? 'waveform' : 'play.fill'} size={16} color="white" />
-                  <Text style={st.comparisonFreqText}>{Math.round(lastResult.guessFrequency)} Hz</Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            {toneError && <Text style={st.instructionsText}>Audio unavailable. Tap a tone to retry.</Text>}
-            {/* Difference indicator */}
-            <View style={st.diffBadge}>
-              <Text style={st.diffText}>
-                Δ {Math.abs(Math.round(lastResult.targetFrequency - lastResult.guessFrequency))} Hz
-              </Text>
-            </View>
-          </View>
-
-          <TouchableOpacity testID="sound-match-continue-button" accessibilityRole="button" style={[st.continueButton, compact && compactResult.action]} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8}>
-            <LinearGradient
-              colors={[Colors.blue, '#1D62CD']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={st.continueButtonText}>
-                {soloFinal ? 'Play Again' : playerIdx + 1 < players.length ? 'Pass to Next Player' : roundIdx + 1 < maxRounds ? 'Next Round' : 'View Final Standings'}
-              </Text>
-              <IconSymbol name="arrow.right" size={18} color="white" />
-            </View>
-          </TouchableOpacity>
-          {soloFinal && <MatchShare game="Sound Match" score={lastResult.score} total={maxRounds > 1 ? scoreboardEntries[0]?.primary : undefined} />}
-        </View>
-      </MatchStudio>
-    );
-  }
-
-  return (
-    <ScrollView style={st.scrollView} contentContainerStyle={st.scrollContent}>
-      <ResultsScoreboard
-        entries={scoreboardEntries}
-        title="Final Leaderboard"
-        shareGameName="Sound Match"
-        onPlayAgain={playAgain}
-      />
-    </ScrollView>
+  const listening = phase === 'memorize';
+  const needsAudio = listening && !temporarySound && !useSettingsStore.getState().isSoundEnabled;
+  const playing = listening ? isPlayingTarget : isPlayingGuess;
+  const diameter = listening ? Math.min(180, Math.max(110, height - 296)) : Math.min(156, Math.max(88, height - 390));
+  const action = (id: string, label: string, onPress: () => void, disabled = false) => (
+    <Pressable accessibilityRole="button" testID={id} disabled={disabled} onPress={onPress}
+      style={[st.action, compact && phase === 'roundResult' && compactResult.action, disabled && studio.disabled]}>
+      <LinearGradient colors={['#9270FF', '#694BD9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={[st.actionFill, { minHeight: compact ? 48 : 60 }]}>
+        <IconSymbol name={listening ? 'arrow.right' : 'checkmark'} size={21} color="#FFF" />
+        <Text style={st.actionText}>{label}</Text>
+      </LinearGradient>
+    </Pressable>
   );
+  const toggleTone = (value: number, target: boolean) =>
+    (target ? isPlayingTarget : isPlayingGuess) ? stopActiveSound() : playFrequency(value, 3, target);
+
+  return <AudioStudio testID="sound-match-studio" onHeight={setHeight} dragging={isDragging} teal>
+    {(!short || phase !== 'recreate') && <View style={studio.between}>
+      <View style={st.tag}>
+        <IconSymbol name="waveform" size={16} color="#69EADB" />
+        <Text style={[studio.label, { color: '#69EADB' }]}>Match by ear</Text>
+      </View>
+      {maxRounds > 1 && <Text style={studio.hint}>Round {roundIdx + 1} / {maxRounds}</Text>}
+    </View>}
+    {toneError && <Text accessibilityRole="alert" style={studio.hint}>Could not play the tone. Tap again to retry.</Text>}
+    {needsAudio ? <>
+      <Text style={studio.title}>Sound is off</Text>
+      <Text style={studio.hint}>Allow tones for this game? Your profile setting will stay off.</Text>
+      {action('sound-match-allow-tone', 'Allow game tones', () => setTemporarySound(true))}
+    </> : phase === 'roundResult' && lastResult ? <>
+      <Text style={studio.title}>Your match</Text>
+      <View style={[studio.panel, { alignItems: 'center' }]}>
+        <Text style={st.score}>{lastResult.score.toFixed(2)}<Text style={studio.hint}> / 10</Text></Text>
+        {feedbackConfig && <Animated.View key="feedback" style={[st.tag, animatedBadgeStyle, { opacity: 1 }]}>
+          <IconSymbol name={feedbackConfig.icon as any} size={16} color={feedbackConfig.color} />
+          <Text style={[studio.label, { color: feedbackConfig.color }]}>{feedbackConfig.text}</Text>
+        </Animated.View>}
+      </View>
+      <View style={studio.row}>
+        {[true, false].map(target => <Pressable key={String(target)} style={studio.secondary} accessibilityRole="button"
+          testID={target ? 'sound-match-replay-target' : 'sound-match-replay-guess'}
+          onPress={() => toggleTone(target ? lastResult.targetFrequency : lastResult.guessFrequency, target)}>
+          <IconSymbol name={(target ? isPlayingTarget : isPlayingGuess) ? 'stop.fill' : 'play.fill'} color="#74E5D4" size={18} />
+          <Text style={studio.label}>{target ? 'Original' : 'Your tone'}</Text>
+        </Pressable>)}
+      </View>
+      {action('sound-match-continue-button', soloFinal ? 'Play Again' : playerIdx + 1 < players.length ?
+        'Pass to Next Player' : roundIdx + 1 < maxRounds ? 'Next Round' : 'View Final Standings',
+        soloFinal ? playAgain : handleContinueFromRoundResult)}
+      {soloFinal && <MatchShare game="Sound Match" score={lastResult.score} total={maxRounds > 1 ? scoreboardEntries[0]?.primary : undefined} />}
+    </> : <>
+      <View style={{ gap: 4 }}>
+        <Text style={[studio.title, compact && { fontSize: 21 }]}>{listening ? 'Remember this tone' : 'Find the same sound'}</Text>
+        {(listening || !compact) && <Text style={studio.hint}>{listening ? 'Listen closely, then recreate it from memory.' : 'Slide to tune, then play it back.'}</Text>}
+      </View>
+      <View testID={listening ? 'sound-match-target-card' : undefined}
+        style={{ alignItems: 'center', justifyContent: 'center', height: diameter + (short ? 22 : compact ? 36 : 68) }}>
+        {[1.2, 1.43].map(scale => <View key={scale} pointerEvents="none"
+          style={[st.ring, { width: diameter * scale, height: diameter * scale, opacity: scale > 1.3 ? 0.18 : 0.35 }]} />)}
+        <Animated.View key="pulse" pointerEvents="none" style={[st.ring, { width: diameter, height: diameter }, pulseAnimatedStyle]} />
+        <Pressable testID={listening ? 'sound-match-play-target-button' : 'sound-match-play-guess-button'}
+          accessibilityRole="button" onPress={() => toggleTone(listening ? activeTargetFreq : currentGuessFreq, listening)}>
+          <LinearGradient colors={['#A2F9EE', '#52CDBD']} style={[st.orb, { width: diameter, height: diameter }]}>
+            <IconSymbol name={playing ? 'stop.fill' : 'play.fill'} size={diameter * 0.26} color="#092737" />
+            <Text style={[st.actionText, { color: '#092737', fontSize: diameter < 125 ? 13 : 17 }]}>
+              {playing ? 'Stop' : listening ? (heardTarget ? 'Play again' : 'Listen') : 'Play my tone'}
+            </Text>
+          </LinearGradient>
+        </Pressable>
+      </View>
+      {listening ? action('sound-match-ready-button', 'Start matching', handleStartMatch, !heardTarget || toneError) : <>
+        <View style={[studio.panel, compact && { padding: 10, gap: 4 }]}>
+          <GameSlider label="Pitch" testID="sound-match-slider-track" value={currentGuessFreq} min={FREQ_MIN} max={FREQ_MAX}
+            thumbColor="#101124" onDraggingChange={setIsDragging}
+            onChange={value => {
+              setCurrentGuessFreq(Math.round(value));
+              schedulePlayLive(Math.round(value));
+            }}
+            onComplete={value => {
+              lastPlayedFreqRef.current = Math.round(value);
+              void playFrequency(Math.round(value), 1, false);
+            }}
+            renderTrack={() => <LinearGradient colors={['#9172FF', '#68E9CD']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+              style={{ height: 12, borderRadius: 6 }} />} />
+          <View style={studio.row}>
+            {[-1, 1].map(delta => <Pressable key={delta} accessibilityRole="button" style={studio.secondary}
+              testID={delta < 0 ? 'sound-match-freq-down-button' : 'sound-match-freq-up-button'} onPress={() => adjustFreq(delta)}>
+              <IconSymbol name={delta < 0 ? 'minus' : 'plus'} color="#EEEFFF" size={17} />
+              <Text style={studio.label}>{delta < 0 ? 'Lower' : 'Higher'}</Text>
+            </Pressable>)}
+          </View>
+        </View>
+        {action('sound-match-submit-button', 'Submit guess', handleSubmitGuess)}
+      </>}
+    </>}
+  </AudioStudio>;
 }
 
 const st = StyleSheet.create({
-  container: {
-    flex: 1,
-    paddingHorizontal: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 16,
-    paddingBottom: 40,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  card: {
-    backgroundColor: 'transparent',
-    borderRadius: 28,
-    borderWidth: 0,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    padding: 4,
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0,
-    shadowRadius: 20,
-    elevation: 0,
-  },
-  sectionTitle: {
-    fontSize: 21,
-    fontFamily: 'System',
-    color: '#ffffff',
-    textAlign: 'center',
-    marginBottom: 4,
-    fontWeight: '600',
-  },
-  countdownLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#B1BDCF',
-    marginBottom: 12,
-  },
-  visualizerContainer: {
-    width: 200,
-    height: 200,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-    position: 'relative',
-  },
-  pulseRing: {
-    position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(255, 45, 85, 0.3)',
-    borderWidth: 2,
-    borderColor: '#FF2D55',
-  },
-  playBigButton: {
-    width: 156,
-    height: 156,
-    borderRadius: 26,
-    backgroundColor: '#FF2D55',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#FF2D55',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 10,
-    overflow: 'hidden',
-  },
-  playBigButtonActive: {
-    transform: [{ scale: 0.95 }],
-    opacity: 0.9,
-  },
-  visualizerWaveContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: 44,
-    marginVertical: 8,
-    width: '100%',
-  },
-  instructionsText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#BCC6D7',
-    marginBottom: 18,
-    textAlign: 'center',
-  },
-  readyMatchButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: Colors.blue,
-    paddingHorizontal: 28,
-    height: 52,
-    width: '100%',
-    maxWidth: 440,
-    alignSelf: 'center',
-    overflow: 'hidden', minHeight: GAME_UI.primaryButton.minHeight, borderRadius: GAME_UI.primaryButton.borderRadius },
-  readyMatchButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-    zIndex: 1,
-  },
-
-  // ─── Recreate Phase ─────────────────────
-  recreateStage: {
-    width: '100%',
-    maxWidth: 720,
-    alignSelf: 'center',
-    alignItems: 'center',
-    flex: 1,
-    minHeight: 0,
-    justifyContent: 'center',
-  },
-  recreateHeader: {
-    alignItems: 'center',
-    gap: 4,
-    marginBottom: 10,
-  },
-  tuneInstructions: { fontSize: 13, color: '#BCC6D7', textAlign: 'center', marginBottom: 8 },
-  previewButton: { minHeight: 48, width: '100%', maxWidth: 220, borderRadius: 18, backgroundColor: '#7DE4D5', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 },
-  previewButtonText: { fontSize: 16, fontWeight: '700', color: '#0B2426' },
-  recreateRound: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  recreatePlayer: {
-    fontSize: 24,
-    fontFamily: 'Viral-Black',
-    color: 'white',
-  },
-  recreateBody: {
-    flexDirection: 'row',
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    gap: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    minHeight: 0,
-  },
-
-  // ─── Vertical Slider ────────────────────
-  vSliderArea: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  vSliderTrackWrapper: {
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  fineTuneBtn: {
-    width: 52,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scaleLabels: {
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingVertical: 2,
-    marginVertical: 40,
-  },
-  scaleLabelText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#A3B1C5',
-    fontVariant: ['tabular-nums'],
-  },
-  vSliderTrackContainer: {
-    ...webSliderGestureStyle,
-    width: 60,
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  vSliderTrack: {
-    width: 22,
-    height: '100%',
-    borderRadius: 7,
-  },
-  vSliderFill: {
-    position: 'absolute',
-    left: 10,
-    right: 10,
-    bottom: 0,
-    borderRadius: 7,
-  },
-  vSliderThumb: {
-    position: 'absolute',
-    left: -2,
-    right: -2,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 3,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.5,
-    shadowRadius: 6,
-    elevation: 8,
-  },
-  vSliderThumbInner: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  hzUnitLabel: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    color: 'rgba(255,255,255,0.2)',
-    position: 'absolute',
-    bottom: -4,
-    alignSelf: 'center',
-  },
-
-  // ─── Frequency Display ──────────────────
-  freqDisplayArea: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  freqCircle: {
-    width: '100%',
-    maxWidth: 240,
-    height: 172,
-    borderRadius: 24,
-    borderWidth: 1,
-    backgroundColor: 'rgba(255,255,255,0.03)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    elevation: 10,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  freqPulseRing: {
-    position: 'absolute',
-    width: 146,
-    height: 146,
-    borderRadius: 24,
-    borderWidth: 2,
-  },
-  freqBigNumber: {
-    fontSize: 48,
-    fontFamily: 'System',
-    textAlign: 'center',
-    fontWeight: '500',
-  },
-  freqUnit: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.4)',
-    marginTop: -4,
-  },
-  playingIndicator: {
-    position: 'absolute',
-    bottom: 16,
-  },
-  dragHint: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#A3B1C5',
-    textAlign: 'center',
-  },
-  visualizerWaveContainerSmall: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: 40,
-    marginTop: 8,
-    width: '100%',
-  },
-  replayTargetBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,45,85,0.4)',
-    backgroundColor: 'rgba(255,45,85,0.08)',
-  },
-  replayTargetText: {
-    color: '#FF2D55',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-
-  // ─── Submit Button ──────────────────────
-  submitButton: {
-    width: '100%',
-    maxWidth: 440,
-    alignSelf: 'center',
-    height: 56,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 12,
-    overflow: 'hidden', minHeight: GAME_UI.primaryButton.minHeight, borderRadius: GAME_UI.primaryButton.borderRadius },
-  submitButtonText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  feedbackBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    marginTop: 10,
-  },
-  feedbackBadgeText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    letterSpacing: 0.5,
-  },
-
-  // ─── Round Result ───────────────────────
-  roundResultCard: {
-    backgroundColor: 'transparent',
-    borderRadius: 28,
-    borderWidth: 0,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    padding: 4,
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: 540,
-    alignSelf: 'center',
-    gap: 16,
-  },
-  roundResultPlayer: {
-    fontSize: 20,
-    fontFamily: 'Viral-Black',
-    color: '#ffffff',
-    textAlign: 'center',
-  },
-  scoreBubbleContainer: {
-    alignItems: 'center',
-    gap: 6,
-  },
-  scoreBubble: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 24,
-    borderWidth: 2.5,
-    backgroundColor: 'rgba(255,255,255,0.03)',
-  },
-  scoreValue: {
-    fontSize: 40,
-    fontFamily: 'System',
-    color: 'white',
-    fontWeight: '600',
-  },
-  scoreMax: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: 'rgba(255,255,255,0.4)',
-    marginLeft: 2,
-  },
-  scoreLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
-  },
-
-  // ─── Frequency comparison bars ──────────
-  comparisonContainer: {
-    width: '100%',
-    maxWidth: 540,
-    alignSelf: 'center',
-    gap: 10,
-    marginVertical: 8,
-  },
-  comparisonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  comparisonLabelCol: {
-    width: 52,
-    alignItems: 'flex-end',
-  },
-  comparisonLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
-  },
-  comparisonBar: {
-    flex: 1,
-    height: 44,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    overflow: 'hidden',
-    justifyContent: 'center',
-  },
-  comparisonBarFill: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    borderRadius: 12,
-    opacity: 0.35,
-  },
-  comparisonBarContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    zIndex: 1,
-  },
-  comparisonFreqText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: 'white',
-  },
-  diffBadge: {
-    alignSelf: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    marginTop: 4,
-  },
-  diffText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.5)',
-    fontVariant: ['tabular-nums'],
-  },
-
-  // ─── Continue Button ────────────────────
-  continueButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: Colors.blue,
-    width: '100%',
-    maxWidth: 540,
-    alignSelf: 'center',
-    height: 54,
-    marginTop: 8,
-    overflow: 'hidden', minHeight: GAME_UI.primaryButton.minHeight, borderRadius: GAME_UI.primaryButton.borderRadius },
-  continueButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-    zIndex: 1,
-  },
+  tag: { backgroundColor: '#17393F', paddingHorizontal: 11, paddingVertical: 7, flexDirection: 'row', gap: 6, borderRadius: 10, alignItems: 'center' },
+  ring: { position: 'absolute', borderRadius: 999, borderWidth: 1, borderColor: '#65E8D6' },
+  orb: { borderRadius: 999, borderBottomWidth: 5, borderColor: '#1A8076', justifyContent: 'center', alignItems: 'center', gap: 6 },
+  action: { borderRadius: 19, overflow: 'hidden' },
+  actionFill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 19 },
+  actionText: { fontFamily: 'Viral-Black', fontSize: 18, color: '#FFF' },
+  score: { fontFamily: 'Viral-Black', fontSize: 54, color: '#87F6E6' },
 });
