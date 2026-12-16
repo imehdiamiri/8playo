@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { rtdb as database, functions } from '../lib/firebase';
-import { ref, get as fbGet, set as fbSet, push, update as fbUpdate, query, orderByChild, equalTo, limitToFirst } from 'firebase/database';
+import { profileStorage } from './profileStorage';
+import { auth, rtdb as database, functions } from '../lib/firebase';
+import { ref, get as fbGet, set as fbSet, onValue, update as fbUpdate, query, orderByChild, equalTo, limitToFirst } from 'firebase/database';
+import { publicPlayerName } from '../utils/socialNames';
 import { httpsCallable } from 'firebase/functions';
 import { showToast } from '../components/ToastOverlay';
 import { cleanFriendName, friendNameKey, newGameFriends } from '../utils/friendNames';
@@ -37,13 +38,17 @@ export interface FriendSearchResult {
   email?: string;
   publicUserID?: string;
   avatarURL?: string;
-  relationshipState: 'none' | 'pendingOutgoing' | 'pendingIncoming' | 'friends';
 }
 
 interface FriendsState {
   // Online friends
   onlineFriends: Friend[];
   friendRequests: FriendRequest[];
+  outgoing: string[];
+  blocked: { id: string; name: string }[];
+  connected: boolean;
+  onlineError: string;
+  searchError: string;
   searchResults: FriendSearchResult[];
   isSearching: boolean;
   
@@ -59,8 +64,8 @@ interface FriendsState {
   sendFriendRequest: (fromUserId: string, toUserId: string) => Promise<void>;
   acceptRequest: (requestId: string, currentUserId: string) => Promise<void>;
   declineRequest: (requestId: string) => Promise<void>;
-  loadFriends: (userId: string) => Promise<void>;
-  loadFriendRequests: (userId: string) => Promise<void>;
+  connectOnline: (uid: string) => () => void;
+  clearOnline: () => void;
   
   // Actions — Offline
   addOfflineFriend: (name: string) => void;
@@ -74,189 +79,158 @@ interface FriendsState {
   getInviteShareMessage: () => string;
 }
 
+const emptyOnline = {
+  onlineFriends: [], friendRequests: [], outgoing: [], blocked: [], searchResults: [],
+  connected: false, isSearching: false, onlineError: '', searchError: '',
+};
+let connection = 0;
+let latestSearch = 0;
+let disconnect = () => {};
+const active = (uid: string, session: number) =>
+  session === connection && auth.currentUser?.uid === uid && !auth.currentUser?.isAnonymous;
+
 export const useFriendsStore = create<FriendsState>()(
   persist(
     (set, get) => ({
-      onlineFriends: [],
-      friendRequests: [],
-      searchResults: [],
-      isSearching: false,
+      ...emptyOnline,
       offlineFriends: [],
       inviteCode: '',
       isRedeemingInvite: false,
 
       // ─── Online Friends ───
 
-      searchFriends: async (queryText: string, currentUserId: string) => {
-        const trimmed = queryText.trim();
-        if (!trimmed) {
-          set({ searchResults: [], isSearching: false });
-          return;
-        }
-        set({ isSearching: true });
-        // Pre-load the local block list so we can filter blocked users out of
-        // search/invite surfaces. App Store moderation requires that blocked
-        // users disappear from social entry points.
-        let blockedSet = new Set<string>();
-        try {
-          const { moderationService } = await import('../services/ModerationService');
-          blockedSet = new Set(await moderationService.listBlocked());
-        } catch {}
-        try {
-          let rawResults: Array<{ id: string; username: string; email?: string; avatarURL?: string }> = [];
-
-          // Search returns only public fields; never scan private profile roots.
-          const response = await httpsCallable(functions, 'searchUsers')({ query: trimmed.toLowerCase() });
-          rawResults = (response.data as { results?: typeof rawResults }).results || [];
-
-          // Enrich with relationship state (and hide blocked users entirely).
-          const results: FriendSearchResult[] = rawResults
-            .filter(r => r.id !== currentUserId && !blockedSet.has(r.id))
-            .slice(0, 20)
-            .map(r => {
-              const friends = get().onlineFriends;
-              const requests = get().friendRequests;
-              let state: FriendSearchResult['relationshipState'] = 'none';
-              if (friends.some(f => f.id === r.id)) state = 'friends';
-              else if (requests.some(req => req.fromUserId === currentUserId && req.toUserId === r.id && req.status === 'pending')) state = 'pendingOutgoing';
-              else if (requests.some(req => req.fromUserId === r.id && req.toUserId === currentUserId && req.status === 'pending')) state = 'pendingIncoming';
-              return { id: r.id, username: r.username, email: r.email, avatarURL: r.avatarURL, relationshipState: state };
-            });
-
-          set({ searchResults: results, isSearching: false });
-        } catch (e: any) {
-          set({ searchResults: [], isSearching: false });
-          showToast.error(e.message);
-        }
+      clearOnline: () => {
+        connection++;
+        latestSearch++;
+        disconnect();
+        disconnect = () => {};
+        set(emptyOnline);
       },
 
-      sendFriendRequest: async (fromUserId: string, toUserId: string) => {
-        if (fromUserId === toUserId) return;
-        try {
-          const requestsRef = ref(database, 'friendRequests');
-          const newRef = push(requestsRef);
-          await fbSet(newRef, {
-            fromUserId,
-            toUserId,
-            status: 'pending',
-            createdAt: Date.now(),
-          });
-          
-          set(state => ({
-            searchResults: state.searchResults.map(r =>
-              r.id === toUserId ? { ...r, relationshipState: 'pendingOutgoing' as const } : r
-            ),
+      connectOnline: (uid) => {
+        get().clearOnline();
+        const session = connection;
+        if (!active(uid, session)) return () => {};
+        const requests = ref(database, 'friendRequests');
+        const sources = {
+          incoming: query(requests, orderByChild('toUserId'), equalTo(uid), limitToFirst(100)),
+          outgoing: query(requests, orderByChild('fromUserId'), equalTo(uid), limitToFirst(100)),
+          friends: ref(database, 'friendships/' + uid),
+          blocked: ref(database, 'blockedUsers/' + uid),
+        };
+        const rows: Record<string, Record<string, FriendRequest>> = {};
+        const names = new Map<string, string>();
+        let revision = 0;
+        const fail = () => {
+          revision++;
+          if (active(uid, session)) set({ ...emptyOnline, onlineError: 'Could not load friends. Check your connection.' });
+        };
+        const refresh = async () => {
+          if (!active(uid, session) || Object.keys(rows).length !== Object.keys(sources).length) return;
+          const version = ++revision;
+          const blocked = Object.keys(rows.blocked);
+          const friends = Object.keys(rows.friends).filter(id => !blocked.includes(id));
+          const visible = (id: string) => id !== uid && !blocked.includes(id) && !friends.includes(id);
+          const incoming = Object.entries(rows.incoming).filter(([, r]) =>
+            r.status === 'pending' && visible(r.fromUserId));
+          const outgoing = Object.values(rows.outgoing).filter(r =>
+            r.status === 'pending' && visible(r.toUserId)).map(r => r.toUserId);
+          // Only fetch the public username, never the user's private profile.
+          const ids = new Set([...friends, ...blocked, ...incoming.map(([, r]) => r.fromUserId)]);
+          await Promise.all([...ids].map(async id => {
+            if (names.has(id)) return;
+            const snapshot = await fbGet(ref(database, 'users/' + id + '/username'));
+            names.set(id, publicPlayerName(snapshot.val(), id));
           }));
-          
-          showToast.success('Friend request sent!');
-        } catch (e: any) {
-          showToast.error(e.message);
+          if (revision !== version || !active(uid, session)) return;
+          const named = (id: string) => ({ id, name: names.get(id)! });
+          set(state => ({
+            blocked: blocked.map(named),
+            onlineFriends: friends.map(id => ({ ...named(id), isOnline: false, kind: 'online', status: 'Friend' })),
+            friendRequests: incoming.map(([id, r]) => ({ ...r, id, fromUsername: names.get(r.fromUserId)! })),
+            outgoing, connected: true, onlineError: '',
+            searchResults: state.searchResults.filter(result => !blocked.includes(result.id)),
+          }));
+        };
+        const stops = Object.entries(sources).map(([key, source]) =>
+          onValue(source, snap => {
+            rows[key] = snap.val() || {};
+            void refresh().catch(fail);
+          }, fail));
+        disconnect = () => stops.forEach(stop => stop());
+        return () => { if (session === connection) get().clearOnline(); };
+      },
+
+      searchFriends: async (queryText, uid) => {
+        const token = ++latestSearch;
+        const session = connection;
+        const trimmed = queryText.trim().toLowerCase();
+        set({ searchResults: [], isSearching: false, searchError: '' });
+        if (trimmed.length < 2 || trimmed.length > 32 || !active(uid, session) || !get().connected) return;
+        set({ isSearching: true });
+        try {
+          const search = httpsCallable<{ query: string }, { results: FriendSearchResult[] }>(functions, 'searchUsers');
+          const { data } = await search({ query: trimmed });
+          if (!active(uid, session) || token !== latestSearch || !get().connected) return;
+          set({
+            searchResults: data.results
+              .filter(r => r.id !== uid && !get().blocked.some(b => b.id === r.id))
+              .map(r => ({ id: r.id, username: publicPlayerName(r.username, r.id) })),
+            isSearching: false,
+          });
+        } catch {
+          if (active(uid, session) && token === latestSearch) {
+            set({ isSearching: false, searchError: 'Search unavailable. Try again in a moment.' });
+          }
         }
       },
 
-      acceptRequest: async (requestId: string, currentUserId: string) => {
+      sendFriendRequest: async (uid, toUserId) => {
+        const state = get();
+        const session = connection;
+        if (!active(uid, session) || !state.connected || uid === toUserId || state.outgoing.includes(toUserId)
+            || state.blocked.some(b => b.id === toUserId) || state.onlineFriends.some(f => f.id === toUserId)
+            || state.friendRequests.some(r => r.fromUserId === toUserId)) return;
+        set({ outgoing: [...state.outgoing, toUserId] });
         try {
-          const reqRef = ref(database, `friendRequests/${requestId}`);
-          const snapshot = await fbGet(reqRef);
-          if (!snapshot.exists()) return;
-          
-          const request = snapshot.val();
-          if (request.toUserId !== currentUserId || request.status !== 'pending') return;
-          
-          const friendshipData = { since: Date.now(), status: 'active', requestId };
+          // Both directions converge on one RTDB row. Rules reject overwriting a pending request.
+          const requestId = [uid, toUserId].sort().join(':');
+          await fbSet(ref(database, 'friendRequests/' + requestId), {
+            fromUserId: uid, toUserId, status: 'pending', createdAt: Date.now(),
+          });
+          if (active(uid, session)) showToast.success('Friend request sent!');
+        } catch {
+          if (!active(uid, session)) return;
+          set(s => ({ outgoing: s.outgoing.filter(id => id !== toUserId) }));
+          showToast.error('Could not send this request. Check your friends list and try again.');
+        }
+      },
+
+      acceptRequest: async (requestId, uid) => {
+        const session = connection;
+        const request = get().friendRequests.find(r => r.id === requestId);
+        if (!active(uid, session) || !request || request.toUserId !== uid) return;
+        const edge = { since: Date.now(), status: 'active', requestId };
+        try {
           await fbUpdate(ref(database), {
             [`friendRequests/${requestId}/status`]: 'accepted',
-            [`friendships/${currentUserId}/${request.fromUserId}`]: friendshipData,
-            [`friendships/${request.fromUserId}/${currentUserId}`]: friendshipData,
+            [`friendships/${uid}/${request.fromUserId}`]: edge,
+            [`friendships/${request.fromUserId}/${uid}`]: edge,
           });
-          
-          set(state => ({
-            friendRequests: state.friendRequests.filter(r => r.id !== requestId),
-          }));
-          
-          showToast.success('Friend request accepted!');
-          await get().loadFriends(currentUserId);
-        } catch (e: any) {
-          showToast.error(e.message);
+          if (active(uid, session)) showToast.success('Friend request accepted!');
+        } catch {
+          if (active(uid, session)) showToast.error('Could not accept this request. Try again.');
         }
       },
 
-      declineRequest: async (requestId: string) => {
+      declineRequest: async (requestId) => {
+        const session = connection;
+        const request = get().friendRequests.find(r => r.id === requestId);
+        if (!request || !active(request.toUserId, session)) return;
         try {
-          const reqRef = ref(database, `friendRequests/${requestId}`);
-          await fbUpdate(reqRef, { status: 'declined' });
-          set(state => ({
-            friendRequests: state.friendRequests.filter(r => r.id !== requestId),
-          }));
-        } catch (e: any) {
-          showToast.error(e.message);
-        }
-      },
-
-      loadFriends: async (userId: string) => {
-        try {
-          const friendshipsRef = ref(database, `friendships/${userId}`);
-          const snapshot = await fbGet(friendshipsRef);
-          if (!snapshot.exists()) {
-            set({ onlineFriends: [] });
-            return;
-          }
-          
-          const friendIds = Object.keys(snapshot.val());
-          const friends: Friend[] = [];
-          
-          for (const fid of friendIds) {
-            const [username, displayName, avatarURL] = await Promise.all(
-              ['username', 'displayName', 'avatarURL'].map(field => fbGet(ref(database, `users/${fid}/${field}`))),
-            );
-            if (username.exists() || displayName.exists()) {
-              friends.push({
-                id: fid,
-                name: username.val() || displayName.val() || 'Unknown',
-                isOnline: false,
-                status: 'Online friend',
-                kind: 'online',
-                avatarURL: avatarURL.val() || undefined,
-              });
-            }
-          }
-          
-          set({ onlineFriends: friends });
-        } catch (e: any) {
-          console.warn('Friends: Load failed', e);
-        }
-      },
-
-      loadFriendRequests: async (userId: string) => {
-        try {
-          const requestsRef = ref(database, 'friendRequests');
-          const snapshot = await fbGet(query(requestsRef, orderByChild('toUserId'), equalTo(userId), limitToFirst(100)));
-          if (!snapshot.exists()) {
-            set({ friendRequests: [] });
-            return;
-          }
-          
-          const { moderationService } = await import('../services/ModerationService');
-          const blocked = new Set(await moderationService.listBlocked());
-          const all = snapshot.val();
-          const pending: FriendRequest[] = [];
-          
-          for (const [id, data] of Object.entries(all as Record<string, any>)) {
-            if (data.toUserId === userId && data.status === 'pending' && !blocked.has(data.fromUserId)) {
-              pending.push({
-                id,
-                fromUserId: data.fromUserId,
-                fromUsername: data.fromUsername || 'Unknown',
-                toUserId: data.toUserId,
-                status: data.status,
-                createdAt: data.createdAt,
-              });
-            }
-          }
-          
-          set({ friendRequests: pending });
-        } catch (e: any) {
-          console.warn('Friends: Load requests failed', e);
+          await fbSet(ref(database, 'friendRequests/' + requestId), null);
+        } catch {
+          if (active(request.toUserId, session)) showToast.error('Could not decline this request. Try again.');
         }
       },
 
@@ -353,7 +327,8 @@ export const useFriendsStore = create<FriendsState>()(
     }),
     {
       name: 'friends-storage',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => profileStorage),
+      skipHydration: true,
       partialize: (state) => ({
         offlineFriends: state.offlineFriends,
         inviteCode: state.inviteCode,

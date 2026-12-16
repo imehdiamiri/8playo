@@ -1,5 +1,5 @@
 import { Colors } from '@/src/theme/Colors';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -9,15 +9,13 @@ import Animated, {
   SharedValue,
   useAnimatedStyle,
   withTiming,
-  withSpring,
+  useReducedMotion,
   Easing,
   runOnJS,
-  interpolate,
-  Extrapolation,
   useAnimatedReaction,
   cancelAnimation,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/preferredHaptics';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 
@@ -26,11 +24,6 @@ import { useFocusEffect } from 'expo-router';
 
 const HEADS_IMG = require('@/assets/images/tools/coin-heads.webp');
 const TAILS_IMG = require('@/assets/images/tools/coin-tails.webp');
-
-type CoinState = {
-  rotation: SharedValue<number>;
-  resultIsHeads: boolean;
-};
 
 const CoinComponent = ({
   rotationSV,
@@ -64,7 +57,7 @@ const CoinComponent = ({
   });
 
   return (
-    <Pressable onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Flip coins" disabled={isFlipping} onPress={onPress}>
       <Animated.View style={[styles.coinContainer, { width: size, height: size }, containerStyle]}>
         {/* Tails (Back) */}
         <Animated.View style={[styles.coinFace, backStyle]}>
@@ -84,6 +77,8 @@ export default function CoinFlipToolScreen() {
   const toolAudio = useToolAudio('coin');
   const insets = useSafeAreaInsets();
   const [coinCount, setCoinCount] = useState(1);
+  const reducedMotion = useReducedMotion();
+  const locked = useRef(false);
   const [isFlipping, setIsFlipping] = useState(false);
   const [hasResult, setHasResult] = useState(false);
   const [headsCount, setHeadsCount] = useState(0);
@@ -96,7 +91,12 @@ export default function CoinFlipToolScreen() {
   useAnimatedReaction(() => Math.floor(r1.value / 180), (value, previous) => {
     if (previous !== null && value !== previous) runOnJS(onFlipTick)();
   }, []);
-  useFocusEffect(useCallback(() => () => { cancelAnimation(r1); cancelAnimation(r2); setIsFlipping(false); }, [r1, r2]));
+  useFocusEffect(useCallback(() => () => {
+    locked.current = false;
+    cancelAnimation(r1);
+    cancelAnimation(r2);
+    setIsFlipping(false);
+  }, [r1, r2]));
 
   const [resultsAreHeads, setResultsAreHeads] = useState<boolean[]>([true, true]);
 
@@ -106,6 +106,7 @@ export default function CoinFlipToolScreen() {
   ];
 
   const resetStats = () => {
+    if (locked.current) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     toolAudio.cue();
     setHeadsCount(0);
@@ -123,15 +124,32 @@ export default function CoinFlipToolScreen() {
     }
   };
 
-  const flip = useCallback(() => {
-    if (isFlipping) return;
+  const flip = () => {
+    if (locked.current) return;
+    locked.current = true;
     setIsFlipping(true);
     setHasResult(false);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    toolAudio.begin(3100);
+    toolAudio.begin(reducedMotion ? 1 : 3100);
 
     const outcomes = Array.from({ length: coinCount }, () => Math.random() > 0.5);
     
+    const finish = () => {
+      locked.current = false;
+      setResultsAreHeads(outcomes);
+      setHasResult(true);
+      setIsFlipping(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toolAudio.finish();
+      const heads = outcomes.filter(Boolean).length;
+      setHeadsCount(count => count + heads);
+      setTailsCount(count => count + outcomes.length - heads);
+    };
+    if (reducedMotion) {
+      outcomes.forEach((heads, index) => { coinStates[index].rotation.set(heads ? 0 : 180); });
+      finish();
+      return;
+    }
     const spinDuration = 2600;
     const settleDuration = 500;
 
@@ -143,10 +161,10 @@ export default function CoinFlipToolScreen() {
       const extraSpins = Math.floor(Math.random() * 5) + 14 + i; // 14-18 spins
       const midTarget = base + extraSpins * 360 + 90;
 
-      coinStates[i].rotation.value = withTiming(midTarget, {
+      coinStates[i].rotation.set(withTiming(midTarget, {
         duration: spinDuration,
         easing: Easing.bezier(0.25, 0.1, 0.35, 0.7),
-      });
+      }));
     }
 
     toolAudio.later(() => {
@@ -158,36 +176,18 @@ export default function CoinFlipToolScreen() {
         const base = current - currentMod;
         const target = base + endOffset;
 
-        coinStates[i].rotation.value = withTiming(target, {
+        coinStates[i].rotation.set(withTiming(target, {
           duration: settleDuration,
           easing: Easing.bezier(0.2, 0.9, 0.3, 1.0),
-        });
+        }));
         
-        // The local state value is updated via setResultsAreHeads later
       }
-
-      toolAudio.later(() => {
-        setResultsAreHeads(outcomes);
-        setHasResult(true);
-        setIsFlipping(false);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        toolAudio.finish();
-        let newHeads = headsCount;
-        let newTails = tailsCount;
-        outcomes.forEach(outcome => {
-          if (outcome) newHeads++;
-          else newTails++;
-        });
-        setHeadsCount(newHeads);
-        setTailsCount(newTails);
-      }, settleDuration + 50);
-
+      toolAudio.later(finish, settleDuration + 50);
     }, spinDuration);
-
-  }, [coinCount, isFlipping, headsCount, tailsCount]);
+  };
 
   const handleCoinCountChange = (count: number) => {
-    if (isFlipping) return;
+    if (locked.current) return;
     toolAudio.cue();
     setCoinCount(count);
     setHasResult(false);
@@ -215,13 +215,14 @@ export default function CoinFlipToolScreen() {
         <Pressable 
           testID="coin-reset-stats-btn"
           accessibilityRole="button"
+          accessibilityLabel="Reset flip counts"
           onPress={resetStats} 
           style={({ pressed }) => [
             styles.resetBtn,
             pressed && { opacity: 0.7 },
-            (headsCount === 0 && tailsCount === 0) && { opacity: 0.5 }
+            (isFlipping || (headsCount === 0 && tailsCount === 0)) && { opacity: 0.5 }
           ]}
-          disabled={headsCount === 0 && tailsCount === 0}
+          disabled={isFlipping || (headsCount === 0 && tailsCount === 0)}
         >
           <IconSymbol name="arrow.counterclockwise" size={16} color="white" weight="bold" />
         </Pressable>
@@ -260,7 +261,7 @@ export default function CoinFlipToolScreen() {
       <View style={[styles.resultContainer, isFlipping && { opacity: 0.4 }]}>
         <Text style={styles.resultHeader}>{hasResult ? "RESULT" : "READY"}</Text>
         <Text 
-          testID="coin-result-text"
+          testID="coin-result-text" accessibilityLiveRegion="polite"
           style={[
             styles.resultText,
             hasResult ? { color: Colors.yellow, textShadowColor: 'rgba(255, 214, 10, 0.5)', textShadowRadius: 16, textShadowOffset: { width: 0, height: 4 } } : {}
@@ -361,9 +362,9 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   resetBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(255,255,255,0.08)',
     justifyContent: 'center',
     alignItems: 'center',

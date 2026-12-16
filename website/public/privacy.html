@@ -124,10 +124,10 @@
 <div class="content">
     <div class="page-label">Legal</div>
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: November 29, 2026</p>
+    <p class="updated">Last updated: December 16, 2026</p>
 
-    <p>DIGIGET LTD ("we," "us," or "our") operates the 8Playo mobile application (the "App"), a social party-games app that includes a Coin Flip tool, a Bottle Spinner tool, viral mini-games, card decks, party tools. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our App.</p>
-    <p>By using the App, you agree to the collection and use of information in accordance with this policy. This policy is designed to comply with Apple's App Store Review Guidelines (including 5.1 Privacy) and applicable data-protection laws such as GDPR and CCPA.</p>
+    <p>DIGIGET LTD ("we," "us," or "our") operates 8Playo on iOS, Android and the web. This policy explains how we handle information when you use our games, tools, cards and online features.</p>
+    <p>Sign-in is required to play on Android and the web, including website shortcuts saved to a Home Screen. In the native iPhone and iPad app, you can sign in or use the local play link on the sign-in screen to play on one device without an account. Online friends require sign-in. All games and tools are free.</p>
 
     <h2>Information We Collect</h2>
 
@@ -138,13 +138,14 @@
         <li>Authentication provider identifier (Apple ID or Google account)</li>
     </ul>
     <p>We do not store your password. Authentication is handled by Firebase Authentication using email/password, Sign in with Apple, or Google Sign-In. If you choose "Hide My Email" when signing in with Apple, we only receive the Apple-provided relay address.</p>
-    <p>Playing games on the web or in the mobile app requires an account. You can use a username and password. If you register with a username, the app creates an internal email-style identifier for Firebase Authentication. Your device also stores settings such as your onboarding progress.</p>
+    <p>If you register with a username, 8Playo creates an internal email-style identifier for Firebase Authentication.</p>
+    <p><strong>Local profiles.</strong> Your device or browser saves recent player names, offline friends, custom cards and favorites separately for each account. Local play in the native iPhone and iPad app uses a separate guest profile. Anyone using that guest profile on the same device can see its saved items. Sound, vibration and onboarding preferences are shared on that device or browser. Signing out does not erase local history.</p>
 
     <p><strong>2. Gameplay Data</strong></p>
     <ul>
         <li>Game scores, round history, and results</li>
-        <li>Coin Flip and Beer Bottle tool usage (stored locally; not tied to your identity)</li>
-        <li>Stars (virtual currency) balance and transaction history</li>
+        <li>Local tool results, such as coin flips and bottle spins</li>
+        <li>Stars earned through invitations and the associated reward history, where available</li>
         <li>Friends list and in-app social interactions you initiate</li>
     </ul>
 
@@ -155,13 +156,13 @@
         <li>App version</li>
         <li>Timezone and locale</li>
     </ul>
-    <p>The iOS app does not request access to the IDFA (Identifier for Advertisers). Native advertising requests are configured for non-personalized ads. Advertising partners may still process the data described below for ad delivery, measurement, fraud prevention and applicable consent choices.</p>
+    <p>The native iOS app has no advertising SDK, displays no ads and does not request access to the Identifier for Advertisers (IDFA). The website, including when opened from a Home Screen shortcut, follows the web advertising settings described below.</p>
 
     <p><strong>4. Audio Data (Optional Features Only)</strong></p>
     <ul>
         <li>Optional voice games such as Reverse Singing use your microphone after you grant permission on your device or in your browser.</li>
         <li>Audio is processed locally on your device for gameplay purposes</li>
-        <li>Recordings stay in local memory or device storage during gameplay. If you choose to share a recording, the sharing action sends it to the destination you select.</li>
+        <li>Reverse Singing does not upload your audio to our servers. Recordings remain on your device unless you choose to export them. Sharing sends a copy to the destination you choose. Downloading saves a file in your browser's download location.</li>
         <li>You can revoke microphone permission in your device or browser settings.</li>
     </ul>
 
@@ -177,7 +178,6 @@
         <li>We do not request GPS location permission. Advertising partners may infer approximate location from an IP address.</li>
         <li>We do not access your contacts, photos, calendar, or health data</li>
         <li>We do not provide your voice recordings or private game answers to advertising partners.</li>
-        <li>Advertising partners process limited technical data for ad delivery as described below; your voice recordings and private game answers are not sent to advertising partners by 8Playo.</li>
     </ul>
 
     <h2>How We Use Your Information</h2>
@@ -185,7 +185,7 @@
     <ul>
         <li>Create and manage your account</li>
         <li>Provide and maintain the App's functionality</li>
-        <li>Process in-app purchases and subscriptions in versions that support them</li>
+        <li>Keep track of earned rewards for signed-in players</li>
         <li>Enable multiplayer gameplay and social features</li>
         <li>Improve the App and develop new features</li>
         <li>Ensure fair play and prevent abuse</li>
@@ -196,30 +196,26 @@
     <p>Account, wallet, multiplayer and diagnostic data are stored using Google Firebase (Authentication, Realtime Database, Firestore and Cloud Functions). We implement appropriate technical and organizational measures to protect your personal information against unauthorized access, alteration, disclosure, or destruction.</p>
 
     <h2>Advertising and Your Choices</h2>
-    <p>Ad-supported releases may show clearly labelled banner advertisements in Games, Tools and game results. The native Android and iOS apps use Google AdMob; the website uses Google AdSense when site approval and configuration are complete. Expo Go does not contain the native advertising SDK. Ads may not appear due to your choices, connection, regional availability or ad inventory.</p>
-    <p>Google and its advertising partners may process IP address (including approximate location), device and browser information, app/site activity related to ads, identifiers and cookies or similar storage for ad delivery, measurement, security and fraud prevention. 8Playo does not provide voice recordings, contact lists or private game answers to these services. Native ad requests are non-personalized; on the web, available advertising depends on the choices recorded by Google's consent-management platform.</p>
+    <p>On Android, 8Playo uses Google AdMob for non-personalized ads. On the web, 8Playo may use Google AdSense. A labelled banner may appear alongside game instructions. Ad availability depends on your choices, region, connection and available inventory. The following advertising information applies to Android and the web.</p>
+    <p>Google and its advertising partners may process IP address (including approximate location), device and browser information, app/site activity related to ads, identifiers and cookies or similar storage for ad delivery, measurement, security and fraud prevention. 8Playo does not provide voice recordings, contact lists or private game answers to these services. On the web, available advertising depends on the choices recorded by Google's consent-management platform.</p>
     <p>Where required, a consent form lets you accept, decline or manage advertising purposes and partners before eligible ad requests. You can reopen available choices using <em>Profile &gt; Advertising privacy choices</em>. Refusing consent does not block gameplay. Depending on applicable rules and Google's consent signals, limited ads may be available without personalized advertising. See <a class="inline" href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a>.</p>
     <h2>Third-Party Services</h2>
     <p>We use the following third-party services, where available in your version:</p>
     <ul>
-        <li><strong>Google AdMob / AdSense and consent management</strong> — Advertising delivery and privacy choices in ad-supported releases. <a class="inline" href="https://policies.google.com/privacy">Privacy Policy</a></li>
+        <li><strong>Google AdMob / AdSense and consent management</strong> — Advertising delivery and privacy choices on Android and the web. <a class="inline" href="https://policies.google.com/privacy">Privacy Policy</a></li>
         <li><strong>Google Firebase</strong> — Authentication, database storage, backend processing and real-time synchronization. <a class="inline" href="https://firebase.google.com/support/privacy" target="_blank">Privacy Policy</a></li>
-        <li><strong>RevenueCat</strong> — In-app purchase and subscription management. <a class="inline" href="https://www.revenuecat.com/privacy" target="_blank">Privacy Policy</a></li>
-        <li><strong>Apple</strong> — Authentication (Sign in with Apple), App Store purchase processing. <a class="inline" href="https://www.apple.com/privacy/" target="_blank">Privacy Policy</a></li>
+        <li><strong>Apple</strong> — Authentication through Sign in with Apple. <a class="inline" href="https://www.apple.com/privacy/" target="_blank">Privacy Policy</a></li>
         <li><strong>Google</strong> — Authentication (Google Sign In). <a class="inline" href="https://policies.google.com/privacy" target="_blank">Privacy Policy</a></li>
     </ul>
 
-    <h2>In-App Purchases and Subscriptions</h2>
-    <p>The initial free release does not offer purchases or initialize RevenueCat. In versions where purchases are available, the App Store processes payments on iOS and Google Play processes payments on Android. The store handles your payment details. RevenueCat uses purchase records and an app user identifier to validate purchases and manage access to purchased features.</p>
-
-    <h2>Virtual Currency</h2>
-    <p>Stars are a virtual currency within the App. Stars have no real-world monetary value and cannot be exchanged for real currency. We track Stars balances and transactions for gameplay purposes.</p>
+    <h2>Free play and Stars</h2>
+    <p>This release has no in-app purchases or subscriptions. Where available, 8Playo records the Stars you earn on your account. Stars are optional, have no cash value and are never required to play.</p>
 
     <h2>Children's Privacy</h2>
     <p>8Playo is intended for users aged 16 and older. Refer to the published store listing for the applicable regional age rating. We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us at <a class="inline" href="mailto:info@digiget.com">info@digiget.com</a> and we will promptly delete it. The App is not designed for the Kids Category and does not offer parental-gate features.</p>
 
     <h2>Party-game content</h2>
-    <p>The party-game decks include pantomime prompts, relationship questions and occasional references to alcohol or mild bodily humor. The Bold difficulty in Truth or Dare includes suggestive questions and challenges. Coin Flip and Bottle are randomizers for group play. Players cannot wager money or win cash prizes in these tools.</p>
+    <p>Our decks include pantomime prompts, relationship questions and group challenges. Coin Flip and Bottle are randomizers for group play. Players cannot wager money or win cash prizes in these tools.</p>
 
     <h2>Your Rights</h2>
     <p>Regardless of where you live, you have the right to:</p>
@@ -232,7 +228,8 @@
         <li>Opt out of any non-essential processing</li>
     </ul>
     <p>To exercise any of these rights, contact us at: <a class="inline" href="mailto:info@digiget.com">info@digiget.com</a></p>
-    <p><strong>In-App Account Deletion (required by Apple Guideline 5.1.1(v)):</strong> You can delete your account and all associated personal data directly from within the App at any time via <em>Profile &gt; Delete Account</em>. No email request is required. The app requests deletion of your account and associated gameplay data. If deletion fails, it displays an error so you can retry or contact support. Store transaction records and records required for legal or abuse-prevention purposes may be retained. Deleting your account does not cancel an Apple or Google subscription; manage subscriptions in the relevant store.</p>
+    <p><strong>Account deletion.</strong> In the native iOS or Android app, sign in and choose <em>Profile &gt; Delete Account</em>. Confirm the prompts and complete any requested verification. On the web or if you cannot open the app, follow our <a class="inline" href="/delete-account/">account deletion instructions</a>. If deletion fails, retry or contact support.</p>
+    <p>Deletion removes the sign-in account and associated server data, including its profile, rewards and friend connections. The app also attempts to clear the deleted profile on the device used for in-app deletion. If local cleanup fails, clear the app's data there. A server request cannot erase local guest data, files on other devices, downloads or copies shared with other services.</p>
 
     <h2>Data Retention</h2>
     <p>We retain your personal data for as long as your account is active. If you delete your account, we will delete your personal data within 30 days, except where retention is required by law.</p>

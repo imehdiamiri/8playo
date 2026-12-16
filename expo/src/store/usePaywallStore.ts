@@ -51,8 +51,8 @@ interface PaywallState {
   getDonationPackages: () => PurchasesPackage[];
 }
 
-const API_KEY_IOS = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS || '';
-const API_KEY_ANDROID = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_ANDROID || '';
+const API_KEY_IOS: string = '';
+const API_KEY_ANDROID: string = '';
 
 let isSdkConfigured = false;
 let currentConfiguredUid: string | null = null;

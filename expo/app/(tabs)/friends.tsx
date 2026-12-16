@@ -2,10 +2,13 @@ import { ProfileButton } from '@/src/components/ProfileButton';
 import { SCREEN_LAYOUT, screenLayout } from '@/src/theme/ScreenLayout';
 import { tabContentBottom } from '@/src/utils/mobileLayout';
 import { Colors } from '@/src/theme/Colors';
-import { useState, useEffect } from 'react';
-import { StyleSheet, View, Text, ScrollView, TouchableOpacity, TextInput, Share, Platform } from 'react-native';
+import { useState, useEffect, useCallback } from 'react';
+import { StyleSheet, View, Text, ScrollView, TouchableOpacity, TextInput, Share, Platform, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { GameMode, Games } from '@/src/models/AppModels';
+import { moderationService } from '@/src/services/ModerationService';
+import { cleanFriendName, friendNameKey } from '@/src/utils/friendNames';
 
 import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -38,9 +41,10 @@ export default function FriendsScreen() {
           onlineFriends, friendRequests: requests,
           searchResults, isSearching, searchFriends,
           sendFriendRequest, acceptRequest, declineRequest,
-          loadFriends, loadFriendRequests } = useFriendsStore();
+          blocked, outgoing, connected, connectOnline, onlineError, searchError } = useFriendsStore();
   const { currentUser } = useAuthStore();
-  const currentUserId = currentUser?.uid || null;
+  const currentUserId = currentUser && !currentUser.isAnonymous ? currentUser.uid : null;
+  const [refresh, setRefresh] = useState(0);
 
   const [activeTab, setActiveTab] = useState<TabKey>('offline');
 
@@ -51,20 +55,55 @@ export default function FriendsScreen() {
   const [searchText, setSearchText] = useState<string>('');
   const [reportTarget, setReportTarget] = useState<{ uid: string; name: string } | null>(null);
 
+  useFocusEffect(useCallback(() => {
+    if (currentUserId && !isWeb) return connectOnline(currentUserId);
+  }, [currentUserId, connectOnline, refresh]));
+
   useEffect(() => {
-    if (currentUserId) {
-      loadFriends(currentUserId);
-      loadFriendRequests(currentUserId);
-    }
+    setReportTarget(null);
+    setSearchText('');
+    setEditingOfflineFriendID(null);
+    setDraftFriendName('');
   }, [currentUserId]);
 
+  useEffect(() => {
+    if (!currentUserId || !connected || activeTab !== 'online') return;
+    const timer = setTimeout(() => void searchFriends(searchText, currentUserId), 300);
+    return () => clearTimeout(timer);
+  }, [activeTab, connected, currentUserId, searchText, searchFriends]);
+
+  const changeSearch = (text: string) => {
+    setSearchText(text);
+    if (currentUserId) void searchFriends('', currentUserId);
+  };
+
+  const flag = (uid: string, name: string) => (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Report or block ${name}`}
+      style={styles.iconBtn} onPress={() => setReportTarget({ uid, name })}>
+      <IconSymbol name="flag" size={17} color="#F8AC9F" />
+    </TouchableOpacity>
+  );
+
+  const unblock = (uid: string, name: string) => {
+    Alert.alert(`Unblock ${name}?`, 'They can send you a new friend request. Your former friendship will not be restored.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Unblock', onPress: async () => {
+        if (useAuthStore.getState().currentUser?.uid !== currentUserId) return;
+        try {
+          await moderationService.unblockUser(uid);
+          showToast.success('Player unblocked.');
+        } catch { showToast.error('Could not unblock this player. Try again.'); }
+      } },
+    ]);
+  };
+
   const handleAddOfflineFriend = () => {
-    const trimmed = draftFriendName.trim();
+    const trimmed = cleanFriendName(draftFriendName);
     if (!trimmed) {
       showToast.warning('Please enter a name');
       return;
     }
-    if (offlineFriends.some(f => f.name.toLowerCase() === trimmed.toLowerCase())) {
+    if (offlineFriends.some(f => friendNameKey(f.name) === friendNameKey(trimmed))) {
       showToast.warning('This name already exists!');
       return;
     }
@@ -80,9 +119,9 @@ export default function FriendsScreen() {
   };
 
   const handleSaveEditOfflineFriend = () => {
-    const trimmed = editingOfflineFriendName.trim();
-    if (!trimmed || !editingOfflineFriendID) return;
-    if (offlineFriends.some(f => f.id !== editingOfflineFriendID && f.name.toLowerCase() === trimmed.toLowerCase())) {
+    const trimmed = cleanFriendName(editingOfflineFriendName);
+    if (!trimmed || !editingOfflineFriendID) return showToast.warning('Please enter a name');
+    if (offlineFriends.some(f => f.id !== editingOfflineFriendID && friendNameKey(f.name) === friendNameKey(trimmed))) {
       showToast.warning('This name already exists!');
       return;
     }
@@ -126,15 +165,17 @@ export default function FriendsScreen() {
       <ScrollView testID="friends-scroll"
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 6, paddingBottom: tabContentBottom(insets.bottom) }]}
         keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
         <View testID="page-toolbar" style={[styles.header, screenLayout.toolbar]}>
           <Text style={styles.title}>Friends</Text>
           <View style={{ flex: 1 }} />
-          {requests.length > 0 && !isWeb && (
+          {currentUserId && requests.length > 0 && !isWeb && (
             <TouchableOpacity 
               style={styles.notificationBadge}
+              accessibilityRole="button" accessibilityLabel={`${requests.length} friend requests`}
               onPress={() => setActiveTab('online')}
               activeOpacity={0.8}
             >
@@ -145,26 +186,22 @@ export default function FriendsScreen() {
           <ProfileButton testID="friends-profile-btn" onPress={() => router.push('/profile')} />
         </View>
 
-        {/* Quick Join — compact hero (mobile only) */}
-        {!isWeb && (
-          <TouchableOpacity activeOpacity={0.9} onPress={() => router.push('/lobby/join')}>
-            <SurfaceBlur intensity={30} style={styles.heroCard}>
-              <View style={styles.heroIcon}>
-                <IconSymbol name="number.square.fill" size={20} color={Colors.blue} />
-              </View>
-              <View style={styles.heroTextContainer}>
-                <Text style={styles.heroTitle}>Join with Code</Text>
-                <Text style={styles.heroSubtitle}>Enter a room code</Text>
-              </View>
-              <View style={styles.heroButton}>
-                <IconSymbol name="arrow.right" size={14} color="white" />
-              </View>
-            </SurfaceBlur>
+        <Text style={styles.intro}>{activeTab === 'offline' ? 'Save names for games you play on this device.'
+          : activeTab === 'online' ? 'Find friends by username and manage requests.'
+          : 'Join a private room or pick a game to host.'}</Text>
+        {!currentUserId && (
+          <TouchableOpacity accessibilityRole="button" style={styles.loginCard} onPress={() => router.push('/auth')}>
+            <IconSymbol name="person.crop.circle" size={22} color={Colors.blue} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.loginTitle}>Sign in</Text>
+              <Text style={styles.loginSub}>{isWeb ? 'Access your 8Playo account' : 'Use online friends and private rooms'}</Text>
+            </View>
+            <IconSymbol name="arrow.right" size={16} color={Colors.blue} />
           </TouchableOpacity>
         )}
 
         {/* Segmented tab bar — pill style matching Games screen */}
-        <View style={styles.libraryTabsContainer}>
+        {!isWeb && <View style={styles.libraryTabsContainer}>
           <View style={styles.libraryTabsWrapperOuter}>
             <View style={styles.libraryTabsInner}>
               {tabs.map((t) => {
@@ -192,7 +229,7 @@ export default function FriendsScreen() {
               })}
             </View>
           </View>
-        </View>
+        </View>}
 
         {/* ── OFFLINE TAB ── */}
         {activeTab === 'offline' && (
@@ -202,6 +239,8 @@ export default function FriendsScreen() {
                 <TextInput 
                   style={styles.inputField}
                   placeholder="Add a name"
+                  accessibilityLabel="New local player name"
+                  maxLength={32}
                   placeholderTextColor="rgba(255,255,255,0.4)"
                   autoCapitalize="words"
                   value={draftFriendName}
@@ -209,7 +248,7 @@ export default function FriendsScreen() {
                   onSubmitEditing={handleAddOfflineFriend}
                   returnKeyType="done"
                 />
-                <TouchableOpacity style={styles.addBtn} onPress={handleAddOfflineFriend}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add local player" style={styles.addBtn} onPress={handleAddOfflineFriend}>
                   <IconSymbol name="plus" size={18} color="white" />
                 </TouchableOpacity>
               </View>
@@ -230,10 +269,13 @@ export default function FriendsScreen() {
                             placeholderTextColor="rgba(255,255,255,0.4)"
                             autoCapitalize="words"
                             value={editingOfflineFriendName}
+                            accessibilityLabel="Edit local player name"
+                            maxLength={32}
+                            onSubmitEditing={handleSaveEditOfflineFriend}
                             onChangeText={setEditingOfflineFriendName}
                             autoFocus
                           />
-                          <TouchableOpacity style={[styles.addBtn, { backgroundColor: Colors.green }]} onPress={handleSaveEditOfflineFriend}>
+                          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save name" style={[styles.addBtn, { backgroundColor: Colors.green }]} onPress={handleSaveEditOfflineFriend}>
                             <IconSymbol name="checkmark" size={16} color="white" />
                           </TouchableOpacity>
                         </View>
@@ -251,6 +293,7 @@ export default function FriendsScreen() {
                             <View style={styles.friendActions}>
                               <TouchableOpacity 
                                 style={styles.iconBtn}
+                                accessibilityRole="button" accessibilityLabel={`Edit ${friend.name}`}
                                 onPress={() => {
                                   setEditingOfflineFriendID(friend.id);
                                   setEditingOfflineFriendName(friend.name);
@@ -260,6 +303,7 @@ export default function FriendsScreen() {
                               </TouchableOpacity>
                               <TouchableOpacity 
                                 style={styles.iconBtn}
+                                accessibilityRole="button" accessibilityLabel={`Remove ${friend.name}`}
                                 onPress={() => removeOfflineFriend(friend.id)}
                               >
                                 <IconSymbol name="trash" size={13} color="rgba(255, 69, 58, 0.85)" />
@@ -277,227 +321,142 @@ export default function FriendsScreen() {
           </View>
         )}
 
-        {/* ── ONLINE TAB ── */}
-        {activeTab === 'online' && isWeb && (
-          <View style={styles.tabContent}>
-            <SurfaceBlur style={[styles.surfaceCard, { alignItems: 'center', padding: 24, gap: 12 }]}>
-              <IconSymbol name="globe" size={38} color={Colors.blue} />
-              <Text style={{ color: 'white', fontSize: 17, fontWeight: 'bold', textAlign: 'center' }}>
-                Online Friends on Mobile
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, textAlign: 'center', lineHeight: 20 }}>
-                Online friend search and requests are available on the mobile apps. Use the Pass & Play tab for local multiplayer names!
-              </Text>
-              <TouchableOpacity
-                style={{ marginTop: 8, backgroundColor: Colors.blue, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 18 }}
-                onPress={() => setActiveTab('offline')}
-              >
-                <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 14 }}>Pass & Play Players</Text>
-              </TouchableOpacity>
-            </SurfaceBlur>
+        {activeTab === 'online' && currentUserId && !connected && (
+          <View style={styles.surfaceCard}>
+            <Text accessibilityLiveRegion="polite" style={styles.intro}>{onlineError || 'Loading friends…'}</Text>
+            {!!onlineError && <TouchableOpacity accessibilityRole="button" style={styles.invitePillButton}
+              onPress={() => setRefresh(value => value + 1)}>
+              <Text style={styles.invitePillButtonText}>Retry</Text>
+            </TouchableOpacity>}
           </View>
         )}
 
-        {activeTab === 'online' && !isWeb && (
-          <View style={styles.tabContent}>
-            {/* Search card */}
+        {activeTab === 'online' && currentUserId && connected && (
+          <View style={{ gap: 12 }}>
             <SurfaceBlur style={styles.surfaceCard}>
               <View style={styles.searchRow}>
-                <IconSymbol name="magnifyingglass" size={15} color="rgba(255,255,255,0.5)" />
-                <TextInput 
-                  style={styles.searchInput}
-                  placeholder="Search by username or email"
-                  placeholderTextColor="rgba(255,255,255,0.4)"
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  value={searchText}
-                  onChangeText={(text) => {
-                    setSearchText(text);
-                    if (currentUserId && text.trim().length > 1) {
-                      searchFriends(text.trim(), currentUserId);
-                    }
-                  }}
-                  returnKeyType="search"
-                />
-                {searchText.length > 0 && (
-                  <TouchableOpacity onPress={() => setSearchText('')}>
-                    <IconSymbol name="xmark.circle.fill" size={16} color="rgba(255,255,255,0.4)" />
+                <IconSymbol name="magnifyingglass" size={17} color="#A6ACBD" />
+                <TextInput style={styles.searchInput} placeholder="Search by username" accessibilityLabel="Search by username"
+                  placeholderTextColor="#A6ACBD" autoCapitalize="none" autoCorrect={false} value={searchText}
+                  onChangeText={changeSearch} maxLength={32} returnKeyType="search" />
+                {!!searchText && (
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search" style={styles.iconBtn} onPress={() => changeSearch('')}>
+                    <IconSymbol name="xmark.circle.fill" size={19} color="#A6ACBD" />
                   </TouchableOpacity>
                 )}
               </View>
-
-              {searchText.trim().length > 0 && (
+              {!!searchText && (
                 <View style={styles.searchResultsSection}>
-                  {!currentUserId ? (
-                    <TouchableOpacity onPress={() => router.push('/auth')}>
-                      <Text style={[styles.noMatchesText, { color: Colors.blue }]}>Log in to search</Text>
-                    </TouchableOpacity>
-                  ) : isSearching ? (
-                    <Text style={styles.noMatchesText}>Searching…</Text>
-                  ) : searchResults.length === 0 ? (
-                    <Text style={styles.noMatchesText}>No users found</Text>
-                  ) : (
-                    searchResults.map((result) => (
-                      <View key={result.id} style={styles.friendRow}>
-                        <Avatar title={result.username} size={28} />
-                        <Text style={styles.friendName} numberOfLines={1}>{result.username}</Text>
-                        <View style={{ flex: 1 }} />
-                        {result.relationshipState === 'friends' ? (
-                          <Text style={[styles.statusTag, { color: Colors.green }]}>Friends</Text>
-                        ) : result.relationshipState === 'pendingOutgoing' ? (
-                          <Text style={[styles.statusTag, { color: Colors.orange }]}>Pending</Text>
-                        ) : result.relationshipState === 'pendingIncoming' ? (
-                          <TouchableOpacity 
-                            style={[styles.invitePillButton, { backgroundColor: Colors.green }]}
-                            onPress={() => {
-                              const req = requests.find(r => r.fromUserId === result.id);
-                              if (req && currentUserId) acceptRequest(req.id, currentUserId);
-                            }}
-                          >
-                            <Text style={styles.invitePillButtonText}>Accept</Text>
-                          </TouchableOpacity>
-                        ) : (
-                          <TouchableOpacity 
-                            style={styles.invitePillButton}
-                            onPress={() => currentUserId && sendFriendRequest(currentUserId, result.id)}
-                          >
-                            <Text style={styles.invitePillButtonText}>Add</Text>
-                          </TouchableOpacity>
-                        )}
-                        <TouchableOpacity
-                          onPress={() => setReportTarget({ uid: result.id, name: result.username })}
-                          style={{ marginLeft: 6, padding: 6 }}
-                          accessibilityLabel={`Report ${result.username}`}
-                        >
-                          <IconSymbol name="flag" size={13} color="rgba(255,255,255,0.45)" />
-                        </TouchableOpacity>
+                  {searchText.trim().length < 2 || searchError || isSearching || !searchResults.length ? (
+                    <Text accessibilityLiveRegion="polite" style={styles.noMatchesText}>
+                      {searchText.trim().length < 2 ? 'Enter at least two characters.' : searchError || (isSearching ? 'Searching…' : 'No users found')}
+                    </Text>
+                  ) : searchResults.map(({ id, username }) => {
+                    const incoming = requests.find(r => r.fromUserId === id);
+                    const status = onlineFriends.some(f => f.id === id) ? 'Friends' : outgoing.includes(id) ? 'Pending' : '';
+                    return (
+                      <View key={id} style={styles.friendRow}>
+                        <Avatar title={username} size={28} />
+                        <Text style={styles.friendName} numberOfLines={2}>{username}</Text>
+                        {status ? <Text style={[styles.statusTag, { color: status === 'Friends' ? Colors.green : Colors.orange }]}>{status}</Text> :
+                          <TouchableOpacity accessibilityRole="button" style={styles.invitePillButton}
+                            onPress={() => incoming ? acceptRequest(incoming.id, currentUserId) : sendFriendRequest(currentUserId, id)}>
+                            <Text style={styles.invitePillButtonText}>{incoming ? 'Accept' : 'Add'}</Text>
+                          </TouchableOpacity>}
+                        {flag(id, username)}
                       </View>
-                    ))
-                  )}
+                    );
+                  })}
                 </View>
               )}
             </SurfaceBlur>
 
-            {/* Friend Requests card */}
             {requests.length > 0 && (
-              <SurfaceBlur style={[styles.surfaceCard, { marginTop: 12 }]}>
-                <View style={styles.cardHeaderRow}>
-                  <IconSymbol name="bell.badge.fill" size={14} color={Colors.orange} />
-                  <Text style={styles.cardHeaderText}>Requests · {requests.length}</Text>
-                </View>
-                {requests.map((req, idx) => (
+              <SurfaceBlur style={styles.surfaceCard}>
+                <Text style={styles.cardHeaderText}>Requests · {requests.length}</Text>
+                {requests.map(req => (
                   <View key={req.id}>
                     <View style={styles.friendRow}>
                       <Avatar title={req.fromUsername} size={30} />
-                      <Text style={styles.friendName} numberOfLines={1}>{req.fromUsername}</Text>
-                      <View style={{ flex: 1 }} />
-                      <TouchableOpacity 
-                        style={[styles.invitePillButton, { backgroundColor: Colors.green, marginRight: 6 }]}
-                        onPress={() => currentUserId && acceptRequest(req.id, currentUserId)}
-                      >
+                      <Text style={styles.friendName} numberOfLines={2}>{req.fromUsername}</Text>
+                      {flag(req.fromUserId, req.fromUsername)}
+                    </View>
+                    <View style={styles.friendRow}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Accept ${req.fromUsername}`}
+                        style={[styles.invitePillButton, { flex: 1 }]} onPress={() => acceptRequest(req.id, currentUserId)}>
                         <Text style={styles.invitePillButtonText}>Accept</Text>
                       </TouchableOpacity>
-                      <TouchableOpacity 
-                        style={[styles.invitePillButton, { backgroundColor: 'rgba(255,59,48,0.18)' }]}
-                        onPress={() => declineRequest(req.id)}
-                      >
-                        <Text style={[styles.invitePillButtonText, { color: Colors.red }]}>Decline</Text>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Decline ${req.fromUsername}`}
+                        style={[styles.invitePillButton, { backgroundColor: '#492831', flex: 1 }]} onPress={() => declineRequest(req.id)}>
+                        <Text style={styles.invitePillButtonText}>Decline</Text>
                       </TouchableOpacity>
                     </View>
-                    {idx < requests.length - 1 && <View style={styles.divider} />}
                   </View>
                 ))}
               </SurfaceBlur>
             )}
 
-            {/* Friends list card */}
-            <SurfaceBlur style={[styles.surfaceCard, { marginTop: 12 }]}>
-              <View style={styles.cardHeaderRow}>
-                <IconSymbol name="person.2.fill" size={14} color="rgba(255,255,255,0.7)" />
-                <Text style={styles.cardHeaderText}>My Friends · {onlineFriends.length}</Text>
-                <View style={{ flex: 1 }} />
-                <TouchableOpacity onPress={handleShareInvite} style={styles.shareSmallBtn}>
-                  <IconSymbol name="square.and.arrow.up" size={12} color="white" />
-                  <Text style={styles.shareSmallBtnText}>Invite</Text>
-                </TouchableOpacity>
-              </View>
-
-              {onlineFriends.length === 0 ? (
-                <View style={styles.emptyStateContainer}>
-                  <IconSymbol name="person.2.fill" size={26} color="rgba(255,255,255,0.35)" />
-                  <Text style={styles.emptyStateText}>No friends yet</Text>
-                </View>
-              ) : (
-                <View style={styles.listContainer}>
-                  {onlineFriends.map((friend: any, index: number) => (
-                    <View key={friend.id}>
-                      <View style={styles.friendRow}>
-                        <Avatar title={friend.name} isOnline={friend.isOnline} size={30} />
-                        <Text style={styles.friendName} numberOfLines={1}>{friend.name}</Text>
-                        <View style={{ flex: 1 }} />
-                        <TouchableOpacity style={styles.invitePillButton} onPress={handleShareInvite}>
-                          <Text style={styles.invitePillButtonText}>Invite</Text>
-                        </TouchableOpacity>
-                      </View>
-                      {index < onlineFriends.length - 1 && <View style={styles.divider} />}
-                    </View>
-                  ))}
-                </View>
-              )}
-            </SurfaceBlur>
-          </View>
-        )}
-
-        {/* ── ROOMS TAB ── */}
-        {activeTab === 'rooms' && isWeb && (
-          <View style={styles.tabContent}>
-            <SurfaceBlur style={[styles.surfaceCard, { alignItems: 'center', padding: 24, gap: 12 }]}>
-              <IconSymbol name="person.3.fill" size={38} color={Colors.blue} />
-              <Text style={{ color: 'white', fontSize: 17, fontWeight: 'bold', textAlign: 'center' }}>
-                Multiplayer Rooms on Mobile
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, textAlign: 'center', lineHeight: 20 }}>
-                Live public room discovery and multi-device sessions are supported on iOS & Android apps. All 16 party games are ready in local 1-Phone mode on web!
-              </Text>
-              <TouchableOpacity
-                style={{ marginTop: 8, backgroundColor: Colors.blue, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 18 }}
-                onPress={() => router.push('/')}
-              >
-                <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 14 }}>Explore Local Games</Text>
-              </TouchableOpacity>
-            </SurfaceBlur>
-          </View>
-        )}
-
-        {activeTab === 'rooms' && !isWeb && (
-          <View style={styles.tabContent}>
-            {!currentUserId && (
-              <TouchableOpacity 
-                style={styles.loginCard}
-                onPress={() => router.push('/auth')}
-                activeOpacity={0.85}
-              >
-                <View style={styles.loginIconWrap}>
-                  <IconSymbol name="person.crop.circle" size={18} color={Colors.blue} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.loginTitle}>Sign in</Text>
-                  <Text style={styles.loginSub}>Required to join public rooms</Text>
-                </View>
-                <IconSymbol name="arrow.right" size={14} color={Colors.blue} />
-              </TouchableOpacity>
-            )}
-
             <SurfaceBlur style={styles.surfaceCard}>
               <View style={styles.cardHeaderRow}>
-                <IconSymbol name="person.3.sequence.fill" size={14} color={Colors.blue} />
-                <Text style={styles.cardHeaderText}>Public Rooms</Text>
+                <Text style={[styles.cardHeaderText, { flex: 1 }]}>My Friends · {onlineFriends.length}</Text>
+                <TouchableOpacity accessibilityRole="button" onPress={handleShareInvite} style={styles.shareSmallBtn}>
+                  <IconSymbol name="square.and.arrow.up" size={14} color="white" />
+                  <Text style={styles.shareSmallBtnText}>Share 8Playo</Text>
+                </TouchableOpacity>
               </View>
-              <View style={styles.emptyStateContainer}>
-                <IconSymbol name="person.3.sequence.fill" size={28} color="rgba(10, 132, 255, 0.6)" />
-                <Text style={styles.emptyStateText}>No rooms yet</Text>
-                <Text style={styles.emptyStateSubText}>Create one from any multiplayer game</Text>
-              </View>
+              {!onlineFriends.length && <Text style={styles.emptyStateText}>No friends yet</Text>}
+              {onlineFriends.map(friend => (
+                <View key={friend.id} style={styles.friendRow}>
+                  <Avatar title={friend.name} size={30} />
+                  <Text style={styles.friendName} numberOfLines={2}>{friend.name}</Text>
+                  {flag(friend.id, friend.name)}
+                </View>
+              ))}
+            </SurfaceBlur>
+
+            {blocked.length > 0 && (
+              <SurfaceBlur style={styles.surfaceCard}>
+                <Text style={styles.cardHeaderText}>Blocked players · {blocked.length}</Text>
+                {blocked.map(player => (
+                  <View key={player.id} style={styles.friendRow}>
+                    <Text style={styles.friendName} numberOfLines={2}>{player.name}</Text>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Unblock ${player.name}`}
+                      style={styles.invitePillButton} onPress={() => unblock(player.id, player.name)}>
+                      <Text style={styles.invitePillButtonText}>Unblock</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </SurfaceBlur>
+            )}
+          </View>
+        )}
+
+        {activeTab === 'rooms' && currentUserId && (
+          <View>
+            <TouchableOpacity accessibilityRole="button" activeOpacity={0.9} onPress={() => router.push('/lobby/join')}>
+              <SurfaceBlur intensity={30} style={styles.heroCard}>
+                <View style={styles.heroIcon}>
+                  <IconSymbol name="number.square.fill" size={20} color={Colors.blue} />
+                </View>
+                <View style={styles.heroTextContainer}>
+                  <Text style={styles.heroTitle}>Join with Code</Text>
+                  <Text style={styles.heroSubtitle}>Enter the six digits from your host</Text>
+                </View>
+                <View style={styles.heroButton}>
+                  <IconSymbol name="arrow.right" size={14} color="white" />
+                </View>
+              </SurfaceBlur>
+            </TouchableOpacity>
+            <SurfaceBlur style={styles.surfaceCard}>
+              <Text style={styles.cardHeaderText}>Host a private game</Text>
+              {Object.values(Games).filter(game => game.supportedModes.includes(GameMode.multiDevice)).map(game => (
+                <TouchableOpacity key={game.id} accessibilityRole="button" accessibilityLabel={`Host ${game.name}`}
+                  style={[styles.friendRow, { minHeight: 50 }]}
+                  onPress={() => router.push({ pathname: '/game/[id]/lobby/create', params: { id: game.id } })}>
+                  <Text style={styles.friendName}>{game.name}</Text>
+                  <IconSymbol name="chevron.right" size={16} color="#A6ACBD" />
+                </TouchableOpacity>
+              ))}
             </SurfaceBlur>
           </View>
         )}
@@ -536,6 +495,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     color: 'white',
   },
+  intro: { color: '#B9BED1', fontSize: 14, lineHeight: 20, marginBottom: 16 },
   notificationBadge: {
     minHeight: SCREEN_LAYOUT.touchTarget,
     flexDirection: 'row',
@@ -711,7 +671,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     color: 'white',
-    fontSize: 14,
+    fontSize: 16,
   },
   addBtn: {
     width: 44,
@@ -733,8 +693,10 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 44,
     color: 'white',
-    fontSize: 14,
+    fontSize: 16,
     paddingVertical: 4,
   },
 
@@ -752,6 +714,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   friendName: {
+    flex: 1,
+    minWidth: 0,
     color: 'white',
     fontSize: 14,
     fontWeight: '600',
@@ -773,8 +737,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   iconBtn: {
-    width: 28,
-    height: 28,
+    width: 44,
+    height: 44,
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 8,
     justifyContent: 'center',
@@ -822,6 +786,9 @@ const styles = StyleSheet.create({
   },
 
   invitePillButton: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: Colors.blue,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -829,7 +796,7 @@ const styles = StyleSheet.create({
   },
   invitePillButtonText: {
     color: 'white',
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: 'bold',
   },
   statusTag: {
@@ -843,6 +810,7 @@ const styles = StyleSheet.create({
   },
 
   shareSmallBtn: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,

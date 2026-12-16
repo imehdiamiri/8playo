@@ -13,7 +13,8 @@ import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { LiquidGlass } from '@/src/components/LiquidGlass';
 import { Colors } from '@/src/theme/Colors';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { GamesDefinitions, GameMode, GameModeDetails } from '@/src/models/AppModels';
+import { useAuthStore } from '@/src/store/useAuthStore';
+import { getPlayerCountText, GamesDefinitions, GameMode, GameModeDetails } from '@/src/models/AppModels';
 import { GameCardView } from '@/components/ui/GameCardView';
 import { GameLibraryWebStyles } from '@/src/components/GameLibraryWebStyles';
 import { OtherFunListView } from '@/src/components/games/OtherFunListView';
@@ -74,7 +75,7 @@ export default function GamesScreen() {
           </View>
           <View style={{ flex: 1 }} />
           {Platform.OS !== 'web' && (
-            <TouchableOpacity onPress={() => router.push('/lobby/join')} activeOpacity={0.85}>
+            <TouchableOpacity onPress={() => router.push(useAuthStore.getState().currentUser?.isAnonymous ? '/auth' : '/lobby/join')} activeOpacity={0.85}>
               <LiquidGlass variant="high" radius={20} style={styles.joinButton} shadow={false}>
                 <IconSymbol name="number" size={13} color="#fff" />
                 <Text style={styles.joinText}>Join</Text>
@@ -166,6 +167,7 @@ export default function GamesScreen() {
                 <View key={game.id.id} style={Platform.OS === 'web' ? undefined : { width: columnWidth }} testID={`game-card-${game.id.id}`}>
                   <TouchableOpacity
                     activeOpacity={0.8}
+                    accessibilityLabel={`Open ${game.id.name}, ${getPlayerCountText(game.id.minPlayers, game.id.maxPlayers)}`}
                     onPress={() => router.push(`/game/${game.id.id}` as any)}
                     testID={`game-card-touch-${game.id.id}`}
                     accessibilityRole="button"

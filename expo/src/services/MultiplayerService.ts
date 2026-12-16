@@ -1,6 +1,7 @@
 import { rtdb as database, auth } from '../lib/firebase';
 import { ref, set, get, onValue, update, remove, onDisconnect, serverTimestamp } from 'firebase/database';
 import { Player } from '../models/Player';
+import { socialName, publicPlayerName } from '../utils/socialNames';
 
 /**
  * MultiplayerService — RTDB-backed room lifecycle.
@@ -44,12 +45,30 @@ class MultiplayerService {
 
   private requireUid(): string {
     const uid = auth.currentUser?.uid;
-    if (!uid) throw new Error('Sign-in required to use multiplayer.');
+    if (!uid || auth.currentUser?.isAnonymous) throw new Error('Sign-in required to use multiplayer.');
     return uid;
+  }
+
+  // RTDB queues writes while offline. Check before creating a room membership
+  // so an offline submission doesn't silently join minutes later.
+  private async requireConnection(uid: string) {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => { stop(); reject(new Error('Connection unavailable')); }, 8000);
+      const stop = onValue(ref(database, '.info/connected'), snap => {
+        if (snap.val() !== true) return;
+        clearTimeout(timer);
+        // A cached value can reach this listener before onValue returns.
+        void Promise.resolve().then(() => stop());
+        resolve();
+      });
+    });
+    if (this.requireUid() !== uid) throw new Error('Sign-in changed');
   }
 
   async createRoom(gameId: string, hostName: string): Promise<{ roomCode: string; hostId: string }> {
     const hostId = this.requireUid();
+    if (!socialName(hostName)) throw new Error('Invalid name');
+    await this.requireConnection(hostId);
     const roomCode = this.generateRoomCode();
     const roomRef = ref(database, `rooms/${roomCode}`);
     const now = Date.now();
@@ -84,6 +103,12 @@ class MultiplayerService {
 
   async joinRoom(roomCode: string, playerName: string): Promise<{ hostId: string; playerId: string }> {
     const playerId = this.requireUid();
+    if (!/^\d{6}$/.test(roomCode)) throw new Error('Room not found');
+    if (!socialName(playerName)) throw new Error('Invalid name');
+    await this.requireConnection(playerId);
+    const { moderationService } = await import('./ModerationService');
+    const blocked = await moderationService.listBlocked();
+    if (this.requireUid() !== playerId) throw new Error('Sign-in changed');
     const playerRef = ref(database, `rooms/${roomCode}/players/${playerId}`);
     const now = Date.now();
     const newPlayer: MultiplayerPlayer = {
@@ -99,8 +124,9 @@ class MultiplayerService {
     // or is not in 'waiting' status, RTDB rules will reject the write.
     try {
       await set(playerRef, newPlayer);
-    } catch {
-      throw new Error('Room not found or game already started');
+    } catch (error) {
+      if (/permission.denied/i.test(String(error))) throw new Error('Room not found or game already started');
+      throw error;
     }
 
     // 2. Now that membership is established, read room data to obtain hostId
@@ -112,7 +138,7 @@ class MultiplayerService {
     }
 
     const roomData = snapshot.val() as MultiplayerRoom;
-    if (roomData.status === 'closed') {
+    if (roomData.status === 'closed' || blocked.some(id => roomData.players?.[id])) {
       await remove(playerRef).catch(() => {});
       throw new Error('Room is closed');
     }
@@ -129,8 +155,13 @@ class MultiplayerService {
   listenToRoom(roomCode: string, callback: (room: MultiplayerRoom | null) => void): () => void {
     const roomRef = ref(database, `rooms/${roomCode}`);
     const unsubscribe = onValue(roomRef, (snapshot) => {
-      callback(snapshot.exists() ? (snapshot.val() as MultiplayerRoom) : null);
-    });
+      if (!snapshot.exists()) return callback(null);
+      const room = snapshot.val() as MultiplayerRoom;
+      for (const player of Object.values(room.players || {})) {
+        player.displayName = publicPlayerName(player.displayName, player.id);
+      }
+      callback(room);
+    }, () => callback(null)); // Access ends when a host removes the player.
     return unsubscribe;
   }
 

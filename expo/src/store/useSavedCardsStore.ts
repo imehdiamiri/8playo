@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { profileStorage } from './profileStorage';
 
 interface SavedCardsState {
   savedCardIds: string[];
@@ -33,7 +33,8 @@ export const useSavedCardsStore = create<SavedCardsState>()(
     }),
     {
       name: 'saved-cards-storage',
-      storage: createJSONStorage(() => AsyncStorage),
+      skipHydration: true,
+      storage: createJSONStorage(() => profileStorage),
     }
   )
 );

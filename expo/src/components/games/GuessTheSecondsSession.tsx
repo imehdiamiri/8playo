@@ -27,6 +27,7 @@ interface TurnResult {
   targetTime: number;
   actualTime: number;
   difference: number;
+  skipped?: boolean;
 }
 
 type TurnPhase = 'ready' | 'running' | 'reveal';
@@ -129,7 +130,8 @@ export function GuessTheSecondsSession({ session }: Props) {
           round: turn.round,
           targetTime,
           actualTime: 0,
-          difference: 99.9,
+          difference: 0,
+          skipped: true,
         };
         const roundTargets = { ...prev.roundTargets };
         if (roundTargets[turn.round] === undefined) {
@@ -254,14 +256,14 @@ export function GuessTheSecondsSession({ session }: Props) {
   const playerScores = useMemo(() => {
     if (players.length === 0) return [];
     return players.map(p => {
-      const pResults = sync.results.filter(r => r.playerId === p.id);
+      const pResults = sync.results.filter(r => r.playerId === p.id && !r.skipped);
       const isSkipped = pResults.length === 0;
-      const total = pResults.reduce((sum, r) => sum + r.difference, 0);
+      const total = Math.round(pResults.reduce((sum, r) => sum + r.difference, 0) * 100) / 100;
       const avg = pResults.length > 0 ? total / pResults.length : 0;
       return { player: p.displayName, total, avg, turns: pResults.length, isSkipped };
     }).sort((a, b) => {
       if (a.isSkipped !== b.isSkipped) return a.isSkipped ? 1 : -1;
-      return a.total - b.total;
+      return b.turns - a.turns || a.total - b.total;
     });
   }, [sync.results, players]);
 
@@ -351,6 +353,7 @@ export function GuessTheSecondsSession({ session }: Props) {
       {sync.turnPhase === 'reveal' && sync.lastResult && (
         <PhaseTransition phaseKey="reveal" type="scale">
         <LiquidGlass radius={24} style={[styles.card, { borderColor: getAccuracyBand(sync.lastResult.difference).color + '55' }]}>
+          {sync.lastResult.skipped ? <Text style={styles.resultTitle}>Turn skipped · No time recorded</Text> : <>
           <View style={styles.resultHeader}>
             <IconSymbol name="flag.checkered" size={20} color={getAccuracyBand(sync.lastResult.difference).color} />
             <Text style={styles.resultTitle}>Round {sync.lastResult.round} result</Text>
@@ -382,6 +385,7 @@ export function GuessTheSecondsSession({ session }: Props) {
             </LiquidGlass>
           </View>
 
+          </>}
           <Pressable
             testID="guess-seconds-next-button"
             accessibilityRole="button"
@@ -495,7 +499,7 @@ export function GuessTheSecondsSession({ session }: Props) {
 
             {players.map((p) => {
               const pResults = sync.results.filter(r => r.playerId === p.id);
-              const total = pResults.reduce((sum, r) => sum + r.difference, 0);
+              const total = Math.round(pResults.reduce((sum, r) => sum + r.difference, 0) * 100) / 100;
               return (
                 <View
                   key={p.id}
@@ -507,7 +511,7 @@ export function GuessTheSecondsSession({ session }: Props) {
                   <Text style={[styles.scoreCell, { flex: 2 }]} numberOfLines={1}>{p.displayName}</Text>
                   {Array.from({ length: currentRoundNumber }, (_, roundIdx) => {
                     const roundResult = pResults.find(r => r.round === roundIdx + 1);
-                    if (!roundResult) return <Text key={roundIdx} style={styles.scoreCell}>—</Text>;
+                    if (!roundResult || roundResult.skipped) return <Text key={roundIdx} style={styles.scoreCell}>—</Text>;
                     const band = getAccuracyBand(roundResult.difference);
                     return (
                       <Text key={roundIdx} style={[styles.scoreCell, { color: band.color }]}>
@@ -515,7 +519,7 @@ export function GuessTheSecondsSession({ session }: Props) {
                       </Text>
                     );
                   })}
-                  <Text style={[styles.scoreCell, { fontWeight: 'bold' }]}>{total.toFixed(2)}</Text>
+                  <Text style={[styles.scoreCell, { fontWeight: 'bold' }]}>{pResults.some(r => !r.skipped) ? total.toFixed(2) : '—'}</Text>
                 </View>
               );
             })}
@@ -529,13 +533,14 @@ export function GuessTheSecondsSession({ session }: Props) {
         <LiquidGlass radius={24} style={styles.card}>
           <ResultsScoreboard
             title="Final Results"
-            subtitle="Lowest total difference wins."
+            subtitle="Most turns completed, then lowest total difference."
             entries={playerScores.map<RankEntry>((rank) => ({
               id: rank.player,
               name: rank.player,
+              rankKey: [rank.turns, rank.total],
               isSkipped: rank.isSkipped,
               primary: rank.isSkipped ? 'Skipped' : `${rank.total.toFixed(2)}s diff`,
-              secondary: rank.isSkipped ? 'Did not play' : `Avg ${rank.avg.toFixed(2)}s`,
+              secondary: rank.isSkipped ? 'Did not play' : `${rank.turns}/${roundsPerPlayer} turns · Avg ${rank.avg.toFixed(2)}s`,
             }))}
           />
 

@@ -28,6 +28,7 @@ export class AdsController {
     const info = await this.adapter.info();
     if (generation !== this.generation) return;
     if (info.canRequestAds && !this.initialized) {
+      this.publish(false, info.privacyOptionsRequirementStatus === 'REQUIRED');
       await this.adapter.initialize();
       this.initialized = true;
     }

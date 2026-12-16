@@ -1,7 +1,8 @@
 import { AudioManager } from '@/src/services/AudioManager';
 import { useGameActivity, GAME_UI } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
-import React, { useState, useEffect, useRef } from 'react';
+import { shuffled } from '@/src/utils/partyRounds';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, TextInput } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -97,7 +98,9 @@ export function PassGuessSession({ session }: Props) {
   const activeQuestion = useCustom ? customQuestion : question;
 
   // Filter out the active guesser's own answer so they only see and guess on others
-  const visibleAnswers = answers.filter(ans => ans.playerID !== currentPlayer?.id);
+  const visibleAnswers = useMemo(() => phase === 'hostGuessing'
+    ? shuffled(answers.filter(ans => ans.playerID !== currentPlayer?.id))
+    : [], [answers, currentPlayer?.id, phase]);
   const allCurrentAnswersAssigned = visibleAnswers.length > 0 && visibleAnswers.every(a => currentGuesses[a.id]);
 
   useEffect(() => {
@@ -138,7 +141,7 @@ export function PassGuessSession({ session }: Props) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showPrivacyScreen, phase, currentAnswer, allCurrentAnswersAssigned, visibleAnswers]);
+  }, [showPrivacyScreen, phase, currentAnswer, currentGuesses, allCurrentAnswersAssigned, visibleAnswers]);
 
   const handleStartRound = () => {
     if (playMode === 'classic' && useCustom && !customQuestion.trim()) return;
@@ -579,6 +582,7 @@ export function PassGuessSession({ session }: Props) {
               entries={session.players.slice().sort((a, b) => scores[b.id] - scores[a.id]).map((p): RankEntry => ({
                 id: p.id,
                 name: p.displayName,
+                rankKey: [scores[p.id] ?? 0],
                 primary: `${scores[p.id] ?? 0} pts`,
                 nameColor: getPlayerColor(session.players.findIndex(x => x.id === p.id)),
               }))}

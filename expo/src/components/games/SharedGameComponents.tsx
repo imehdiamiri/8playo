@@ -71,10 +71,10 @@ export function GameHandoffView({
   if (solo) return null;
   return <ScrollView testID="handoff-screen" bounces={false} style={{ flex: 1, width: '100%', backgroundColor: '#08080F' }}
     contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingTop: 24, paddingBottom: Math.max(24, insets.bottom + 12) }}>
-    {previousResult && <View testID="previous-player-result" style={{ width: '100%', maxWidth: 480, padding: 22, marginBottom: 16, borderRadius: 22, backgroundColor: '#14251F', borderWidth: 1, borderColor: '#355E4F', gap: 10 }}>
+    {previousResult && <View testID="previous-player-result" style={{ width: '100%', maxWidth: 480, padding: 16, marginBottom: 12, borderRadius: 18, backgroundColor: '#14251F', borderWidth: 1, borderColor: '#355E4F', gap: 10 }}>
       <Text style={{ color: '#B6C2D5', fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>TURN RESULT</Text>
-      {!!previousResult.name && <Text style={{ color: '#68E8A8', fontSize: 26, fontWeight: '800' }}>{previousResult.name}</Text>}
-      <Text style={{ color: '#F3F6FB', fontSize: 19, lineHeight: 28 }}>{previousResult.summary || 'Turn complete'}</Text>
+      {!!previousResult.name && <Text style={{ color: '#68E8A8', fontSize: 20, fontWeight: '800' }}>{previousResult.name}</Text>}
+      <Text style={{ color: '#F3F6FB', fontSize: 16, lineHeight: 22 }}>{previousResult.summary || 'Turn complete'}</Text>
     </View>}
     <View testID="handoff-card" style={{ flexGrow: 1, width: '100%', maxWidth: 640, alignItems: 'center', justifyContent: 'center', gap: 24 }}>
       <View style={{ flexGrow: 1, width: '100%', justifyContent: 'center', alignItems: 'center', gap: 24 }}>
@@ -82,7 +82,7 @@ export function GameHandoffView({
       {!finalTurn && <PhoneHandoffIllustration color={accentColor} />}
       {!finalTurn && <View style={{ width: '100%', gap: 8, alignItems: 'center' }}>
         <Text style={{ color: '#DCE3F0', fontSize: 22, fontWeight: '600', textAlign: 'center' }}>{title}</Text>
-        <Text testID="handoff-player-name" style={{ color: '#68E8A8', fontSize: 40, fontWeight: '800', textAlign: 'center', width: '100%' }}>{playerName}</Text>
+        <Text testID="handoff-player-name" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#68E8A8', fontSize: 40, fontWeight: '800', textAlign: 'center', width: '100%' }}>{playerName}</Text>
       </View>}
       {subtitle && <Text style={{ color: '#B8C2D4', fontSize: 15, lineHeight: 22, textAlign: 'center' }}>{subtitle}</Text>}
       </View>
@@ -223,6 +223,7 @@ export function GameResultsScreen({ players, results, onPlayAgain, title, badgeL
   const entries = [...completed, ...skipped].map(r => ({
     id: r.playerId,
     name: players.find(p => p.id === r.playerId)?.displayName || 'Player',
+    rankKey: [r.score],
     primary: r.isSkipped ? 'Skipped' : `${r.score} pts`,
     secondary: r.stats.map(s => `${s.label}: ${s.value}`).join(' · '),
     isSkipped: !!r.isSkipped,
@@ -280,17 +281,19 @@ interface GamePlayerCompleteViewProps {
   finalTurn?: boolean;
   /** Brief result line for the PREVIOUS player, e.g. "Score: 240 · 3 hits" */
   prevResultLine?: string;
+  nextHint?: string;
   onReady: () => void;
   accentColor?: string;
 }
 
 export function GamePlayerCompleteView({
-  nextPlayerName, prevPlayerName, prevResultLine, onReady, accentColor = Colors.orange, finalTurn = false,
+  nextPlayerName, prevPlayerName, prevResultLine, nextHint, onReady, accentColor = Colors.orange, finalTurn = false,
 }: GamePlayerCompleteViewProps) {
   return (
     <GameHandoffView
       playerName={nextPlayerName}
       title="Pass the phone to"
+      subtitle={nextHint}
       previousResult={{ name: prevPlayerName, summary: prevResultLine }}
       finalTurn={finalTurn}
       accentColor={accentColor}

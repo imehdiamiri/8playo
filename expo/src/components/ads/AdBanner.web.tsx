@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { canRequestWebAds, TCFData } from '@/src/services/webAdsConsent';
+import { canRequestWebAds, TCFData, loadConsentTag, client } from '@/src/services/webAdsConsent';
 
-const client = 'ca-pub-9376144248169220';
+
 // A genuine AdSense web slot is required; native AdMob IDs are not interchangeable.
 const slot = '1116184196';
 type AdWindow = Window & {
@@ -17,12 +17,7 @@ export function AdBanner() {
     let active = true; let listener: number | undefined; let registered = false;
     // AdSense delivers the published Google CMP through its official tag.
     // Auto ads are disabled in the account; no placement is queued before consent.
-    if (!document.getElementById('8playo-adsense')) {
-      const script = document.createElement('script'); script.id = '8playo-adsense'; script.async = true;
-      script.crossOrigin = 'anonymous';
-      script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
-      document.head.appendChild(script);
-    }
+    loadConsentTag();
     const register = () => {
       if (!win.__tcfapi || registered) return;
       registered = true;
@@ -48,13 +43,7 @@ export function AdBanner() {
       if (!active || target.dataset.adsbygoogleStatus) return;
       try { ((window as AdWindow).adsbygoogle ??= []).push({}); } catch { setFailed(true); }
     };
-    let script = document.getElementById('8playo-adsense') as HTMLScriptElement | null;
-    if (!script) {
-      script = document.createElement('script'); script.id = '8playo-adsense'; script.async = true;
-      script.crossOrigin = 'anonymous';
-      script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
-      document.head.appendChild(script);
-    }
+    const script = loadConsentTag();
     // adsbygoogle queue works before or after the official script has loaded.
     request();
     const onError = () => setFailed(true);

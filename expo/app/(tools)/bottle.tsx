@@ -1,5 +1,5 @@
 import { Colors } from '@/src/theme/Colors';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,11 @@ import {
   ScrollView,
   useWindowDimensions,
   Keyboard,
-  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/preferredHaptics';
+import { EntryError, RemoveEntry } from '@/src/components/tools/EntryControls';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -30,21 +30,15 @@ import { useToolAudio } from '@/src/hooks/useToolAudio';
 import { useFocusEffect } from 'expo-router';
 import { FriendSuggestions } from '@/src/components/FriendSuggestions';
 
-// Safe haptics wrapper — web doesn't support haptics
-const safeHaptic = {
-  selection: () => { try { Haptics.selectionAsync(); } catch {} },
-  impact: () => { try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch {} },
-  success: () => { try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch {} },
-};
-
-// ─── Main Component ───
-
 export default function BottleToolScreen() {
   const toolAudio = useToolAudio('bottle');
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const [names, setNames] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
+  const spinId = useRef(0);
+  const locked = useRef(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
@@ -53,34 +47,53 @@ export default function BottleToolScreen() {
   useAnimatedReaction(() => Math.floor(bottleAngle.value / 90), (value, previous) => {
     if (previous !== null && value !== previous) runOnJS(onRotationTick)();
   }, []);
-  useFocusEffect(useCallback(() => () => { cancelAnimation(bottleAngle); setIsSpinning(false); }, [bottleAngle]));
+  useFocusEffect(useCallback(() => () => {
+    spinId.current++;
+    locked.current = false;
+    cancelAnimation(bottleAngle);
+    setIsSpinning(false);
+  }, [bottleAngle]));
 
-  const addName = useCallback(() => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    setNames(prev => [...prev, trimmed]);
-    setDraft('');
-    safeHaptic.selection();
+  const addName = (value: string) => {
+    const name = value.trim();
+    if (!name || locked.current) return;
+    if (names.some(existing => existing.toLowerCase() === name.toLowerCase())) {
+      setError('That name is already in the list. Try a nickname.');
+      return;
+    }
+    setSelectedIndex(null);
+    setError('');
+    setNames([...names, name]);
+    if (value === draft) setDraft('');
+    Haptics.selectionAsync();
     Keyboard.dismiss();
-  }, [draft]);
+  };
 
-  const removeName = useCallback((index: number) => {
-    setNames(prev => prev.filter((_, i) => i !== index));
-    setSelectedIndex(prev => prev === index ? null : prev);
-  }, []);
+  const removeName = (name: string) => {
+    if (locked.current) return;
+    setNames(prev => prev.filter(n => n !== name));
+    setSelectedIndex(null);
+    setError('');
+  };
 
-  const onSpinDone = useCallback((target: number, hasNames: boolean) => {
+  const onSpinDone = useCallback((target: number, hasNames: boolean, generation: number) => {
+    if (generation !== spinId.current || !locked.current) return;
+    locked.current = false;
     if (hasNames) setSelectedIndex(target);
     setIsSpinning(false);
-    safeHaptic.success();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     toolAudio.finish();
   }, [toolAudio]);
 
   const spin = useCallback(() => {
-    if (isSpinning) return;
+    if (locked.current) return;
+    const generation = ++spinId.current;
+    locked.current = true;
+    setError('');
+    Keyboard.dismiss();
     setIsSpinning(true);
     setSelectedIndex(null);
-    safeHaptic.impact();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     toolAudio.begin(8000);
 
     const hasNames = names.length > 0;
@@ -95,11 +108,11 @@ export default function BottleToolScreen() {
     const normalized = bottleAngle.value % 360;
     const nextAngle = bottleAngle.value - normalized + baseRotations + targetAngle + jitter;
 
-    bottleAngle.value = withTiming(nextAngle, {
+    bottleAngle.set(withTiming(nextAngle, {
       duration: 8000,
       easing: Easing.bezier(0.15, 0.45, 0.2, 1.0),
-    }, finished => { if (finished) runOnJS(onSpinDone)(target, hasNames); });
-  }, [isSpinning, names.length, bottleAngle, onSpinDone]);
+    }, finished => { if (finished) runOnJS(onSpinDone)(target, hasNames, generation); }));
+  }, [names.length, bottleAngle, onSpinDone, toolAudio]);
 
   const bottleSize = Math.min((screenWidth > 0 ? screenWidth : 390) * 0.85, 360);
   const radius = bottleSize / 2 - 44;
@@ -120,8 +133,10 @@ export default function BottleToolScreen() {
           placeholder="Add a name"
           placeholderTextColor="rgba(255,255,255,0.3)"
           value={draft}
-          onChangeText={setDraft}
-          onSubmitEditing={addName}
+          editable={!isSpinning}
+          accessibilityLabel="Player name"
+          onChangeText={value => { setError(''); setDraft(value); }}
+          onSubmitEditing={() => addName(draft)}
           returnKeyType="done"
           autoCapitalize="words"
         />
@@ -129,22 +144,19 @@ export default function BottleToolScreen() {
           testID="bottle-add-name-btn"
           accessibilityRole="button"
           style={[styles.addButton, !draft.trim() && { opacity: 0.4 }]}
-          onPress={addName}
-          disabled={!draft.trim()}
+          accessibilityLabel="Add player"
+          onPress={() => addName(draft)}
+          disabled={!draft.trim() || isSpinning}
           activeOpacity={0.7}
         >
           <IconSymbol name="plus" size={20} color="white" />
         </TouchableOpacity>
       </View>
 
-      {/* Friend Suggestions */}
-      <FriendSuggestions
-        existingNames={names}
-        onSelectFriend={(name) => {
-          setNames(prev => [...prev, name]);
-          safeHaptic.selection();
-        }}
-      />
+      <EntryError message={error} />
+      <View pointerEvents={isSpinning ? 'none' : 'auto'}>
+        <FriendSuggestions existingNames={names} onSelectFriend={addName} />
+      </View>
 
       {/* Name Chips */}
       {names.length > 0 && (
@@ -159,12 +171,8 @@ export default function BottleToolScreen() {
                   styles.chipText,
                   selectedIndex === i && styles.chipTextSelected,
                 ]}>{name}</Text>
-                <TouchableOpacity
-                  onPress={() => removeName(i)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <IconSymbol name="xmark" size={9} color={selectedIndex === i ? '#fff' : 'rgba(255,255,255,0.5)'} />
-                </TouchableOpacity>
+                <RemoveEntry name={name} disabled={isSpinning} onRemove={() => removeName(name)}
+                  testID={`bottle-remove-${i}`} selected={selectedIndex === i} />
               </View>
             ))}
           </ScrollView>
@@ -290,8 +298,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.08)',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingLeft: 14,
     borderRadius: 20,
     gap: 6,
     borderWidth: 1,
@@ -307,7 +314,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   chipTextSelected: {
-    color: '#fff',
+    color: '#08150F',
   },
   spinArea: {
     flex: 1,

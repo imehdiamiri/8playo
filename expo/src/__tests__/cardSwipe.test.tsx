@@ -1,5 +1,10 @@
 import React from 'react';
-const { create, act } = require('react-test-renderer');
+import { useCustomCardsStore } from '../store/useCustomCardsStore';
+import { useSavedCardsStore } from '../store/useSavedCardsStore';
+import { AccessibilityInfo, Animated } from 'react-native';
+import { CardsDeckRenderer } from '../components/tools/CardsDeckRenderer';
+import { CardCategory } from '../models/CardModels';
+import { act, create } from 'react-test-renderer';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 // Keep the real deck renderer; advance its animation in steps so that the
@@ -49,21 +54,16 @@ jest.mock('../utils/cardDeck', () => ({
   CardDeckPicker: class { open(_key: string, cards: any[]) { return Promise.resolve(cards); } },
 }));
 jest.mock('../models/CardModels', () => ({
-  CardCategory: { Act: 'act', Favorites: 'favorites' }, CardSubtype: {},
-  CardCategoryInfo: { act: { title: 'Act', accentColor: '#22C55E', icon: 'star' } },
-  ALL_CARDS: ['a', 'b', 'c'].map(id => ({ id, category: 'act', subtype: 'dare', text: `Prompt ${id}` })),
+  CardCategory: { Act: 'act', Favorites: 'favorites' }, CardSubtype: { Pantomime: 'pantomime', Dare: 'dare' },
+  CardCategoryInfo: { favorites: { title: 'Favorites', accentColor: '#FACC15', icon: 'star' }, act: { title: 'Act', accentColor: '#22C55E', icon: 'star' } },
+  ALL_CARDS: [
+    ...['a', 'b', 'c'].map(id => ({ id, category: 'act', subtype: 'pantomime', text: `Prompt ${id}` })),
+    ...['d', 'e', 'f', 'g'].map(id => ({ id, category: 'talk', subtype: 'discussion', text: `Prompt ${id}` })),
+  ],
 }));
-jest.mock('../store/useCustomCardsStore', () => {
-  const state = { customCards: [], addCustomCard: jest.fn() };
-  return { useCustomCardsStore: () => state };
-});
-jest.mock('../store/useSavedCardsStore', () => {
-  const state = { savedCardIds: [], toggleCard: jest.fn(), isCardSaved: () => false };
-  return { useSavedCardsStore: () => state };
-});
-import { Animated } from 'react-native';
-import { CardsDeckRenderer } from '../components/tools/CardsDeckRenderer';
-import { CardCategory } from '../models/CardModels';
+jest.mock('../store/profileStorage', () => ({
+  profileStorage: { setItem: async () => {}, getItem: async () => null },
+}));
 
 let screen: any;
 const card = (id: string) => screen.root.findByProps({ testID: id });
@@ -76,7 +76,12 @@ const pose = (node: any) => {
 const press = async (id: string) => act(async () => card(id).props.onPress());
 const finish = async () => act(async () => (Animated as any).finish());
 beforeEach(async () => { await act(async () => { screen = create(<CardsDeckRenderer categoryId={CardCategory.Act} />); }); });
-afterEach(async () => { await act(async () => screen.unmount()); });
+afterEach(async () => {
+  await act(async () => screen.unmount());
+  useCustomCardsStore.getState().clearAll();
+  useSavedCardsStore.getState().clearAll();
+  jest.restoreAllMocks();
+});
 
 test('left then right promotes the exact incoming card without changing its face or geometry', async () => {
   const first = card('front-card');
@@ -174,4 +179,61 @@ test('rapid navigation is locked until animation completes, then exhausted decks
   expect(card('cards-empty-deck')).toBeDefined();
   await press('deck-previous-button');
   expect(faceID(card('front-card'))).toBe('card-face-c');
+});
+
+test('adding a custom card respects the selected subtype and deletion clears just that favorite', async () => {
+  await press('cards-filter-pantomime');
+  await press('deck-add-button');
+  await act(async () => card('custom-card-prompt').props.onChangeText('Dancing in the rain'));
+  await press('confirm-card-add');
+  const [custom] = useCustomCardsStore.getState().customCards;
+  expect(custom.subtype).toBe('pantomime');
+  expect(card('card-english-text').props.children).toBe('Dancing in the rain');
+  await press('deck-save-button');
+  expect(useSavedCardsStore.getState().isCardSaved(custom.id)).toBe(true);
+  await press('deck-delete-button');
+  await press('cancel-card-delete');
+  expect(useCustomCardsStore.getState().customCards).toHaveLength(1);
+  await press('deck-delete-button');
+  await press('confirm-card-delete');
+  expect(useCustomCardsStore.getState().customCards).toEqual([]);
+  expect(useSavedCardsStore.getState().isCardSaved(custom.id)).toBe(false);
+  expect(faceID(card('front-card'))).toBe('card-face-a');
+});
+
+test('removing favorite four of seven shows the original fifth card in the selected language', async () => {
+  await act(async () => {
+    useSavedCardsStore.setState({ savedCardIds: ['a','b','c','d','e','f','g'] });
+    screen.update(<CardsDeckRenderer categoryId={CardCategory.Favorites} />);
+  });
+  for (let i = 0; i < 3; i++) { await press('deck-next-button'); await finish(); }
+  await press('card-language-fa');
+  await press('deck-save-button');
+  expect(faceID(card('front-card'))).toBe('card-face-e');
+  expect(card('card-language-fa').props.accessibilityState.checked).toBe(true);
+  await press('deck-previous-button'); await finish();
+  expect(faceID(card('front-card'))).toBe('card-face-c');
+});
+
+test('twenty direction changes preserve the incoming face and lock actions while moving', async () => {
+  for (let i = 0; i < 20; i++) {
+    const forward = i % 2 === 0;
+    const destination = card(forward ? 'stack-card-1' : 'previous-card');
+    await press(forward ? 'deck-next-button' : 'deck-previous-button');
+    for (const name of ['add','save','shuffle']) expect(card(`deck-${name}-button`).props.disabled).toBe(true);
+    await finish();
+    expect(card('front-card')).toBe(destination);
+    expect(card('card-english-text').props.children).toBe(forward ? 'Prompt b' : 'Prompt a');
+  }
+});
+
+test('reduce motion leaves a dragged card still and switches without animation on release', async () => {
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+  await act(async () => screen.update(<CardsDeckRenderer key="reduced" categoryId={CardCategory.Act} />));
+  const first = card('front-card');
+  const initial = pose(first);
+  await act(async () => first.props.onPanResponderMove(null, { dx: -300, dy: 0 }));
+  expect(pose(first)).toEqual(initial);
+  await act(async () => first.props.onPanResponderRelease(null, { dx: -300, dy: 0 }));
+  expect(faceID(card('front-card'))).toBe('card-face-b');
 });

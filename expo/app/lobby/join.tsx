@@ -6,18 +6,19 @@ import { Redirect, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBackgroundView } from '@/src/components/AppBackgroundView';
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useAuthStore } from '@/src/store/useAuthStore';
+import { roomFailure, socialName } from '@/src/utils/socialNames';
 import { useMultiplayerStore } from '@/src/store/useMultiplayerStore';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { isWeb } from '@/src/utils/platform';
-import { Colors } from '@/src/theme/Colors';
 
 export default function JoinLobbyScreen() {
+  const user = useAuthStore(s => s.currentUser);
   if (isWeb) {
     return <Redirect href="/(tabs)" />;
   }
 
-  return <NativeJoinLobbyScreen />;
+  return !user || user.isAnonymous ? <Redirect href="/auth" /> : <NativeJoinLobbyScreen />;
 }
 
 function NativeJoinLobbyScreen() {
@@ -30,19 +31,22 @@ function NativeJoinLobbyScreen() {
   const globalPlayerName = useSettingsStore(s => s.playerName);
   const [displayName, setDisplayName] = useState(globalPlayerName);
   
-  const isJoinDisabled = roomCode.trim().length < 6 || displayName.trim().length < 2 || isBusy;
+  const [failure, setFailure] = useState('');
+  const name = socialName(displayName);
+  const isJoinDisabled = roomCode.length !== 6 || !name || isBusy;
 
   const handleJoin = async () => {
-    if (isJoinDisabled) return;
+    if (isJoinDisabled || !name || useMultiplayerStore.getState().isBusy) return;
+    setFailure('');
     
     try {
-      await joinRoom(roomCode.trim(), displayName.trim());
+      await joinRoom(roomCode, name);
       router.push({
         pathname: `/lobby/[roomCode]`,
         params: { roomCode: roomCode.trim() }
       });
     } catch (err) {
-      // Error handled by store/alert
+      setFailure(roomFailure('join', err));
     }
   };
 
@@ -59,7 +63,7 @@ function NativeJoinLobbyScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView 
-          contentContainerStyle={[styles.scrollContent, { paddingTop: Platform.OS === 'android' ? 16 : 0 }]} 
+          contentContainerStyle={[styles.scrollContent, { paddingTop: Platform.OS === 'android' ? 16 : 0, paddingBottom: insets.bottom + 24 }]}
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="automatic"
         >
@@ -69,9 +73,11 @@ function NativeJoinLobbyScreen() {
             <TextInput
               style={styles.codeInput}
               placeholder="123456"
+              accessibilityLabel="Six-digit room code"
+              editable={!isBusy}
               placeholderTextColor="rgba(255,255,255,0.3)"
               value={roomCode}
-              onChangeText={(text) => setRoomCode(text.replace(/[^0-9]/g, '').substring(0, 6))}
+              onChangeText={(text) => { setFailure(''); setRoomCode(text.replace(/[^0-9]/g, '').substring(0, 6)); }}
               keyboardType="number-pad"
               maxLength={6}
             />
@@ -83,22 +89,26 @@ function NativeJoinLobbyScreen() {
             <TextInput
               style={styles.nameInput}
               placeholder="Enter your name"
+              accessibilityLabel="Your public room name"
+              maxLength={32}
+              editable={!isBusy}
               placeholderTextColor="rgba(255,255,255,0.3)"
               value={displayName}
-              onChangeText={setDisplayName}
+              onChangeText={text => { setFailure(''); setDisplayName(text); }}
               autoCapitalize="words"
               returnKeyType="go"
               onSubmitEditing={handleJoin}
             />
-            <Text style={styles.hintText}>Everyone in the room sees this name.</Text>
+            <Text style={styles.hintText}>{name ? 'Everyone in the room sees this name.' : 'Use a friendly name with 2–32 characters. No links or contact details.'}</Text>
           </View>
 
-          <TouchableOpacity 
+          {!!failure && <Text accessibilityRole="alert" style={{ color: '#FFB4A8', textAlign: 'center' }}>{failure}</Text>}
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.joinButton, isJoinDisabled && styles.joinButtonDisabled]}
             onPress={handleJoin}
             disabled={isJoinDisabled}
           >
-            <Text style={styles.joinButtonText}>{isBusy ? 'Joining...' : 'Join Room'}</Text>
+            <Text style={styles.joinButtonText}>{isBusy ? 'Joining…' : failure ? 'Try Again' : 'Join Room'}</Text>
           </TouchableOpacity>
 
         </ScrollView>

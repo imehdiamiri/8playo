@@ -1,10 +1,10 @@
 import { Colors } from '@/src/theme/Colors';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
-import Animated, { useSharedValue, SharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import * as Haptics from '@/src/utils/preferredHaptics';
+import Animated, { useSharedValue, SharedValue, useAnimatedStyle, useReducedMotion, withSpring } from 'react-native-reanimated';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useToolAudio } from '@/src/hooks/useToolAudio';
 
@@ -78,6 +78,7 @@ export default function DiceToolScreen() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const compact = height < 700;
+  const reducedMotion = useReducedMotion();
   const [count, setCount] = useState(1);
   const [values, setValues] = useState([1]);
   const [isRolling, setIsRolling] = useState(false);
@@ -85,19 +86,9 @@ export default function DiceToolScreen() {
   const shakeAnim = useSharedValue(0);
   const scaleAnim = useSharedValue(1);
 
-  useEffect(() => {
-    syncValues(count);
-  }, []);
-
   const syncValues = (newCount: number) => {
-    let newVals = [...values];
-    while (newVals.length < newCount) {
-      newVals.push(Math.floor(Math.random() * 6) + 1);
-    }
-    if (newVals.length > newCount) {
-      newVals = newVals.slice(0, newCount);
-    }
-    setValues(newVals);
+    // Changing the count should not silently roll the new dice.
+    setValues(previous => Array.from({ length: newCount }, (_, index) => previous[index] ?? 1));
     setCount(newCount);
   };
 
@@ -105,7 +96,13 @@ export default function DiceToolScreen() {
     if (isRolling) return;
     setIsRolling(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    toolAudio.begin(1400);
+    toolAudio.begin(reducedMotion ? 1 : 1400);
+    if (reducedMotion) {
+      setValues(prev => prev.map(() => Math.floor(Math.random() * 6) + 1));
+      setIsRolling(false);
+      toolAudio.finish();
+      return;
+    }
     scaleAnim.value = withSpring(0.95, { damping: 10, stiffness: 100 });
 
     let ticks = 0;
@@ -149,6 +146,7 @@ export default function DiceToolScreen() {
             key={n}
             testID={`dice-count-btn-${n}`}
             accessibilityRole="button"
+            accessibilityState={{ selected: count === n }}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               toolAudio.cue();
@@ -175,7 +173,7 @@ export default function DiceToolScreen() {
       <View style={styles.bottomArea}>
         <View style={styles.totalContainer}>
           <Text style={styles.totalLabel}>{count === 1 ? 'VALUE' : 'TOTAL'}</Text>
-          <Text testID="dice-total-value" style={[styles.totalValue, compact && { fontSize: 64 }, isRolling && { opacity: 0.35 }]}>{total}</Text>
+          <Text testID="dice-total-value" accessibilityLiveRegion={isRolling ? 'none' : 'polite'} style={[styles.totalValue, compact && { fontSize: 64 }, isRolling && { opacity: 0.35 }]}>{total}</Text>
         </View>
 
         <TouchableOpacity 

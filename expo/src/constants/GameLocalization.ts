@@ -17,11 +17,11 @@ export const GameInstructions: Record<string, string[]> = {
     "Pick players and rounds, then choose a target time.",
     "Press Start to hide the target and begin counting mentally.",
     "Press Stop when you think the exact time has passed.",
-    "Lowest total difference across all rounds wins."
+    "Complete as many turns as possible. For equal turn counts, lowest total difference wins."
   ],
   ten_tangle: [
-    "Each round, one player is the Guesser. Others get a secret number 1–10.",
-    "A scenario is shown. Players act based on their number (1 = Disaster, 10 = Perfect).",
+    "One person guesses. Everyone else gets a different secret number from 1 to the number of actors.",
+    "Act out the scene. 1 means disaster and the highest number means perfect.",
     "The Guesser watches and tries to guess each player's secret number.",
     "Exact match = +1 point. Most points after all rounds wins!"
   ],
@@ -29,13 +29,13 @@ export const GameInstructions: Record<string, string[]> = {
     "Each player secretly sees their role — one is the Imposter.",
     "A secret word is revealed to everyone except the Imposter.",
     "Discuss or give clues to figure out who the Imposter is.",
-    "Vote on the suspect. Majority catches the Imposter!"
+    "Vote for a suspect. The player with the most votes is accused. A tie lets the Imposter escape."
   ],
   memory_path: [
     "A hidden path exists from Start to End on the grid.",
     "Tap tiles to discover the path — wrong tile resets your progress!",
     "Memorize the path and complete it faster than everyone else.",
-    "Use your one-time hint to reveal the full path for 5 seconds."
+    "In Turn-Based mode you have three tries. In Time Race you can keep trying."
   ],
   pass_guess: [
     "In Classic Q&A, everyone answers the same question. In Who Said It?, everyone writes a fact or story about themselves.",
@@ -58,13 +58,13 @@ export const GameInstructions: Record<string, string[]> = {
     "Add player names — they sit around in a circle on screen.",
     "Tap Spin to send the bottle spinning. It will randomly stop at one player.",
     "That player picks Truth or Dare. A full-screen card is revealed.",
-    "Up to 2 rerolls if the prompt doesn't fit. Tap Done and spin again."
+    "Reroll twice or pass any time, with no penalty."
   ],
   color_trap: [
     "A forbidden color is shown before you start.",
     "Tap every colored tile EXCEPT the forbidden one.",
-    "Three wrong taps and you're out.",
-    "Survive longest and score the most hits to win."
+    "Earn 10 points per hit. A missed tile costs 5 points and a forbidden tap costs 15.",
+    "Play until time runs out. Highest score wins."
   ],
   reaction_time: [
     "When the screen turns RED, get ready — but don't tap yet!",

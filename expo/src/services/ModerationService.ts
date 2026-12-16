@@ -35,10 +35,15 @@ export const ReportReasonLabels: Record<ReportReason, string> = {
   other: 'Something else',
 };
 
+function memberId() {
+  const user = auth.currentUser;
+  if (!user?.uid || user.isAnonymous) throw new Error('Sign in to manage online players.');
+  return user.uid;
+}
+
 class ModerationServiceImpl {
   async reportUser(targetUid: string, reason: ReportReason, context?: string): Promise<void> {
-    const uid = auth.currentUser?.uid;
-    if (!uid) throw new Error('Sign-in required to report users.');
+    const uid = memberId();
     if (uid === targetUid) throw new Error('You cannot report yourself.');
 
     try {
@@ -54,8 +59,7 @@ class ModerationServiceImpl {
   }
 
   async blockUser(targetUid: string): Promise<void> {
-    const uid = auth.currentUser?.uid;
-    if (!uid) throw new Error('Sign-in required to block users.');
+    const uid = memberId();
     if (uid === targetUid) throw new Error('You cannot block yourself.');
     try {
       const fn = httpsCallable<{ targetUid: string }, { ok: boolean }>(functions, 'blockUser');
@@ -67,8 +71,7 @@ class ModerationServiceImpl {
   }
 
   async unblockUser(targetUid: string): Promise<void> {
-    const uid = auth.currentUser?.uid;
-    if (!uid) throw new Error('Sign-in required.');
+    memberId();
     try {
       const fn = httpsCallable<{ targetUid: string }, { ok: boolean }>(functions, 'unblockUser');
       await fn({ targetUid });
@@ -79,15 +82,10 @@ class ModerationServiceImpl {
   }
 
   async listBlocked(): Promise<string[]> {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return [];
-    try {
-      const snap = await get(ref(rtdb, `blockedUsers/${uid}`));
-      if (!snap.exists()) return [];
-      return Object.keys(snap.val() || {});
-    } catch {
-      return [];
-    }
+    const uid = memberId();
+    // A failed privacy read must never be interpreted as an empty list.
+    const snap = await get(ref(rtdb, `blockedUsers/${uid}`));
+    return Object.keys(snap.val() || {});
   }
 }
 

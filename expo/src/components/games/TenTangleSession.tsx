@@ -159,7 +159,7 @@ export function TenTangleSession({ session }: Props) {
         <Text style={st.roundLabel}>Round {round} of {totalRounds}</Text>
         <SecondaryPlayerLabel name={guesser.displayName}><Text style={[st.title, { color: Colors.orange, fontSize: 34 }]}>{guesser.displayName}</Text></SecondaryPlayerLabel>
         <Text style={st.sub}>You are the Guesser this round!</Text>
-        <Text style={st.hint}>Everyone else will get a secret number. Watch them act and guess their numbers.</Text>
+        <Text style={st.hint}>{maxNumber} actors · Secret numbers 1–{maxNumber}. Watch them act and guess each number.</Text>
         <Pressable testID="ten-tangle-announce-continue" accessibilityRole="button" style={st.btn} onPress={handleProceedToPass}><Text style={st.btnTx}>Continue</Text></Pressable>
       </View></PhaseTransition>
     );
@@ -239,7 +239,7 @@ export function TenTangleSession({ session }: Props) {
       <PhaseTransition phaseKey={phase} type="slideUp" style={st.container}>
         <ScrollView contentContainerStyle={st.scrollPad}>
           <Text style={[st.title, { textAlign: 'center', fontSize: 28 }]}>Your guesses</Text>
-          <Text style={[st.sub, { textAlign: 'center', marginBottom: 20 }]}>Assign each player their number</Text>
+          <Text style={[st.sub, { textAlign: 'center', marginBottom: 20 }]}>Assign a number from 1 to {maxNumber} to each actor</Text>
           {nonGuessers.map(p => (
             <View key={p.id} style={st.guessRow}>
               <Text style={st.guessName}>{p.displayName}</Text>
@@ -247,13 +247,19 @@ export function TenTangleSession({ session }: Props) {
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {Array.from({ length: maxNumber }, (_, i) => i + 1).map(n => {
                     const sel = guesses[p.id] === n;
+                    const used = !sel && Object.values(guesses).includes(n);
                     return (
                       <Pressable 
                         key={n} 
                         testID={`ten-tangle-num-${p.id}-${n}`}
                         accessibilityRole="button"
-                        onPress={() => { Haptics.selectionAsync(); AudioManager.play('buttonTap', 0.5); setGuesses(prev => ({ ...prev, [p.id]: n })); }}
-                        style={[st.numBtn, sel && { backgroundColor: Colors.orange, borderColor: Colors.orange }]}>
+                        onPress={() => { Haptics.selectionAsync(); AudioManager.play('buttonTap', 0.5); setGuesses(prev => {
+                          const other = nonGuessers.find(actor => actor.id !== p.id && prev[actor.id] === n);
+                          return other ? { ...prev, [other.id]: prev[p.id], [p.id]: n } : { ...prev, [p.id]: n };
+                        }); }}
+                        accessibilityLabel={`${p.displayName} · ${n}${used ? ', swap number' : ''}`}
+                        accessibilityState={{ selected: sel }}
+                        style={[st.numBtn, used && { opacity: 0.55 }, sel && { backgroundColor: Colors.orange, borderColor: Colors.orange }]}>
                         <Text style={[st.numBtnTx, sel && { color: '#fff' }]}>{n}</Text>
                       </Pressable>
                     );
@@ -309,6 +315,7 @@ export function TenTangleSession({ session }: Props) {
             entries={sortedScores.map(p => ({
               id: p.id,
               name: p.displayName,
+              rankKey: [scores[p.id] || 0],
               primary: `${scores[p.id] || 0} pts`,
             }))}
             title="Scoreboard"
@@ -343,7 +350,8 @@ export function TenTangleSession({ session }: Props) {
           entries={sortedScores.map(p => ({
             id: p.id,
             name: p.displayName,
-            primary: `${scores[p.id] || 0} pts`,
+            rankKey: [scores[p.id] || 0],
+              primary: `${scores[p.id] || 0} pts`,
           }))}
           title="Final Results"
           subtitle="The game has ended!"

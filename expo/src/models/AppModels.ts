@@ -358,4 +358,4 @@ const baseGamesDefinitions: GameDefinition[] = [
 
 export const GamesDefinitions: GameDefinition[] = baseGamesDefinitions;
 
-export const getPlayerCountText = (min: number, max: number): string => `${min}–${max} players`;
+export const getPlayerCountText = (min: number, max: number): string => min === max ? `${min} ${min === 1 ? "player" : "players"}` : `${min}–${max} players`;

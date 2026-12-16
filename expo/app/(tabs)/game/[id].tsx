@@ -11,7 +11,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Games, GamesDefinitions, GameMode, GameModeDetails } from '@/src/models/AppModels';
+import { useAuthStore } from '@/src/store/useAuthStore';
+import { getPlayerCountText, Games, GamesDefinitions, GameMode, GameModeDetails } from '@/src/models/AppModels';
 import { getGameInstructions } from '@/src/constants/GameLocalization';
 import { useGameStore } from '@/src/store/useGameStore';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
@@ -126,6 +127,7 @@ export default function GameDetailScreen() {
         showToast.info('Multiplayer modes are supported in the mobile apps. Play 1-Phone mode on web!');
         return;
       }
+      if (useAuthStore.getState().currentUser?.isAnonymous) { router.push('/auth'); return; }
       router.push(`/game/${id}/lobby/create` as any);
     } else {
       router.push(`/game/${id}/setup?mode=singleDevice` as any);
@@ -178,8 +180,8 @@ export default function GameDetailScreen() {
                       pointerEvents="none"
                     />
                     <View style={styles.heroBadge}>
-                      <IconSymbol name={game.symbolName as any} size={20} color="white" />
-                      <Text style={styles.heroBadgeText} numberOfLines={1}>{game.name}</Text>
+                      <IconSymbol name="iphone" size={16} color="white" />
+                      <Text style={styles.heroBadgeText} numberOfLines={1}>{getPlayerCountText(game.minPlayers, game.maxPlayers)} · 1 phone</Text>
                     </View>
                   </>
                 )}
@@ -238,8 +240,8 @@ export default function GameDetailScreen() {
                     </Text>
                   </View>
 
-                  <View style={styles.modePlayIcon}>
-                    <IconSymbol name={isSoloSetup ? 'chevron.right' : 'play.fill'} size={isSoloSetup ? 20 : 28} color="white" />
+                  <View style={isSoloSetup ? { padding: 8 } : styles.modePlayIcon}>
+                    <IconSymbol name={isSoloSetup ? 'chevron.right' : 'play.fill'} size={isSoloSetup ? 20 : 28} color={isSoloSetup ? '#C3CDE0' : 'white'} />
                   </View>
                 </TouchableOpacity>
               );

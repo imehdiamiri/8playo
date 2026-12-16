@@ -64,6 +64,7 @@ export function ReactionTimeSession({ session }: Props) {
     players.map(p => ({ playerId: p.id, attempts: [] }))
   );
 
+  const tapAccepted = useRef(false);
   const goAtRef = useRef<number>(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const player = players[playerIdx];
@@ -86,6 +87,7 @@ export function ReactionTimeSession({ session }: Props) {
     if (!isMultiplayer) return;
 
     if (compRound.phase === 'countdown') {
+      tapAccepted.current = false;
       setMultiSubPhase('init');
       setMultiRecordedMs(null);
       return;
@@ -137,6 +139,7 @@ export function ReactionTimeSession({ session }: Props) {
   }, [isMultiplayer, phase, playerIdx, player, registerSkip, pulse, players.length]);
 
   const beginAttempt = useCallback(() => {
+    tapAccepted.current = false;
     setPhase('waiting');
     setLastMs(null);
     pulse.value = 1;
@@ -160,7 +163,8 @@ export function ReactionTimeSession({ session }: Props) {
 
   // Handle screen press for multiplayer anchored to absolute goAtTimestamp
   const handleMultiScreenPress = () => {
-    if (compRound.phase !== 'playing' || compRound.localSubmitted) return;
+    if (compRound.phase !== 'playing' || compRound.localSubmitted || tapAccepted.current) return;
+    tapAccepted.current = true;
     const now = getServerNow();
 
     if (now < goAtTimestamp) {
@@ -194,6 +198,8 @@ export function ReactionTimeSession({ session }: Props) {
       handleMultiScreenPress();
       return;
     }
+    if (tapAccepted.current || (phase !== 'go' && phase !== 'waiting')) return;
+    tapAccepted.current = true;
     if (phase === 'waiting') {
       // Foul — tapped too early
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -291,7 +297,7 @@ export function ReactionTimeSession({ session }: Props) {
       // Waiting (Red)
       if (multiSubPhase === 'waiting' || multiSubPhase === 'init') {
         return (
-          <Pressable style={[st.fullPress, { backgroundColor: Colors.red }]} onPress={handleMultiScreenPress}>
+          <Pressable style={[st.fullPress, { backgroundColor: Colors.red }]} onPressIn={handleMultiScreenPress} onPress={handleMultiScreenPress}>
             <Animated.View style={[st.fullCenter, pulseStyle]} pointerEvents="none">
               <Text style={st.waitText}>Tap the screen when it turns green</Text>
             </Animated.View>
@@ -305,7 +311,7 @@ export function ReactionTimeSession({ session }: Props) {
       // Go (Green)
       if (multiSubPhase === 'go') {
         return (
-          <Pressable style={[st.fullPress, { backgroundColor: Colors.green }]} onPress={handleMultiScreenPress}>
+          <Pressable style={[st.fullPress, { backgroundColor: Colors.green }]} onPressIn={handleMultiScreenPress} onPress={handleMultiScreenPress}>
             <View style={st.fullCenter}>
               <Text style={st.megaText}>TAP!</Text>
             </View>
@@ -327,6 +333,8 @@ export function ReactionTimeSession({ session }: Props) {
       const entries: RankEntry[] = ranked.map(r => ({
         id: r.playerId,
         name: r.displayName,
+        rankKey: [r.score],
+        unrankedReason: !r.didFinish ? 'No valid time' : undefined,
         isSkipped: !r.didFinish,
         primary: r.didFinish ? `${r.score} ms` : 'Foul / DNF',
         secondary: r.didFinish ? describeTime(r.score) : 'Tapped early or timed out',
@@ -415,7 +423,7 @@ export function ReactionTimeSession({ session }: Props) {
   // ─── WAITING (RED) ───
   if (phase === 'waiting') {
     return (
-      <Pressable testID="reaction-time-press" style={[st.fullPress, { backgroundColor: Colors.red }]} onPress={handleScreenPress}>
+      <Pressable testID="reaction-time-press" style={[st.fullPress, { backgroundColor: Colors.red }]} onPressIn={handleScreenPress} onPress={handleScreenPress}>
         <Animated.View style={[st.fullCenter, pulseStyle]} pointerEvents="none">
           <Text style={st.waitText}>Tap the screen when it turns green</Text>
         </Animated.View>
@@ -430,7 +438,7 @@ export function ReactionTimeSession({ session }: Props) {
   // ─── GO (GREEN) ───
   if (phase === 'go') {
     return (
-      <Pressable testID="reaction-time-press" style={[st.fullPress, { backgroundColor: Colors.green }]} onPress={handleScreenPress}>
+      <Pressable testID="reaction-time-press" style={[st.fullPress, { backgroundColor: Colors.green }]} onPressIn={handleScreenPress} onPress={handleScreenPress}>
         <View style={st.fullCenter}>
           <Text style={st.megaText}>TAP!</Text>
         </View>
@@ -515,9 +523,11 @@ export function ReactionTimeSession({ session }: Props) {
     .map((row): RankEntry => ({
       id: row.record.playerId,
       name: row.name,
+      rankKey: [row.best ?? 0],
+      unrankedReason: row.best == null && row.record.attempts.length ? 'No valid time' : undefined,
       isSkipped: row.best == null,
       primary: row.best == null ? 'Skipped' : `${row.best} ms`,
-      secondary: row.best == null ? 'Did not play' : attemptsSummary(row.record.attempts),
+      secondary: row.best == null ? (row.record.attempts.length ? `${row.record.attempts.length} early taps` : 'Did not play') : attemptsSummary(row.record.attempts),
     }));
 
   return (

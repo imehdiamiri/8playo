@@ -411,7 +411,9 @@ exports.syncRevenueCat = onCall(
 
 exports.searchUsers = onCall({ cors: true }, async (request) => {
   const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError('unauthenticated', 'Sign in required.');
+  if (!uid || request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
+    throw new HttpsError('unauthenticated', 'Sign in required.');
+  }
 
   await rateLimit(uid, 'searchUsers', 30, 60 * 1000);
 
@@ -428,17 +430,28 @@ exports.searchUsers = onCall({ cors: true }, async (request) => {
     .limitToFirst(20)
     .once('value');
 
-  const results = [];
+  const candidates = [];
   snap.forEach((child) => {
     if (child.key === uid) return;
     const v = child.val() || {};
-    results.push({
+    if (typeof v.username !== 'string' || !v.username.trim()
+        || /https?:|www\.|@|fuck|shit|bitch|nigg[ae]r?|faggot|kill yourself|کیر|جنده|کص|orospu|siktir/i.test(v.username.normalize('NFKC'))) return;
+    candidates.push({
       id: child.key,
       username: v.username || '',
       avatarURL: v.avatarURL || undefined,
     });
   });
-  return { results };
+  // Check both directions without exposing who blocked whom.
+  const blocks = admin.database().ref('blockedUsers');
+  const visible = await Promise.all(candidates.map(async candidate => {
+    const [mine, theirs] = await Promise.all([
+      blocks.child(uid).child(candidate.id).get(),
+      blocks.child(candidate.id).child(uid).get(),
+    ]);
+    return !mine.exists() && !theirs.exists();
+  }));
+  return { results: candidates.filter((_, i) => visible[i]) };
 });
 
 // ──────────────────────── sweepStaleRooms ────────────────────────
@@ -525,6 +538,17 @@ exports.blockUser = onCall({ cors: true }, async (request) => {
   updates[`friendships/${uid}/${targetUid}`] = null;
   updates[`friendships/${targetUid}/${uid}`] = null;
   await admin.database().ref().update(updates);
+  // New writes are now blocked by rules. Also remove pending and historical
+  // invites from either side, including the old push-key format.
+  const requests = admin.database().ref('friendRequests');
+  const remove = {};
+  for (const [from, to] of [[uid, targetUid], [targetUid, uid]]) {
+    const sent = await requests.orderByChild('fromUserId').equalTo(from).get();
+    sent.forEach(row => {
+      if (row.child('toUserId').val() === to) remove[row.key] = null;
+    });
+  }
+  if (Object.keys(remove).length) await requests.update(remove);
   return { ok: true };
 });
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { rtdb, functions } from '../lib/firebase';
-import { ref, onValue, off } from 'firebase/database';
+import { ref, onValue } from 'firebase/database';
 import { httpsCallable } from 'firebase/functions';
 import { showToast } from '../components/ToastOverlay';
 import { isWeb } from '../utils/platform';
@@ -63,9 +63,10 @@ export const useEconomyStore = create<EconomyState>()((set, get) => ({
     attachedUid = uid;
 
     const userRef = ref(rtdb, `users/${uid}`);
-    const handler = onValue(
+    const stopListening = onValue(
       userRef,
       (snap) => {
+        if (attachedUid !== uid) return;
         const v = snap.val() || {};
         const wallet = v.wallet || {};
         set({
@@ -77,12 +78,13 @@ export const useEconomyStore = create<EconomyState>()((set, get) => ({
         });
       },
       (err) => {
+        if (attachedUid !== uid) return;
         console.warn('Economy: live listener error', err.message);
         set({ isHydrated: true });
       }
     );
 
-    unsubscribe = () => off(userRef, 'value', handler as any);
+    unsubscribe = stopListening;
   },
 
   detach: () => {

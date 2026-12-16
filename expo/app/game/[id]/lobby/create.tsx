@@ -8,13 +8,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Games } from '@/src/models/AppModels';
+import { Games, GameMode } from '@/src/models/AppModels';
+import { useAuthStore } from '@/src/store/useAuthStore';
+import { roomFailure, socialName } from '@/src/utils/socialNames';
 import { useMultiplayerStore } from '@/src/store/useMultiplayerStore';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { isWeb } from '@/src/utils/platform';
 
 export default function CreateLobbyScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const user = useAuthStore(s => s.currentUser);
 
   if (isWeb) {
     if (id) {
@@ -23,7 +26,7 @@ export default function CreateLobbyScreen() {
     return <Redirect href="/(tabs)" />;
   }
 
-  return <NativeCreateLobbyScreen id={id} />;
+  return !user || user.isAnonymous ? <Redirect href="/auth" /> : <NativeCreateLobbyScreen id={id} />;
 }
 
 function NativeCreateLobbyScreen({ id }: { id: string }) {
@@ -38,14 +41,16 @@ function NativeCreateLobbyScreen({ id }: { id: string }) {
   const globalPlayerName = useSettingsStore(s => s.playerName);
   const [displayName, setDisplayName] = useState(globalPlayerName);
   
-  const isCreateDisabled = displayName.trim().length < 2 || isBusy;
+  const [failure, setFailure] = useState('');
+  const name = socialName(displayName);
+  const isCreateDisabled = !name || isBusy;
 
-  if (!game) {
+  if (!game?.supportedModes.includes(GameMode.multiDevice)) {
     return (
       <View style={styles.container}>
         <AppBackgroundView />
         <View style={styles.centerContent}>
-          <Text style={styles.errorText}>Game not found</Text>
+          <Text style={styles.errorText}>Rooms are unavailable for this game.</Text>
           <TouchableOpacity onPress={() => { if (router.canGoBack()) { router.back(); } else { router.replace('/'); } }} style={styles.joinButton}>
             <Text style={styles.joinButtonText}>Go Back</Text>
           </TouchableOpacity>
@@ -55,16 +60,17 @@ function NativeCreateLobbyScreen({ id }: { id: string }) {
   }
 
   const handleCreate = async () => {
-    if (isCreateDisabled) return;
+    if (!game || !name || isCreateDisabled || useMultiplayerStore.getState().isBusy) return;
+    setFailure('');
     
     try {
-      const roomCode = await createRoom(game.id, displayName.trim());
+      const roomCode = await createRoom(game.id, name);
       router.push({
         pathname: `/lobby/[roomCode]`,
         params: { roomCode }
       });
-    } catch {
-      // Error handled by store/alert
+    } catch (err) {
+      setFailure(roomFailure('create', err));
     }
   };
 
@@ -82,14 +88,14 @@ function NativeCreateLobbyScreen({ id }: { id: string }) {
         style={{ flex: 1 }} 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
           
           <View style={styles.heroSection}>
             <View style={styles.heroIcon}>
               <IconSymbol name="person.3.fill" size={32} color={Colors.green} />
             </View>
             <Text style={styles.heroTitle}>Create a Party Room</Text>
-            <Text style={styles.heroSubtitle}>No login needed. Share the code with friends.</Text>
+            <Text style={styles.heroSubtitle}>Share the private code with friends you want to join.</Text>
           </View>
 
           <View style={styles.card}>
@@ -97,22 +103,26 @@ function NativeCreateLobbyScreen({ id }: { id: string }) {
             <TextInput
               style={styles.nameInput}
               placeholder="Display name"
+              accessibilityLabel="Your public room name"
+              maxLength={32}
+              editable={!isBusy}
               placeholderTextColor="rgba(255,255,255,0.3)"
               value={displayName}
-              onChangeText={setDisplayName}
+              onChangeText={text => { setFailure(''); setDisplayName(text); }}
               autoCapitalize="words"
               returnKeyType="go"
               onSubmitEditing={handleCreate}
             />
-            <Text style={styles.hintText}>This is how others will see you.</Text>
+            <Text style={styles.hintText}>{name ? 'Everyone in the room sees this name.' : 'Use a friendly name with 2–32 characters. No links or contact details.'}</Text>
           </View>
 
-          <TouchableOpacity 
+          {!!failure && <Text accessibilityRole="alert" style={{ color: '#FFB4A8', textAlign: 'center' }}>{failure}</Text>}
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.joinButton, isCreateDisabled && styles.joinButtonDisabled]}
             onPress={handleCreate}
             disabled={isCreateDisabled}
           >
-            <Text style={styles.joinButtonText}>{isBusy ? 'Creating...' : 'Create Room'}</Text>
+            <Text style={styles.joinButtonText}>{isBusy ? 'Creating…' : failure ? 'Try Again' : 'Create Room'}</Text>
           </TouchableOpacity>
 
         </ScrollView>

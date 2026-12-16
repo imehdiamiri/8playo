@@ -368,8 +368,8 @@ export function EyeSightSession({ session }: Props) {
           <Text style={st.sub}>{isCorrect ? 'Every digit matches. Ready for a harder round?' : 'Red × marks a wrong digit. One wrong answer ends your turn.'}</Text>
         </View>
         <Pressable testID={isCorrect ? 'eyesight-next-round-button' : 'eyesight-continue-button'} style={[st.startBtn, { backgroundColor: ACCENT }]}
-          onPress={isCorrect ? continueAfterCorrect : () => setPhase('playerComplete')}>
-          <Text style={st.startBtnTx}>{isCorrect ? 'Next Round' : 'Continue'}</Text>
+          onPress={isCorrect ? continueAfterCorrect : () => setPhase(playerIdx + 1 >= players.length ? 'results' : 'playerComplete')}>
+          <Text style={st.startBtnTx}>{isCorrect ? 'Next Round' : playerIdx + 1 >= players.length ? 'See Results' : 'Continue'}</Text>
         </Pressable>
         <View style={st.attemptList}>
           <Text style={st.comparisonLabel}>Round history · original → your answer</Text>
@@ -415,6 +415,7 @@ export function EyeSightSession({ session }: Props) {
     .map((row): RankEntry => ({
       id: row.record.playerId,
       name: row.name,
+      rankKey: [row.record.bestRound, row.record.bestDigits],
       isSkipped: row.isSkipped,
       primary: row.isSkipped ? 'Skipped' : `Round ${row.record.bestRound}`,
       secondary: row.isSkipped ? 'Skipped turn' : `${row.record.attempts.length} attempts · ${row.record.bestDigits} digits`,

@@ -2,6 +2,7 @@ import { memoryTileSize } from '@/src/utils/mobileLayout';
 import { SecondaryPlayerLabel, useGameActivity, GAME_UI } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
 import { AudioManager } from '@/src/services/AudioManager';
+import { elapsedMs } from '@/src/utils/partyRounds';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions, ActivityIndicator } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate, Extrapolation } from 'react-native-reanimated';
@@ -514,6 +515,7 @@ function MemoryGridMultiplayerSession({ session }: Props) {
       isSkipped,
       elapsedSeconds: isSkipped ? 999999 : (r.score / 1000),
       moveCount: r.secondaryScore ?? 0,
+      rankKey: [r.score, r.secondaryScore ?? 0],
       primary: isSkipped ? 'DNF' : timeSecs,
       secondary: isSkipped ? 'Did not finish' : `${r.secondaryScore ?? 0} moves`,
     };
@@ -564,6 +566,7 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
   const { phase, currentPlayerIndex, tiles, firstFlippedIndex, isResolving, matchedPairs, moveCount } = boardState;
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [playerTimes, setPlayerTimes] = useState<PlayerTime[]>([]);
+  const startedAt = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mismatchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (mismatchTimer.current) clearTimeout(mismatchTimer.current); }, []);
@@ -574,8 +577,9 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
   // Timer for single-device pass-and-play
   useEffect(() => {
     if (phase === 'playing') {
+      startedAt.current = performance.now();
       timerRef.current = setInterval(() => {
-        setElapsedSeconds(prev => +(prev + 0.1).toFixed(1));
+        setElapsedSeconds(elapsedMs(startedAt.current) / 1000);
       }, 100);
     }
     return () => {
@@ -722,7 +726,7 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
 
     setPlayerTimes(prev => [...prev, {
       playerId: currentPlayer.id,
-      elapsedSeconds,
+      elapsedSeconds: elapsedMs(startedAt.current) / 1000,
       moveCount: finalMoveCount,
     }]);
 
@@ -886,6 +890,7 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
       isSkipped,
       elapsedSeconds: result?.elapsedSeconds ?? 999999,
       moveCount: result?.moveCount ?? 0,
+      rankKey: [result?.elapsedSeconds ?? 0, result?.moveCount ?? 0],
       primary: isSkipped ? 'Skipped' : formatTime(result!.elapsedSeconds),
       secondary: isSkipped ? 'Did not play' : `${result!.moveCount} moves`,
     };

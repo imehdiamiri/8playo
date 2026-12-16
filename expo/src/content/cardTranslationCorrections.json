@@ -56,11 +56,19 @@
   "A traffic jam": {
     "fa": "ترافیک سنگین"
   },
-  "Post a random emoji to your story right now": {
-    "fa": "همین حالا یک ایموجی تصادفی در استوری‌ات منتشر کن."
+  "Describe your day with one imaginary emoji": {
+    "fa": "روزت را با یک ایموجی خیالی توصیف کن.",
+    "tr": "Gününü hayalî bir emojiyle anlat.",
+    "de": "Beschreibe deinen Tag mit einem erfundenen Emoji.",
+    "fr": "Décris ta journée avec un emoji imaginaire.",
+    "ar": "صِف يومك برمز تعبيري من خيالك."
   },
-  "Show the group your oldest saved meme": {
-    "fa": "قدیمی‌ترین میمی را که ذخیره کرده‌ای به جمع نشان بده."
+  "Describe a meme you just made up": {
+    "fa": "میمی را که همین الان از خودت ساختی توصیف کن.",
+    "tr": "Şimdi uydurduğun bir mimi anlat.",
+    "de": "Beschreibe ein Meme, das du dir gerade ausgedacht hast.",
+    "fr": "Décris un mème que tu viens d’inventer.",
+    "ar": "صِف صورة ساخرة من ابتكارك الآن."
   },
   "What would the title of your relationship sitcom be?": {
     "fa": "اگر رابطه‌تان یک سریال کمدی بود، اسمش چه می‌شد؟"
@@ -131,8 +139,12 @@
   "Use only five word sentences for 2 minutes": {
     "fa": "دو دقیقه فقط جمله‌های پنج‌کلمه‌ای بگو."
   },
-  "Name 6 apps on your phone in 10 seconds": {
-    "fa": "در ۱۰ ثانیه شش اپِ گوشی‌ات را نام ببر."
+  "Name six imaginary apps in ten seconds": {
+    "fa": "در ده ثانیه اسم شش اپ خیالی را بگو.",
+    "tr": "On saniyede altı hayalî uygulama adı söyle.",
+    "de": "Nenne in zehn Sekunden sechs erfundene Apps.",
+    "fr": "Cite six applications imaginaires en dix secondes.",
+    "ar": "اذكر أسماء ستة تطبيقات خيالية في عشر ثوانٍ."
   },
   "Do your best horse gallop across the room": {
     "fa": "تا آن طرف اتاق، به بهترین شکل ممکن ادای تاختن اسب را دربیاور."
@@ -146,8 +158,12 @@
   "Make up a cute nickname for each other right now": {
     "fa": "همین حالا برای هم یک لقب بامزه و دوست‌داشتنی بسازید."
   },
-  "Do your best handshake with the person on your left": {
-    "fa": "با نفر سمت چپت بهترین مدل دست‌دادنتان را اجرا کنید."
+  "Invent a wave for the player on your left": {
+    "fa": "برای بازیکن سمت چپت یک مدل دست تکان دادن اختراع کن.",
+    "tr": "Solundaki oyuncu için yeni bir el sallama şekli uydur.",
+    "de": "Erfinde für die Person links von dir eine neue Art zu winken.",
+    "fr": "Invente un geste de la main pour saluer la personne à ta gauche.",
+    "ar": "ابتكر تلويحة للاعب على يسارك."
   },
   "trip going up the stairs": {
     "fa": "هنگام بالا رفتن از پله‌ها سکندری بخورد"
@@ -158,8 +174,12 @@
   "tag the wrong person in a photo": {
     "fa": "فرد اشتباهی را در عکس تگ کند"
   },
-  "eat a bug on a dare": {
-    "fa": "برای انجام یک چالش جرئت، حشره بخورد"
+  "try a mystery flavor of ice cream": {
+    "fa": "یک بستنی با طعمی مرموز را امتحان کند",
+    "tr": "gizemli aromalı bir dondurma denemek",
+    "de": "ein Eis mit geheimnisvoller Geschmacksrichtung probieren",
+    "fr": "goûter une glace au parfum mystère",
+    "ar": "يجرّب مثلجات بنكهة غامضة"
   },
   "pick someone up from the airport with a sign": {
     "fa": "با تابلوی اسم به استقبال کسی در فرودگاه برود"
@@ -469,8 +489,12 @@
   "Bodybuilder posing": {
     "fa": "بدن‌سازی که فیگور می‌گیرد"
   },
-  "Drunk giraffe": {
-    "fa": "زرافهٔ مست"
+  "Sleepy giraffe": {
+    "fa": "زرافهٔ خواب‌آلود",
+    "tr": "Uykulu zürafa",
+    "de": "Schläfrige Giraffe",
+    "fr": "Girafe endormie",
+    "ar": "زرافة نعسانة"
   },
   "Ballerina with hiccups": {
     "fa": "بالرینی که سکسکه می‌کند"
@@ -514,17 +538,29 @@
   "Talk in a dramatic voice until your next turn": {
     "fa": "تا نوبت بعدی‌ات با لحنی نمایشی حرف بزن."
   },
-  "Call the last person you texted and say hi": {
-    "fa": "به آخرین کسی که پیام دادی زنگ بزن و سلام کن."
+  "Pretend to call a penguin and say hello": {
+    "fa": "وانمود کن به یک پنگوئن زنگ زده‌ای و به او سلام کن.",
+    "tr": "Bir pengueni arıyormuş gibi yap ve selam ver.",
+    "de": "Tu so, als würdest du einen Pinguin anrufen, und sag Hallo.",
+    "fr": "Fais semblant de téléphoner à un pingouin et dis-lui bonjour.",
+    "ar": "تظاهر بأنك تتصل ببطريق وألقِ عليه التحية."
   },
   "Speak with an accent for the next 30 seconds": {
     "fa": "۳۰ ثانیه با یک لهجه حرف بزن."
   },
-  "Record a 5 second hype video for the person on your right": {
-    "fa": "برای نفر سمت راستت یک ویدئوی تشویقی ۵ ثانیه‌ای ضبط کن."
+  "Give a five-second cheer for an imaginary team": {
+    "fa": "پنج ثانیه یک تیم خیالی را تشویق کن.",
+    "tr": "Hayalî bir takımı beş saniye boyunca destekle.",
+    "de": "Feuere fünf Sekunden lang ein erfundenes Team an.",
+    "fr": "Encourage une équipe imaginaire pendant cinq secondes.",
+    "ar": "شجّع فريقًا خياليًا لخمس ثوانٍ."
   },
-  "Let the group pick your next emoji reply": {
-    "fa": "بگذار جمع ایموجیِ پاسخ بعدی‌ات را انتخاب کند."
+  "Act out an emoji of your choice": {
+    "fa": "یک ایموجی به انتخاب خودت را اجرا کن.",
+    "tr": "Seçtiğin bir emojiyi canlandır.",
+    "de": "Stelle ein Emoji deiner Wahl dar.",
+    "fr": "Mime un emoji de ton choix.",
+    "ar": "مثّل رمزًا تعبيريًا من اختيارك."
   },
   "Do an impression of the player across from you": {
     "fa": "ادای بازیکن روبه‌رویت را دربیاور."
@@ -532,14 +568,26 @@
   "Whisper a genuine compliment to everyone in the room": {
     "fa": "در گوش تک‌تک افراد جمع یک تعریف صادقانه بگو."
   },
-  "Do 10 jumping jacks right now": {
-    "fa": "همین حالا ۱۰ حرکت پروانه بزن."
+  "Clap a ten-beat rhythm if you like": {
+    "fa": "اگر دوست داری، با دست زدن یک ریتم ده‌ضربی بساز.",
+    "tr": "İstersen on vuruşluk bir ritim alkışla.",
+    "de": "Klatsche einen Rhythmus aus zehn Schlägen, wenn du magst.",
+    "fr": "Si tu veux, frappe un rythme de dix temps dans tes mains.",
+    "ar": "صفّق بإيقاع من عشر ضربات إن أردت."
   },
-  "Show the last photo you took without explanation": {
-    "fa": "آخرین عکسی را که گرفتی، بدون هیچ توضیحی نشان بده."
+  "Describe an imaginary photo of a dragon": {
+    "fa": "یک عکس خیالی از اژدها را توصیف کن.",
+    "tr": "Bir ejderhanın hayalî fotoğrafını anlat.",
+    "de": "Beschreibe ein erfundenes Foto von einem Drachen.",
+    "fr": "Décris une photo imaginaire de dragon.",
+    "ar": "صِف صورة خيالية لتنين."
   },
-  "Post a one word story on your socials immediately": {
-    "fa": "همین حالا یک استوری تک‌کلمه‌ای در شبکه‌های اجتماعی منتشر کن."
+  "Tell a story using just one word": {
+    "fa": "فقط با یک کلمه داستان بگو.",
+    "tr": "Tek kelimeyle bir hikâye anlat.",
+    "de": "Erzähle mit nur einem Wort eine Geschichte.",
+    "fr": "Raconte une histoire en un seul mot.",
+    "ar": "اروِ قصة بكلمة واحدة فقط."
   },
   "Do your best superhero landing": {
     "fa": "به بهترین شکل ممکن، فرود یک ابرقهرمان را اجرا کن."
@@ -559,14 +607,26 @@
   "Speak only in questions for 1 minute": {
     "fa": "یک دقیقه فقط با جمله‌های پرسشی حرف بزن."
   },
-  "Give the person next to you a handshake you invent": {
-    "fa": "با نفر کناری‌ات به روشی که خودت اختراع می‌کنی دست بده."
+  "Invent a greeting that needs no touching": {
+    "fa": "یک سلام و احوال‌پرسی بدون تماس بدنی اختراع کن.",
+    "tr": "Temas gerektirmeyen bir selamlaşma uydur.",
+    "de": "Erfinde eine Begrüßung ohne Berührung.",
+    "fr": "Invente une façon de se saluer sans se toucher.",
+    "ar": "ابتكر تحية من دون تلامس."
   },
-  "Act out your last embarrassing moment": {
-    "fa": "آخرین موقعیت خجالت‌آوری را که تجربه کردی بازی کن."
+  "Act out a funny mix-up you invent": {
+    "fa": "یک سوءتفاهم بامزه بساز و اجرایش کن.",
+    "tr": "Komik bir yanlış anlaşılma uydur ve canlandır.",
+    "de": "Spiele ein ausgedachtes lustiges Missverständnis vor.",
+    "fr": "Joue un malentendu amusant que tu inventes.",
+    "ar": "مثّل سوء تفاهم طريفًا من خيالك."
   },
-  "Do 5 pushups on the floor right now": {
-    "fa": "همین حالا روی زمین پنج حرکت شنا برو."
+  "Count to five like a sports commentator": {
+    "fa": "مثل گزارشگر ورزشی تا پنج بشمار.",
+    "tr": "Bir spor spikeri gibi beşe kadar say.",
+    "de": "Zähle wie ein Sportreporter bis fünf.",
+    "fr": "Compte jusqu’à cinq comme un commentateur sportif.",
+    "ar": "عُدّ إلى خمسة بصوت معلّق رياضي."
   },
   "Pretend you won an Oscar and give a speech": {
     "fa": "فرض کن اسکار برده‌ای و سخنرانیِ دریافت جایزه‌ات را اجرا کن."
@@ -577,8 +637,12 @@
   "Impersonate the host of the party": {
     "fa": "ادای میزبان مهمانی را دربیاور."
   },
-  "Do a commercial for the drink nearest to you": {
-    "fa": "برای نزدیک‌ترین نوشیدنی به خودت یک تبلیغ اجرا کن."
+  "Make up an ad for sparkling water": {
+    "fa": "یک تبلیغ برای آب گازدار بساز.",
+    "tr": "Maden suyu için bir reklam uydur.",
+    "de": "Denk dir einen Werbespot für Sprudelwasser aus.",
+    "fr": "Invente une publicité pour de l’eau pétillante.",
+    "ar": "ابتكر إعلانًا للمياه الغازية."
   },
   "Say a tongue twister three times fast": {
     "fa": "یک جملهٔ سخت‌تلفظ را سه بار پشت سر هم و سریع بگو."
@@ -589,8 +653,12 @@
   "Do your best angry chef yell": {
     "fa": "بهترین فریادِ آشپزِ عصبانی‌ات را اجرا کن."
   },
-  "Balance something on your head for 20 seconds": {
-    "fa": "یک شیء را ۲۰ ثانیه روی سرت نگه دار، بدون اینکه بیفتد."
+  "Mime balancing a crown on your head": {
+    "fa": "ادای کسی را دربیاور که می‌خواهد تاجی را روی سرش نگه دارد.",
+    "tr": "Başında bir tacı dengede tutuyormuş gibi yap.",
+    "de": "Tu so, als würdest du eine Krone auf dem Kopf balancieren.",
+    "fr": "Mime quelqu’un qui essaie de garder une couronne en équilibre sur la tête.",
+    "ar": "تظاهر بأنك توازن تاجًا على رأسك."
   },
   "Imitate the laugh of someone in the room": {
     "fa": "خندهٔ یکی از افراد جمع را تقلید کن."
@@ -946,8 +1014,12 @@
   "What is the last thing you cried about?": {
     "fa": "آخرین بار برای چه چیزی گریه کردی؟"
   },
-  "What is a fear you haven't told anyone in this room?": {
-    "fa": "چه ترسی داری که هنوز با افراد این جمع در میان نگذاشته‌ای؟"
+  "What might a cartoon ghost be afraid of?": {
+    "fa": "به نظرت یک روح کارتونی از چه می‌ترسد؟",
+    "tr": "Bir çizgi film hayaleti neden korkabilir?",
+    "de": "Wovor könnte ein Zeichentrickgespenst Angst haben?",
+    "fr": "De quoi un fantôme de dessin animé pourrait-il avoir peur ?",
+    "ar": "ما الذي قد يخيف شبحًا كرتونيًا؟"
   },
   "What is something you did as a kid that you got away with?": {
     "fa": "در کودکی چه کار بدی کردی که کسی نفهمید و تنبیه نشدی؟"
@@ -958,8 +1030,12 @@
   "What is a time you let a friend down?": {
     "fa": "چه زمانی دوستت را ناامید کردی؟"
   },
-  "What is something you lied about on a resume?": {
-    "fa": "دربارهٔ چه چیزی در رزومه دروغ گفته‌ای؟"
+  "What skill would a wizard put on a résumé?": {
+    "fa": "یک جادوگر چه مهارتی را در رزومه‌اش می‌نویسد؟",
+    "tr": "Bir büyücü özgeçmişine hangi beceriyi yazardı?",
+    "de": "Welche Fähigkeit würde ein Zauberer in seinen Lebenslauf schreiben?",
+    "fr": "Quelle compétence un magicien mettrait-il sur son CV ?",
+    "ar": "ما المهارة التي قد يذكرها ساحر في سيرته الذاتية؟"
   },
   "What is something you said you liked just to fit in?": {
     "fa": "گفتی چه چیزی را دوست داری، فقط برای اینکه در جمع پذیرفته شوی؟"
@@ -970,8 +1046,12 @@
   "What is the pettiest thing that has ever upset you?": {
     "fa": "بی‌اهمیت‌ترین چیزی که بابتش ناراحت شدی چه بود؟"
   },
-  "What is something you have stolen, even small?": {
-    "fa": "چه چیزی دزدیده‌ای، حتی اگر کوچک بوده؟"
+  "What would a squirrel hide for winter?": {
+    "fa": "سنجاب برای زمستان چه چیزی پنهان می‌کند؟",
+    "tr": "Bir sincap kış için ne saklar?",
+    "de": "Was würde ein Eichhörnchen für den Winter verstecken?",
+    "fr": "Que cacherait un écureuil pour l’hiver ?",
+    "ar": "ماذا قد يخبّئ السنجاب للشتاء؟"
   },
   "What is a promise you didn't keep?": {
     "fa": "به کدام قولت عمل نکردی؟"
@@ -988,8 +1068,12 @@
   "What is something you have judged people for, unfairly?": {
     "fa": "دیگران را بابت چه چیزی ناعادلانه قضاوت کرده‌ای؟"
   },
-  "What is the last secret you kept?": {
-    "fa": "آخرین رازی که نگه داشتی چه بود؟"
+  "What secret might a treasure map hide?": {
+    "fa": "نقشهٔ گنج چه رازی می‌تواند پنهان کند؟",
+    "tr": "Bir hazine haritası hangi sırrı saklayabilir?",
+    "de": "Welches Geheimnis könnte eine Schatzkarte bergen?",
+    "fr": "Quel secret une carte au trésor pourrait-elle cacher ?",
+    "ar": "ما السر الذي قد تخفيه خريطة كنز؟"
   },
   "Time travel": {
     "fa": "سفر در زمان"
@@ -1132,8 +1216,12 @@
   "Keep a serious face for 30 seconds while we try to break you": {
     "fa": "۳۰ ثانیه چهره‌ات را جدی نگه دار؛ ما سعی می‌کنیم تو را بخندانیم."
   },
-  "Do not break eye contact with the player on your left for 30 seconds": {
-    "fa": "۳۰ ثانیه تماس چشمی‌ات را با بازیکن سمت چپت قطع نکن."
+  "Try a staring contest with a willing player. Stop whenever you like": {
+    "fa": "اگر هر دو دوست دارید، مسابقهٔ خیره شدن بگذارید. هر وقت خواستید تمامش کنید.",
+    "tr": "İsteyen bir oyuncuyla bakışma yarışması yap. İstediğin an dur.",
+    "de": "Macht ein Blickduell, wenn ihr beide Lust habt. Hört jederzeit auf.",
+    "fr": "Faites un duel de regards si vous en avez tous les deux envie. Arrêtez quand vous voulez.",
+    "ar": "تحدَّ لاعبًا موافقًا في مسابقة تحديق. توقّف متى شئت."
   },
   "Stand up every time someone says the word yes for 2 minutes": {
     "fa": "دو دقیقه هر بار کسی گفت «بله»، از جایت بلند شو."
@@ -1183,8 +1271,12 @@
   "Pretend to be a statue for 30 seconds": {
     "fa": "۳۰ ثانیه مثل مجسمه بی‌حرکت بمان."
   },
-  "Stand on one leg until your next turn": {
-    "fa": "تا نوبت بعدی‌ات روی یک پا بایست."
+  "Mime a flamingo using just your hands": {
+    "fa": "فقط با دست‌هایت ادای فلامینگو را دربیاور.",
+    "tr": "Yalnızca ellerinle bir flamingoyu canlandır.",
+    "de": "Stelle nur mit den Händen einen Flamingo dar.",
+    "fr": "Mime un flamant rose avec les mains seulement.",
+    "ar": "قلّد طائر الفلامنغو بيديك فقط."
   },
   "Bow after everything you say for 1 minute": {
     "fa": "یک دقیقه بعد از هر چیزی که می‌گویی، تعظیم کن."
@@ -1357,11 +1449,19 @@
   "Do your worst beatbox for 10 seconds": {
     "fa": "۱۰ ثانیه بدترین بیت‌باکست را اجرا کن."
   },
-  "Say one sentence in a whisper then scream the last word": {
-    "fa": "یک جمله را پچ‌پچ کن، اما کلمهٔ آخرش را فریاد بزن."
+  "Whisper a sentence and sing the last word": {
+    "fa": "یک جمله را زمزمه کن و کلمهٔ آخرش را با آواز بخوان.",
+    "tr": "Bir cümleyi fısılda ve son kelimeyi şarkı gibi söyle.",
+    "de": "Flüstere einen Satz und singe das letzte Wort.",
+    "fr": "Chuchote une phrase et chante le dernier mot.",
+    "ar": "اهمس بجملة وغنِّ الكلمة الأخيرة."
   },
-  "Let the group give you a nickname for the night": {
-    "fa": "بگذار جمع برای امشب یک لقب برایت انتخاب کند."
+  "Choose a silly nickname for yourself if you like": {
+    "fa": "اگر دوست داری، برای خودت یک لقب بامزه انتخاب کن.",
+    "tr": "İstersen kendine komik bir lakap seç.",
+    "de": "Such dir einen lustigen Spitznamen aus, wenn du magst.",
+    "fr": "Si tu veux, choisis-toi un surnom amusant.",
+    "ar": "اختر لنفسك لقبًا طريفًا إن أردت."
   },
   "Speak with an accent until your next turn": {
     "fa": "تا نوبت بعدی‌ات با یک لهجه حرف بزن."
@@ -1369,29 +1469,61 @@
   "Give yourself a dramatic wrestler style introduction": {
     "fa": "مثل یک کشتی‌گیر حرفه‌ای، خودت را با اغراق و هیجان معرفی کن."
   },
-  "Change your profile picture for 10 minutes": {
-    "fa": "عکس پروفایلت را برای ۱۰ دقیقه عوض کن."
+  "Describe a profile picture for a cat detective": {
+    "fa": "عکس پروفایل یک گربهٔ کارآگاه را توصیف کن.",
+    "tr": "Dedektif bir kedinin profil resmini anlat.",
+    "de": "Beschreibe das Profilbild einer Detektivkatze.",
+    "fr": "Décris la photo de profil d’un chat détective.",
+    "ar": "صِف صورة الملف الشخصي لقط يعمل محقّقًا."
   },
-  "Read the last message you sent in a theatrical voice": {
-    "fa": "آخرین پیامی را که فرستادی، با صدایی نمایشی بخوان."
+  "Perform an imaginary message from the moon in a dramatic voice": {
+    "fa": "پیامی خیالی از ماه را با لحنی نمایشی اجرا کن.",
+    "tr": "Ay’dan gelen hayalî bir mesajı dramatik bir sesle canlandır.",
+    "de": "Trage eine erfundene Nachricht vom Mond dramatisch vor.",
+    "fr": "Déclame un message imaginaire venu de la Lune.",
+    "ar": "ألقِ رسالة خيالية من القمر بصوت مسرحي."
   },
-  "Show the group your last three photos without explanation": {
-    "fa": "سه عکس آخرت را بدون توضیح به جمع نشان بده."
+  "Describe three photos from an imaginary trip": {
+    "fa": "سه عکس از سفری خیالی را توصیف کن.",
+    "tr": "Hayalî bir geziden üç fotoğrafı anlat.",
+    "de": "Beschreibe drei Fotos von einer erfundenen Reise.",
+    "fr": "Décris trois photos d’un voyage imaginaire.",
+    "ar": "صِف ثلاث صور من رحلة خيالية."
   },
-  "Take a silly selfie with the player on your left": {
-    "fa": "با بازیکن سمت چپت یک سلفی خنده‌دار بگیر."
+  "Strike a silly pose. No camera needed": {
+    "fa": "یک ژست بامزه بگیر. دوربین لازم نیست.",
+    "tr": "Komik bir poz ver. Kamera gerekmiyor.",
+    "de": "Mach eine lustige Pose. Eine Kamera brauchst du nicht.",
+    "fr": "Prends une pose drôle. Pas besoin d’appareil photo.",
+    "ar": "اتخذ وضعية مضحكة. لا حاجة إلى كاميرا."
   },
-  "Show the group your step count today": {
-    "fa": "تعداد قدم‌های امروزت را به جمع نشان بده."
+  "Guess how many steps a giant takes in a day": {
+    "fa": "حدس بزن یک غول در روز چند قدم برمی‌دارد.",
+    "tr": "Bir devin günde kaç adım attığını tahmin et.",
+    "de": "Schätze, wie viele Schritte ein Riese am Tag macht.",
+    "fr": "Devine combien de pas un géant fait par jour.",
+    "ar": "خمّن عدد خطوات العملاق في اليوم."
   },
-  "Read your most recent notification out loud": {
-    "fa": "آخرین اعلان گوشی‌ات را بلند بخوان."
+  "Invent a notification from a talking fridge": {
+    "fa": "یک اعلان از طرف یخچالی سخنگو بساز.",
+    "tr": "Konuşan bir buzdolabından gelen bir bildirim uydur.",
+    "de": "Erfinde eine Mitteilung von einem sprechenden Kühlschrank.",
+    "fr": "Invente une notification envoyée par un frigo qui parle.",
+    "ar": "ابتكر إشعارًا من ثلاجة ناطقة."
   },
-  "Show the group your phone background for 10 seconds": {
-    "fa": "پس‌زمینهٔ گوشی‌ات را ۱۰ ثانیه به جمع نشان بده."
+  "Describe your dream wallpaper in ten seconds": {
+    "fa": "در ده ثانیه تصویر پس‌زمینهٔ دلخواهت را توصیف کن.",
+    "tr": "Hayalindeki duvar kâğıdını on saniyede anlat.",
+    "de": "Beschreibe in zehn Sekunden dein Traumbild für den Bildschirm.",
+    "fr": "Décris ton fond d’écran idéal en dix secondes.",
+    "ar": "صِف خلفية شاشتك المثالية في عشر ثوانٍ."
   },
-  "Show your last Google search to the group": {
-    "fa": "آخرین جست‌وجوی گوگلت را به جمع نشان بده."
+  "What would a dinosaur search for online?": {
+    "fa": "یک دایناسور در اینترنت دنبال چه می‌گشت؟",
+    "tr": "Bir dinozor internette ne arardı?",
+    "de": "Wonach würde ein Dinosaurier im Internet suchen?",
+    "fr": "Que chercherait un dinosaure sur Internet ?",
+    "ar": "عمّ قد يبحث ديناصور على الإنترنت؟"
   },
   "Announce your next sentence like a radio host": {
     "fa": "جملهٔ بعدی‌ات را مثل مجری رادیو اعلام کن."
@@ -1399,11 +1531,19 @@
   "Give yourself an embarrassing new middle name for the night": {
     "fa": "برای امشب یک اسمِ میانیِ خجالت‌آور برای خودت بساز."
   },
-  "Read your last voice message in a funny tone": {
-    "fa": "متن آخرین پیام صوتی‌ات را با لحن خنده‌دار بازگو کن."
+  "Make up a voice message from a robot with hiccups": {
+    "fa": "ادای پیام صوتی رباتی را دربیاور که سکسکه می‌کند.",
+    "tr": "Hıçkırık tutmuş bir robottan sesli mesaj uydur.",
+    "de": "Erfinde eine Sprachnachricht von einem Roboter mit Schluckauf.",
+    "fr": "Invente un message vocal d’un robot qui a le hoquet.",
+    "ar": "ابتكر رسالة صوتية من روبوت أصابته الفواق."
   },
-  "Show the group your longest group chat": {
-    "fa": "طولانی‌ترین گفت‌وگوی گروهی‌ات را به جمع نشان بده."
+  "Name a fictional group chat for superheroes": {
+    "fa": "برای گروه گفت‌وگوی خیالی ابرقهرمان‌ها اسم بگذار.",
+    "tr": "Süper kahramanlar için hayalî bir sohbet grubuna ad ver.",
+    "de": "Denk dir einen Namen für einen erfundenen Superhelden-Gruppenchat aus.",
+    "fr": "Donne un nom à une discussion imaginaire entre super-héros.",
+    "ar": "اختر اسمًا لمحادثة جماعية خيالية للأبطال الخارقين."
   },
   "Yawn loudly before every sentence until your next turn": {
     "fa": "تا نوبت بعدی‌ات قبل از هر جمله بلند خمیازه بکش."
@@ -1411,8 +1551,12 @@
   "Do your worst magic trick right now": {
     "fa": "همین حالا بدترین تردستی‌ات را اجرا کن."
   },
-  "Show the last item you bought online": {
-    "fa": "آخرین چیزی را که اینترنتی خریدی نشان بده."
+  "Invent a product for an imaginary shop": {
+    "fa": "برای یک مغازهٔ خیالی یک محصول اختراع کن.",
+    "tr": "Hayalî bir dükkân için bir ürün icat et.",
+    "de": "Erfinde ein Produkt für einen Fantasieladen.",
+    "fr": "Invente un produit pour une boutique imaginaire.",
+    "ar": "ابتكر منتجًا لمتجر خيالي."
   },
   "Let a player pick one weird sound you must make before every sentence": {
     "fa": "بگذار یک بازیکن صدای عجیبی انتخاب کند که باید قبل از هر جمله آن را دربیاوری."
@@ -1423,8 +1567,12 @@
   "Tell the group the last thing you sang in the shower": {
     "fa": "به جمع بگو آخرین بار زیر دوش چه چیزی خواندی."
   },
-  "Let the group choose your pose for a photo": {
-    "fa": "بگذار جمع ژستِ عکست را انتخاب کند."
+  "Choose a superhero pose for an imaginary poster": {
+    "fa": "برای پوستری خیالی یک ژست ابرقهرمانی انتخاب کن.",
+    "tr": "Hayalî bir afiş için bir süper kahraman pozu seç.",
+    "de": "Wähle eine Superheldenpose für ein ausgedachtes Plakat.",
+    "fr": "Choisis une pose de super-héros pour une affiche imaginaire.",
+    "ar": "اختر وضعية بطل خارق لملصق خيالي."
   },
   "Let the group choose your voice for the next round": {
     "fa": "بگذار جمع انتخاب کند دور بعد با چه صدایی حرف بزنی."
@@ -1441,8 +1589,12 @@
   "Let the group choose a compliment you must give to everyone": {
     "fa": "بگذار جمع یک تعریف انتخاب کند که باید به همه بگویی."
   },
-  "Let the group decide your next drink": {
-    "fa": "بگذار جمع نوشیدنی بعدی‌ات را انتخاب کند."
+  "Ask the group to name a fictional fruit juice": {
+    "fa": "از جمع بخواه برای یک آب‌میوهٔ خیالی اسم بگذارند.",
+    "tr": "Gruptan hayalî bir meyve suyuna ad vermesini iste.",
+    "de": "Bitte die Gruppe, einen Namen für einen erfundenen Fruchtsaft zu finden.",
+    "fr": "Demande au groupe de nommer un jus de fruits imaginaire.",
+    "ar": "اطلب من المجموعة اختيار اسم لعصير فاكهة خيالي."
   },
   "Let the group pick a fake accent you must use": {
     "fa": "بگذار جمع یک لهجهٔ ساختگی انتخاب کند که باید با آن حرف بزنی."
@@ -1453,8 +1605,12 @@
   "Let the group pick a silly walk you must use until your next turn": {
     "fa": "بگذار جمع یک مدل راه رفتنِ خنده‌دار انتخاب کند که تا نوبت بعدی‌ات باید همان‌طور راه بروی."
   },
-  "Let the group choose a dare for you": {
-    "fa": "بگذار جمع یک چالش جرئت برایت انتخاب کند."
+  "Pick a group suggestion to mime, or pass": {
+    "fa": "یکی از پیشنهادهای جمع را برای پانتومیم انتخاب کن یا از این نوبت بگذر.",
+    "tr": "Grubun önerilerinden birini sessizce canlandır ya da pas geç.",
+    "de": "Wähle eine Idee der Gruppe für eine Pantomime oder passe.",
+    "fr": "Mime une idée du groupe ou passe ton tour.",
+    "ar": "مثّل أحد اقتراحات المجموعة بالإيماءات أو مرّر دورك."
   },
   "Let the group pick an animal you must imitate for 30 seconds": {
     "fa": "بگذار جمع یک حیوان انتخاب کند که باید ۳۰ ثانیه ادایش را دربیاوری."
@@ -1687,8 +1843,12 @@
   "What emoji describes your relationship today?": {
     "fa": "کدام ایموجی رابطهٔ امروزتان را توصیف می‌کند؟"
   },
-  "Invent a couple handshake in 30 seconds": {
-    "fa": "در ۳۰ ثانیه یک مدل دست‌دادن مخصوص خودتان دو نفر بسازید."
+  "Invent a no-contact greeting together in 30 seconds": {
+    "fa": "با هم در ۳۰ ثانیه یک سلام بدون تماس بدنی بسازید.",
+    "tr": "Birlikte 30 saniyede temassız bir selamlaşma uydurun.",
+    "de": "Erfindet in 30 Sekunden zusammen einen Gruß ohne Berührung.",
+    "fr": "Inventez ensemble un salut sans contact en 30 secondes.",
+    "ar": "ابتكرا معًا تحية بلا تلامس في ٣٠ ثانية."
   },
   "Name a food combo that represents the two of you": {
     "fa": "یک ترکیب غذایی نام ببرید که نشان‌دهندهٔ شما دو نفر باشد."
@@ -1759,8 +1919,12 @@
   "Say your name and one thing you are grateful for today": {
     "fa": "اسمت را بگو و یک چیز که امروز بابتش شکرگزاری."
   },
-  "Tell us your name and a fun fact from your phone camera roll": {
-    "fa": "اسمت را بگو و یک نکتهٔ جالب از عکس‌های گالری گوشی‌ات تعریف کن."
+  "Introduce yourself with an imaginary postcard": {
+    "fa": "خودت را با یک کارت‌پستال خیالی معرفی کن.",
+    "tr": "Kendini hayalî bir kartpostalla tanıt.",
+    "de": "Stell dich mit einer erfundenen Postkarte vor.",
+    "fr": "Présente-toi avec une carte postale imaginaire.",
+    "ar": "عرّف بنفسك ببطاقة بريدية خيالية."
   },
   "What is a talent you inherited from your family?": {
     "fa": "چه استعدادی را از خانواده‌ات به ارث برده‌ای؟"
@@ -1930,8 +2094,12 @@
   "Make a fun sound that describes your mood": {
     "fa": "یک صدای بامزه دربیاور که حال‌وهوایت را توصیف کند."
   },
-  "Give everyone a warm high five one by one": {
-    "fa": "با تک‌تک افراد جمع، صمیمانه بزن‌قدش کن."
+  "Give everyone an imaginary high five": {
+    "fa": "از دور با همه بزن قدش.",
+    "tr": "Herkesle uzaktan çak bir beşlik.",
+    "de": "Gib allen ein High Five aus der Ferne.",
+    "fr": "Fais un check à distance avec chacun.",
+    "ar": "حيِّ الجميع بكفّك من بعيد."
   },
   "Take a deep breath together with the room": {
     "fa": "همراه با همهٔ افراد جمع یک نفس عمیق بکش."
@@ -2053,8 +2221,12 @@
   "laugh at their own joke before finishing it": {
     "fa": "قبل از تمام کردن لطیفه‌اش، خودش به آن بخندد"
   },
-  "read a flirty text out loud at the dinner table": {
-    "fa": "یک پیام عشوه‌گرانه را سر میز غذا بلند بخواند"
+  "read a shopping list like a royal proclamation": {
+    "fa": "فهرست خرید را مثل فرمان پادشاه بخواند",
+    "tr": "alışveriş listesini kralın fermanı gibi okumak",
+    "de": "eine Einkaufsliste wie einen königlichen Erlass vorlesen",
+    "fr": "lire une liste de courses comme un décret royal",
+    "ar": "يقرأ قائمة التسوّق كأنها مرسوم ملكي"
   },
   "send a screenshot to the person it's about": {
     "fa": "اسکرین‌شات را برای همان کسی بفرستد که دربارهٔ اوست"
@@ -2113,8 +2285,12 @@
   "get caught dancing alone in the kitchen": {
     "fa": "کسی او را در حال رقصیدنِ تنهایی در آشپزخانه ببیند"
   },
-  "send a thirsty text to mom by accident": {
-    "fa": "اشتباهی یک پیامِ پر از ابراز تمایل جنسی برای مادرش بفرستد"
+  "mistake a shopping list for a poem": {
+    "fa": "فهرست خرید را با شعر اشتباه بگیرد",
+    "tr": "alışveriş listesini şiir sanmak",
+    "de": "eine Einkaufsliste für ein Gedicht halten",
+    "fr": "prendre une liste de courses pour un poème",
+    "ar": "يظنّ قائمة التسوّق قصيدة"
   },
   "forget the punchline mid-joke": {
     "fa": "وسط تعریف لطیفه، قسمت خنده‌دار آخرش را فراموش کند"
@@ -2125,8 +2301,12 @@
   "show up underdressed": {
     "fa": "با لباسی بیش از حد غیررسمی حاضر شود"
   },
-  "sneeze and lose it during a kiss": {
-    "fa": "وسط بوسه عطسه کند و کنترلش را از دست بدهد"
+  "sneeze in the middle of a magic trick": {
+    "fa": "وسط اجرای شعبده‌بازی عطسه کند",
+    "tr": "bir sihir gösterisinin ortasında hapşırmak",
+    "de": "mitten in einem Zaubertrick niesen",
+    "fr": "éternuer au beau milieu d’un tour de magie",
+    "ar": "يعطس في منتصف خدعة سحرية"
   },
   "spill coffee on a stranger": {
     "fa": "روی یک غریبه قهوه بریزد"
@@ -2173,8 +2353,12 @@
   "swim with sharks": {
     "fa": "با کوسه‌ها شنا کند"
   },
-  "hike a mountain without preparation": {
-    "fa": "بدون آمادگی کوه‌پیمایی کند"
+  "plan a mountain hike around the best picnic spots": {
+    "fa": "مسیر کوه‌پیمایی را بر اساس بهترین جاهای پیک‌نیک بچیند",
+    "tr": "dağ yürüyüşünü en güzel piknik yerlerine göre planlamak",
+    "de": "eine Bergwanderung nach den besten Picknickplätzen planen",
+    "fr": "planifier une randonnée en montagne selon les meilleurs coins de pique-nique",
+    "ar": "يخطّط لنزهة جبلية حسب أفضل أماكن التنزّه"
   },
   "move to another country in a week": {
     "fa": "ظرف یک هفته به کشور دیگری نقل‌مکان کند"
@@ -2191,8 +2375,12 @@
   "ride a motorcycle across a desert": {
     "fa": "با موتورسیکلت از بیابان عبور کند"
   },
-  "go camping in a thunderstorm for fun": {
-    "fa": "برای تفریح، وسط طوفان و رعدوبرق چادر بزند"
+  "camp in the living room for fun": {
+    "fa": "برای تفریح وسط پذیرایی چادر بزند",
+    "tr": "eğlencesine salonda kamp kurmak",
+    "de": "zum Spaß im Wohnzimmer zelten",
+    "fr": "camper dans le salon pour le plaisir",
+    "ar": "يخيّم في غرفة الجلوس للتسلية"
   },
   "get a tattoo on vacation": {
     "fa": "در سفر خالکوبی کند"
@@ -2200,8 +2388,12 @@
   "eat something they can't pronounce": {
     "fa": "چیزی بخورد که حتی نمی‌تواند اسمش را تلفظ کند"
   },
-  "do a cliff jump": {
-    "fa": "از صخره به داخل آب بپرد"
+  "take a scenic train ride through the mountains": {
+    "fa": "با قطار از مسیری دیدنی در کوهستان بگذرد",
+    "tr": "dağlarda manzaralı bir tren yolculuğuna çıkmak",
+    "de": "eine Panoramafahrt mit der Bahn durch die Berge machen",
+    "fr": "traverser les montagnes en train pour admirer le paysage",
+    "ar": "يستمتع بمناظر الجبال في رحلة بالقطار"
   },
   "learn to surf in a single afternoon": {
     "fa": "در یک بعدازظهر موج‌سواری یاد بگیرد"
@@ -2215,8 +2407,12 @@
   "backpack with no plan": {
     "fa": "بدون برنامه به سفر کوله‌گردی برود"
   },
-  "swim across a freezing lake": {
-    "fa": "عرض یک دریاچهٔ یخ‌سرد را شنا کند"
+  "build a snow castle by a frozen lake": {
+    "fa": "کنار یک دریاچهٔ یخ‌زده قلعهٔ برفی بسازد",
+    "tr": "donmuş bir gölün kıyısında kardan kale yapmak",
+    "de": "an einem zugefrorenen See eine Schneeburg bauen",
+    "fr": "construire un château de neige au bord d’un lac gelé",
+    "ar": "يبني قلعة ثلجية على ضفاف بحيرة متجمّدة"
   },
   "spend a night alone in the wilderness": {
     "fa": "یک شب را تنها در طبیعتِ دورافتاده بگذراند"
@@ -2227,8 +2423,12 @@
   "try bungee jumping": {
     "fa": "بانجی‌جامپینگ را امتحان کند"
   },
-  "road trip across the country with strangers": {
-    "fa": "با غریبه‌ها به یک سفر جاده‌ای در سراسر کشور برود"
+  "plan a road trip with childhood friends": {
+    "fa": "با دوستان دوران کودکی‌اش برای سفر جاده‌ای برنامه بچیند",
+    "tr": "çocukluk arkadaşlarıyla bir yol gezisi planlamak",
+    "de": "mit Freunden aus Kindertagen einen Roadtrip planen",
+    "fr": "organiser un voyage en voiture avec des amis d’enfance",
+    "ar": "يخطّط لرحلة بالسيارة مع أصدقاء الطفولة"
   },
   "climb a frozen waterfall": {
     "fa": "از یک آبشار یخ‌زده بالا برود"
@@ -2242,14 +2442,22 @@
   "swim with a whale": {
     "fa": "با نهنگ شنا کند"
   },
-  "snowboard down a black diamond on day one": {
-    "fa": "همان روز اول، با اسنوبرد از مسیر بسیار سختِ «الماس سیاه» پایین برود"
+  "take a snowboarding lesson on the first day": {
+    "fa": "همان روز اول در کلاس اسنوبرد شرکت کند",
+    "tr": "ilk gün snowboard dersi almak",
+    "de": "gleich am ersten Tag einen Snowboardkurs machen",
+    "fr": "prendre un cours de snowboard dès le premier jour",
+    "ar": "يأخذ درسًا في التزلّج على اللوح في اليوم الأول"
   },
   "ride in a hot air balloon at sunrise": {
     "fa": "هنگام طلوع خورشید سوار بالنِ هوای گرم شود"
   },
-  "rent a sailboat with no sailing experience": {
-    "fa": "بدون هیچ تجربه‌ای در قایقرانی، قایق بادبانی اجاره کند"
+  "learn to sail on vacation": {
+    "fa": "در سفر قایقرانی با قایق بادبانی یاد بگیرد",
+    "tr": "tatilde yelken kullanmayı öğrenmek",
+    "de": "im Urlaub segeln lernen",
+    "fr": "apprendre à naviguer à la voile en vacances",
+    "ar": "يتعلّم الإبحار بالشراع في الإجازة"
   },
   "travel with only a backpack": {
     "fa": "فقط با یک کوله‌پشتی سفر کند"
@@ -2278,8 +2486,12 @@
   "ride a horse bareback": {
     "fa": "بدون زین اسب‌سواری کند"
   },
-  "chase a tornado just to see one": {
-    "fa": "فقط برای دیدن یک گردباد، دنبالش برود"
+  "travel to see the northern lights": {
+    "fa": "برای دیدن شفق قطبی سفر کند",
+    "tr": "kuzey ışıklarını görmek için seyahate çıkmak",
+    "de": "verreisen, um die Nordlichter zu sehen",
+    "fr": "voyager pour voir les aurores boréales",
+    "ar": "يسافر لمشاهدة الشفق القطبي"
   },
   "write love letters by hand": {
     "fa": "نامهٔ عاشقانه را با دست بنویسد"
@@ -2602,14 +2814,22 @@
   "What is the most childish thing that you still do regularly?": {
     "fa": "بچگانه‌ترین کاری که هنوز مرتب انجام می‌دهی چیست؟"
   },
-  "Have you ever stalked an ex on social media? Be honest!": {
-    "fa": "تا حالا یواشکی فعالیتِ شریک عاطفیِ سابقت را در شبکه‌های اجتماعی زیر نظر گرفته‌ای؟ صادق باش!"
+  "What hobby would a detective have on a day off?": {
+    "fa": "به نظرت تفریح یک کارآگاه در روز تعطیل چیست؟",
+    "tr": "Bir dedektif izin gününde hangi hobiyle uğraşırdı?",
+    "de": "Welchem Hobby würde ein Detektiv an einem freien Tag nachgehen?",
+    "fr": "Quel passe-temps aurait un détective en congé ?",
+    "ar": "ما الهواية التي قد يمارسها محقّق في عطلته؟"
   },
   "What is the biggest lie you've ever told to get out of a social plan?": {
     "fa": "بزرگ‌ترین دروغی که برای پیچاندن یک قرار یا برنامهٔ جمعی گفته‌ای چه بوده؟"
   },
-  "What is something you own that you are too embarrassed to show anyone?": {
-    "fa": "چه چیزی داری که از نشان دادنش به دیگران خیلی خجالت می‌کشی؟"
+  "What object would be funniest to find in a time capsule?": {
+    "fa": "پیدا کردن چه چیزی در یک کپسول زمان از همه بامزه‌تر است؟",
+    "tr": "Bir zaman kapsülünde ne bulmak en komik olurdu?",
+    "de": "Welcher Gegenstand in einer Zeitkapsel wäre am lustigsten?",
+    "fr": "Quel objet serait le plus drôle à trouver dans une capsule temporelle ?",
+    "ar": "ما أطرف غرض يمكن أن تجده في كبسولة زمنية؟"
   },
   "What is your absolute favorite breakfast that you could eat for dinner?": {
     "fa": "کدام صبحانه را آن‌قدر دوست داری که حاضری برای شام هم بخوری؟"
@@ -3082,8 +3302,12 @@
   "Have you ever gotten stuck in a piece of clothing while trying it on?": {
     "fa": "تا حالا موقع پرو کردن لباس در آن گیر کرده‌ای؟"
   },
-  "What is the most embarrassing username you have ever used online?": {
-    "fa": "خجالت‌آورترین نام کاربری‌ای که در اینترنت داشته‌ای چه بوده؟"
+  "What funny username would you invent for a sleepy panda?": {
+    "fa": "برای یک پاندای خواب‌آلود چه نام کاربری بامزه‌ای می‌سازی؟",
+    "tr": "Uykulu bir panda için nasıl komik bir kullanıcı adı uydururdun?",
+    "de": "Welchen lustigen Nutzernamen würdest du einem müden Panda geben?",
+    "fr": "Quel pseudo drôle inventerais-tu pour un panda qui a sommeil ?",
+    "ar": "ما اسم المستخدم الطريف الذي ستختاره لباندا نعسانة؟"
   },
   "If you could replace handshakes with any cartoon sound effect, what would it be?": {
     "fa": "اگر می‌توانستی دست‌دادن را با یک افکت صوتیِ کارتونی جایگزین کنی، چه صدایی انتخاب می‌کردی؟"
@@ -3217,8 +3441,12 @@
   "An opera singer hitting a note that is way too high": {
     "fa": "خوانندهٔ اپرایی که نتی بیش از حد زیر می‌خواند"
   },
-  "Let another player style your hair using only their fingers": {
-    "fa": "بگذار یک بازیکن دیگر فقط با انگشت‌هایش موهایت را مدل بدهد."
+  "Mime styling an invisible wig": {
+    "fa": "ادای آرایشگری را دربیاور که به یک کلاه‌گیس نامرئی مدل می‌دهد.",
+    "tr": "Görünmez bir peruğa şekil veriyormuş gibi yap.",
+    "de": "Tu so, als würdest du eine unsichtbare Perücke frisieren.",
+    "fr": "Mime une coiffure sur une perruque invisible.",
+    "ar": "تظاهر بتصفيف شعر مستعار غير مرئي."
   },
   "Do a 30-second dramatic reading of the nutrition facts on the nearest snack": {
     "fa": "اطلاعات ارزش غذاییِ نزدیک‌ترین خوراکی را ۳۰ ثانیه با لحنی نمایشی بخوان."
@@ -3262,8 +3490,12 @@
   "You are now the group's hypeman. Cheer enthusiastically for every single statement made for 2 minutes": {
     "fa": "حالا تو مسئولِ گرم کردن جمعی! دو دقیقه هر حرفی که هر کسی زد با شور و هیجان تشویقش کن."
   },
-  "Balance a plastic cup on your head while the next player takes their turn": {
-    "fa": "تا بازیکن بعدی نوبتش را انجام می‌دهد، یک لیوان پلاستیکی را روی سرت متعادل نگه دار."
+  "Mime balancing a stack of books until the next turn": {
+    "fa": "تا نوبت بعدی وانمود کن چند کتاب را در تعادل نگه داشته‌ای.",
+    "tr": "Sonraki tura kadar bir kitap yığınını dengede tutuyormuş gibi yap.",
+    "de": "Tu bis zum nächsten Zug so, als würdest du einen Bücherstapel balancieren.",
+    "fr": "Fais semblant de tenir une pile de livres en équilibre jusqu’au prochain tour.",
+    "ar": "تظاهر بموازنة كومة كتب حتى الدور التالي."
   },
   "Do a 15-second dramatic apology to a glass of water for drinking its friends": {
     "fa": "۱۵ ثانیه با حالتی نمایشی از یک لیوان آب عذرخواهی کن، چون دوستانش را نوشیده‌ای."
@@ -3271,11 +3503,19 @@
   "Speak only in a high-pitched cartoon voice for the next 1 minute": {
     "fa": "یک دقیقه فقط با صدای زیر و کارتونی حرف بزن."
   },
-  "Pretend your hands are paws and try to drink your beverage without using fingers": {
-    "fa": "وانمود کن دست‌هایت پنجهٔ حیوان است و سعی کن بدون استفاده از انگشت‌ها نوشیدنی‌ات را بنوشی."
+  "Pretend to be a kitten sipping imaginary water": {
+    "fa": "ادای بچه‌گربه‌ای را دربیاور که آب خیالی می‌نوشد.",
+    "tr": "Hayalî su içen bir yavru kediyi canlandır.",
+    "de": "Spiele ein Kätzchen, das an unsichtbarem Wasser nippt.",
+    "fr": "Mime un chaton qui boit de l’eau imaginaire.",
+    "ar": "قلّد هرًّا صغيرًا يرتشف ماءً خياليًا."
   },
-  "Let another player draw a tiny mustache on your face with an eyebrow pencil (if available)": {
-    "fa": "بگذار یک بازیکن دیگر با مداد ابرو، اگر موجود است، یک سبیل کوچک روی صورتت بکشد."
+  "Hold an imaginary moustache under your nose and introduce yourself": {
+    "fa": "وانمود کن زیر بینی‌ات سبیل گذاشته‌ای و خودت را معرفی کن.",
+    "tr": "Burnunun altına hayalî bir bıyık tutup kendini tanıt.",
+    "de": "Halte einen unsichtbaren Schnurrbart unter die Nase und stell dich vor.",
+    "fr": "Tiens une moustache imaginaire sous ton nez et présente-toi.",
+    "ar": "ضع شاربًا خياليًا تحت أنفك وعرّف بنفسك."
   },
   "Act like you are a robot running out of battery, slowly shutting down over 20 seconds": {
     "fa": "مثل رباتی رفتار کن که باتری‌اش تمام می‌شود و طی ۲۰ ثانیه کم‌کم خاموش می‌شود."
@@ -3298,8 +3538,12 @@
   "Describe your partner's smile in three poetic adjectives": {
     "fa": "لبخند شریک عاطفی‌ات را با سه صفت شاعرانه توصیف کن."
   },
-  "Exchange a secret handshake that only you two know": {
-    "fa": "یک مدل دست‌دادنِ مخفی اجرا کنید که فقط خودتان دو نفر بلد باشید."
+  "Make up a secret wave only you two know": {
+    "fa": "یک مدل دست تکان دادن مخفی بسازید که فقط خودتان دو نفر بلد باشید.",
+    "tr": "Yalnız ikinizin bildiği gizli bir el sallama şekli uydurun.",
+    "de": "Erfindet ein geheimes Winken, das nur ihr beide kennt.",
+    "fr": "Inventez un signe de la main secret que vous seuls connaissez.",
+    "ar": "ابتكرا تلويحة سرية لا يعرفها سواكما."
   },
   "Who makes decisions faster, and who takes their time to think?": {
     "fa": "کدام‌یک زودتر تصمیم می‌گیرد و کدام‌یک برای فکر کردن وقت می‌گذارد؟"
@@ -3316,8 +3560,12 @@
   "send a text complaining about someone to that exact person": {
     "fa": "پیامِ شکایت از یک نفر را برای خودِ همان فرد بفرستد"
   },
-  "try a dangerous street food without checking if it's edible": {
-    "fa": "غذای خیابانیِ خطرناکی را بدون بررسیِ خوردنی بودنش امتحان کند"
+  "look for the most colorful stall at a food market": {
+    "fa": "دنبال رنگارنگ‌ترین غرفهٔ بازار خوراکی‌ها بگردد",
+    "tr": "yiyecek pazarında en renkli tezgâhı aramak",
+    "de": "auf einem Lebensmittelmarkt den buntesten Stand suchen",
+    "fr": "chercher le stand le plus coloré d’un marché alimentaire",
+    "ar": "يبحث عن أكثر الأكشاك ألوانًا في سوق الطعام"
   },
   "plan an elaborate surprise party that takes months to organize": {
     "fa": "مهمانیِ غافلگیرکنندهٔ مفصلی بچیند که تدارکش ماه‌ها طول بکشد"

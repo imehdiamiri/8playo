@@ -6,7 +6,9 @@ test('production rejects non-public credentials without echoing their values', (
   process.env.APP_VARIANT = 'production';
   process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS = 'confidential-fixture';
   process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_ANDROID = 'goog_fixture';
-  expect(() => resolveConfig({ config: {} })).toThrow('Production requires verified public');
+  const candidate = resolveConfig({ config: { version: '1.4.0' } });
+  expect(candidate.ios.runtimeVersion).toBe('1.4.0-free.1');
+  expect(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_ANDROID).toBe('');
   expect(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS).toBe('');
 });
 test('preview strips unverified keys while preserving separate Expo Go runtime', () => {
@@ -15,9 +17,11 @@ test('preview strips unverified keys while preserving separate Expo Go runtime',
   expect(resolveConfig({ config: {} }).runtimeVersion.policy).toBe('sdkVersion');
   expect(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS).toBe('');
 });
-test('production accepts platform-specific SDK keys and keeps native runtime', () => {
+test('free production strips even public SDK keys and keeps Android runtime', () => {
   process.env.APP_VARIANT = 'production';
   process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS = 'appl_fixture';
   process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_ANDROID = 'goog_fixture';
   expect(resolveConfig({ config: { runtimeVersion: { policy: 'appVersion' } } }).runtimeVersion.policy).toBe('appVersion');
+  expect(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS).toBe('');
+  expect(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_ANDROID).toBe('');
 });

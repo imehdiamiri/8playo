@@ -9,7 +9,6 @@ import {
   ScrollView,
   Platform,
   Alert,
-  TextInput,
   Switch,
 } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
@@ -22,6 +21,7 @@ import { Colors } from '@/src/theme/Colors';
 import { useAuthStore } from '@/src/store/useAuthStore';
 import { useGameStore } from '@/src/store/useGameStore';
 import { useEconomyStore } from '@/src/store/useEconomyStore';
+import { eraseProfile } from '@/src/store/profileStorage';
 import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { openLegalPage } from '@/src/utils/openLegalPage';
 import { isWeb } from '@/src/utils/platform';
@@ -57,30 +57,23 @@ export default function ProfileScreen() {
   const stars = useEconomyStore(state => state.starsBalance);
   const { isSoundEnabled, setSoundEnabled, isVibrationEnabled, setVibrationEnabled } = useSettingsStore();
 
-  const [username, setUsername] = useState(authAccount?.username || 'Guest');
+  const username = authAccount?.username || 'Guest';
 
   const handleLogout = () => {
-    if (activeSession) {
-      Alert.alert(
-        'Exit active game?',
-        'You have an active game session. Logging out will end the game.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { 
-            text: 'Logout & Exit Game', 
-            style: 'destructive',
-            onPress: () => {
-              exitActiveSession();
-              signOut();
-              safeBack();
-            }
-          }
-        ]
-      );
-    } else {
-      signOut();
-      safeBack();
+    const leave = () => {
+      if (activeSession) exitActiveSession();
+      void signOut();
+    };
+    if (!activeSession) return leave();
+    const message = 'Leaving now will end your current game.';
+    if (isWeb) {
+      if (window.confirm(message)) leave();
+      return;
     }
+    Alert.alert('Exit active game?', message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Leave and end game', style: 'destructive', onPress: leave },
+    ]);
   };
 
   const [isDeleting, setIsDeleting] = useState(false);
@@ -108,7 +101,8 @@ export default function ProfileScreen() {
                   onPress: async () => {
                     if (isDeleting) return;
                     setIsDeleting(true);
-                    if (activeSession) exitActiveSession();
+                    const deletingId = authAccount?.id;
+                    if (!deletingId) { setIsDeleting(false); return; }
                     try {
                       // Server-authoritative wipe (friendships, rooms, presence,
                       // wallet, invite stats, RC mirror, auth record).
@@ -116,50 +110,28 @@ export default function ProfileScreen() {
                       const { functions, auth } = await import('@/src/lib/firebase');
                       const { revokeAppleBeforeDeletion } = await import('@/src/services/AppleAccountDeletion');
                       await revokeAppleBeforeDeletion();
+                      if (auth.currentUser?.uid !== deletingId) throw new Error('Account changed. Please try again.');
                       const fn = httpsCallable(functions, 'deleteAccount');
                       await fn({});
-                      // After deleteAccount succeeds the auth record is gone;
-                      // signOut clears local state regardless.
-                      try { await auth.signOut(); } catch {}
                     } catch (e: any) {
-                      Alert.alert('Could not delete account', e?.message || 'Try again in a moment.');
+                      if (e?.code !== 'ERR_REQUEST_CANCELED') {
+                        Alert.alert('Could not delete account', e?.message || 'Try again in a moment.');
+                      }
                       setIsDeleting(false);
                       return;
                     }
-                    await signOut().catch(() => {});
-
-                    // Treat the device like a fresh install: nuke every
-                    // persisted store + cached multiplayer/economy/friend
-                    // surface so a future signup doesn't inherit the deleted
-                    // user's state.
+                    if (activeSession) exitActiveSession();
+                    useEconomyStore.getState().detach();
                     try {
-                      const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
-                      const keys = await AsyncStorage.getAllKeys();
-                      const drop = keys.filter((k) =>
-                        k.startsWith('friends-storage') ||
-                        k.startsWith('settings-') ||
-                        k.startsWith('paywall-') ||
-                        k.startsWith('economy-') ||
-                        k.startsWith('game-') ||
-                        k.startsWith('multiplayer-') ||
-                        k.startsWith('partybot-')
-                      );
-                      if (drop.length > 0) await AsyncStorage.multiRemove(drop);
-                    } catch {}
-                    try {
-                      const { useFriendsStore } = await import('@/src/store/useFriendsStore');
-                      useFriendsStore.setState({
-                        onlineFriends: [], friendRequests: [], searchResults: [],
-                        offlineFriends: [], inviteCode: '',
-                      });
-                    } catch {}
-                    try {
-                      const { useMultiplayerStore } = await import('@/src/store/useMultiplayerStore');
-                      await useMultiplayerStore.getState().leaveRoom().catch(() => {});
-                    } catch {}
-
-                    setIsDeleting(false);
-                    router.replace('/onboarding');
+                      await eraseProfile('account:' + deletingId);
+                    } catch {
+                      Alert.alert('Account deleted', 'Local cleanup was incomplete. Clear this app’s device data before sharing your phone.');
+                    }
+                    await signOut();
+                    // The account no longer exists even if clearing a stale Firebase session failed.
+                    if (useAuthStore.getState().currentUser?.uid === deletingId) {
+                      useAuthStore.setState({ currentUser: null, authAccount: null });
+                    }
                   },
                 },
               ]
@@ -172,6 +144,12 @@ export default function ProfileScreen() {
 
   const handleLogin = () => {
     if (activeSession) {
+      if (isWeb) {
+        if (!window.confirm('Going to sign in will end the current game.')) return;
+        exitActiveSession();
+        router.replace('/auth');
+        return;
+      }
       Alert.alert(
         'Exit active game?',
         'You have an active game session. Going to login will end the game.',
@@ -200,9 +178,7 @@ export default function ProfileScreen() {
           <View style={styles.avatarPlaceholder}>
             <Text style={styles.avatarText}>{username.charAt(0).toUpperCase()}</Text>
           </View>
-          <View style={styles.cameraIconContainer}>
-            <Ionicons name="camera" size={10} color={Colors.white} />
-          </View>
+
         </View>
 
         <View style={styles.identityDetails}>
@@ -212,7 +188,8 @@ export default function ProfileScreen() {
           <View style={styles.identityStatusRow}>
             <View style={[styles.statusDot, { backgroundColor: isGuest ? Colors.orange : Colors.green }]} />
             <Text style={styles.identityStatusText}>
-              {isGuest ? 'Not logged in' : 'Email account'}
+              {isGuest ? 'Playing on this device' : authAccount?.provider === 'apple' ? 'Apple account'
+                : authAccount?.provider === 'google' ? 'Google account' : 'Username or email'}
             </Text>
           </View>
           {!isGuest && authAccount?.id && (
@@ -231,47 +208,20 @@ export default function ProfileScreen() {
   );
 
   // Wallet Section
-  const renderWalletSection = () => {
-    if (isWeb) {
-      return (
-        <View style={styles.sectionContainer} testID="profile-wallet-section">
-          <SectionHeaderView title="Local Mode" subtitle="Web gameplay status & settings." />
-          
-          <SurfaceCard style={styles.walletCardRow}>
-            <View style={[styles.walletIconContainer, { backgroundColor: Colors.whiteOverlay6 }]}>
-              <Ionicons name="sparkles" size={20} color={Colors.yellow} />
-            </View>
-            <View style={styles.walletTextContainer}>
-              <Text style={styles.walletBalanceLabel}>Party Games</Text>
-              <Text style={styles.walletMembershipValue}>All 16 Games Unlocked</Text>
-            </View>
-          </SurfaceCard>
-
-          <SurfaceCard style={{ padding: 16 }}>
-            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 18 }}>
-              Play together on one device. All games and tools are free.
-            </Text>
-          </SurfaceCard>
-        </View>
-      );
-    }
-
-    return (
-      <View style={styles.sectionContainer}>
-        <SectionHeaderView title="Rewards" subtitle="All games and tools are free. No Stars required." />
-        
-        <SurfaceCard style={styles.walletCardRow}>
-          <View style={styles.walletIconContainer}>
-            <Ionicons name="star" size={20} color={Colors.orange} />
-          </View>
-          <View style={styles.walletTextContainer}>
-            <Text style={styles.walletBalanceLabel}>Stars balance</Text>
-            <Text style={styles.walletBalanceValue}>{stars.toLocaleString()}</Text>
-          </View>
-        </SurfaceCard>
+  const renderWalletSection = () => (
+    <SurfaceCard style={styles.walletCardRow} testID="profile-wallet-section">
+      <View style={styles.walletIconContainer}>
+        <Ionicons name="game-controller" size={22} color="#BBA7FF" />
       </View>
-    );
-  };
+      <View style={styles.walletTextContainer}>
+        <Text style={styles.walletMembershipValue}>All games and tools are free.</Text>
+        <Text style={[styles.walletBalanceLabel, { marginTop: 5, lineHeight: 19 }]}>
+          {isGuest ? 'Play free on this device.' : isWeb
+            ? 'Play together on one device.' : `${stars.toLocaleString()} Stars · Just for fun. No purchases or cash value.`}
+        </Text>
+      </View>
+    </SurfaceCard>
+  );
 
   // Invite Section
   const renderInviteSection = () => (
@@ -282,8 +232,8 @@ export default function ProfileScreen() {
             <Ionicons name="gift" size={16} color={Colors.pink} />
           </View>
           <View>
-            <Text style={styles.prefText}>Invite & Earn Stars</Text>
-            <Text style={{ color: Colors.secondary, fontSize: 12 }}>Share your code to get +30 ★</Text>
+            <Text style={styles.prefText}>Invite friends</Text>
+            <Text style={{ color: Colors.secondary, fontSize: 12 }}>Earn 30 Stars when a friend redeems your code</Text>
           </View>
         </View>
         <Ionicons name="arrow-forward" size={14} color={Colors.secondary} />
@@ -336,6 +286,13 @@ export default function ProfileScreen() {
         <Ionicons name="arrow-forward" size={14} color={Colors.secondary} />
       </TouchableOpacity>
 
+      <TouchableOpacity accessibilityRole="link" style={styles.prefRow} onPress={() => openLegalPage('support')}>
+        <View style={styles.prefLeft}>
+          <Ionicons name="help-circle-outline" size={20} color={Colors.white} />
+          <Text style={styles.prefText}>Help &amp; Safety</Text>
+        </View>
+        <Ionicons name="arrow-forward" size={14} color={Colors.secondary} />
+      </TouchableOpacity>
       <AdsPrivacyButton />
       <TouchableOpacity style={styles.prefRow} onPress={() => openLegalPage('termsOfService')}>
         <View style={styles.prefLeft}>
@@ -352,19 +309,14 @@ export default function ProfileScreen() {
     if (isWeb) {
       return (
         <SurfaceCard>
-          <SectionHeaderView title="Local Session" subtitle="Reset local profile and party session." />
+          <SectionHeaderView title="Account" subtitle="Sign out of 8Playo on this browser." />
           
           <TouchableOpacity
             style={styles.logoutBtn}
-            onPress={() => {
-              if (activeSession) exitActiveSession();
-              signOut();
-              setUsername('Guest');
-              safeBack();
-            }}
+            onPress={handleLogout}
           >
-            <Ionicons name="refresh-outline" size={20} color={Colors.white} />
-            <Text style={styles.logoutBtnText}>Reset Local Session</Text>
+            <Ionicons name="log-out-outline" size={20} color={Colors.white} />
+            <Text style={styles.logoutBtnText}>Log Out</Text>
           </TouchableOpacity>
         </SurfaceCard>
       );
@@ -407,6 +359,7 @@ export default function ProfileScreen() {
         {renderWalletSection()}
         {!isGuest && renderInviteSection()}
         {!isGuest && renderDangerZone()}
+        {isGuest && <TouchableOpacity accessibilityRole="button" onPress={handleLogout} style={styles.logoutBtn}><Text style={styles.logoutBtnText}>Leave local play</Text></TouchableOpacity>}
       </ScrollView>
     </View>
   );
@@ -476,17 +429,6 @@ const styles = StyleSheet.create({
     color: Colors.white,
     fontSize: 22,
     fontWeight: '600',
-  },
-  cameraIconContainer: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: 'rgba(0,0,0,0.72)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   identityDetails: {
     flex: 1,

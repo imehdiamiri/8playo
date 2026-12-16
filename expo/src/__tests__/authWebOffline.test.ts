@@ -92,6 +92,12 @@ describe('Web real account authentication', () => {
     firebaseAuth.signOut.mockResolvedValue(undefined);
   });
 
+  test('web needs registration even if a stale guest action runs', async () => {
+    await useAuthStore.getState().signInAnonymously();
+    expect(useAuthStore.getState().currentUser).toBeNull();
+    expect(firebaseAuth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
   test('initialization restores Firebase users and returns the listener cleanup', () => {
     const stop = jest.fn();
     firebaseAuth.onAuthStateChanged.mockImplementation((_auth: unknown, callback: Function) => { callback(registeredUser); return stop; });

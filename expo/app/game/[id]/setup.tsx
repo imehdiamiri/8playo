@@ -153,7 +153,7 @@ export default function GameSetupScreen() {
     if (id === 'color_trap' && saved.difficulty) setCtDifficulty(saved.difficulty);
     if (id === 'draw_rush' && saved.conceptMode) setDrConceptMode(saved.conceptMode);
     if (id === 'drum_challenge') {
-      if (saved.drumMode) setDrumMode(saved.drumMode);
+      if (saved.drumMode) setDrumMode(whitneyAvailable && saved.drumMode === 'whitney' ? 'whitney' : 'metronome');
       if (METRONOME_RHYTHMS.some(r => r.id === saved.metronomeRhythm)) setMetronomeRhythm(saved.metronomeRhythm);
     }
     if (id === 'imposter' && saved.gameStyle) setImposterStyle(saved.gameStyle);

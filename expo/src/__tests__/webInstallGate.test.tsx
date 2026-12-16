@@ -48,6 +48,7 @@ test('onboarding remains first; completing it shows guidance; Continue persists 
 test('settings hydration does not flash installation ahead of onboarding', async () => {
   await act(async () => { screen = create(render(true, false)); });
   expect(visible()).not.toContain('Add to Home Screen');
+  expect(visible()).toContain('Next screen'); // root loading indicator or recovery button
   await act(async () => screen.update(render(false, true)));
   expect(visible()).toContain('Next screen');
 });

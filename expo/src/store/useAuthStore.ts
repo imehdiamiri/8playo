@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import {
   User,
-  signInAnonymously as firebaseSignInAnonymously,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -15,7 +14,7 @@ import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import * as AuthSession from 'expo-auth-session';
 import { auth, syncUserProfile, setUserOnline } from '../lib/firebase';
-import { isWeb } from '../utils/platform';
+import { isWeb, isIOS } from '../utils/platform';
 import { finishGoogleRedirect, googleSignInError, hasPendingGoogleRedirect, startGoogleRedirect } from '../services/webGoogleAuth';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -73,7 +72,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   initialize: () => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
+      if (user && !user.isAnonymous) {
         const displayName = user.displayName ?? user.email?.split('@')[0] ?? 'Player';
         const provider: AuthProvider = user.isAnonymous
           ? 'guest'
@@ -182,37 +181,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  // No cloud identity, token, presence, or registration required to play locally.
   signInAnonymously: async () => {
-    if (isWeb) {
-      set({
-        currentUser: { uid: 'guest_local', isAnonymous: true, displayName: 'Guest' },
-        authAccount: {
-          id: 'guest_local',
-          username: 'Guest',
-          provider: 'guest',
-        },
-        isBusy: false,
-      });
-      return;
-    }
-
-    set({ isBusy: true, errorMessage: null });
-    try {
-      const userCredential = await firebaseSignInAnonymously(auth);
-      const user = userCredential.user;
-
-      set({
-        currentUser: user,
-        authAccount: {
-          id: user.uid,
-          username: 'Guest',
-          provider: 'guest',
-        },
-        isBusy: false,
-      });
-    } catch (err: any) {
-      set({ errorMessage: err.message, isBusy: false });
-    }
+    if (!isIOS) return;
+    if (get().isBusy || get().currentUser && !get().currentUser?.isAnonymous) return;
+    set({
+      currentUser: { uid: 'guest_local', isAnonymous: true, displayName: 'Guest' },
+      authAccount: { id: 'guest_local', username: 'Guest', provider: 'guest' },
+      isBusy: false,
+      errorMessage: null,
+    });
   },
 
   signInWithGoogle: async () => {

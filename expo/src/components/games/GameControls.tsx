@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, Share } from 'react-native';
 import { useSliderDrag } from '@/src/hooks/useSliderDrag';
 import { GameDesign as D } from '@/src/theme/GameDesign';
 import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 
+export const MatchHeightContext = createContext(600);
 export const CompactGameContext = createContext(false);
 export const useCompactGame = () => useContext(CompactGameContext);
 
@@ -15,7 +16,7 @@ export function GameControlCard({ children }: { children: React.ReactNode }) {
 export function GameActionButton({ onPress, testID, label = 'Submit Match' }: { onPress: () => void; testID: string; label?: string }) {
   const compact = useCompactGame();
   return <Pressable accessibilityRole="button" testID={testID} onPress={onPress}
-    style={({ pressed }) => [s.action, { minHeight: compact ? 48 : 52, opacity: pressed ? .8 : 1 }]}>
+    style={({ pressed }) => [s.action, { marginTop: compact ? 8 : 0, minHeight: compact ? 48 : 52, opacity: pressed ? .8 : 1 }]}>
     <Text style={s.actionText}>{label}</Text><Text style={s.actionText} accessible={false}>→</Text>
   </Pressable>;
 }
@@ -37,7 +38,7 @@ export function GameSlider({ label, value, min, max, onChange, onComplete, onDra
     <View style={{ flex: compact ? 1 : undefined, marginHorizontal: 16 }}>
       <View testID={testID} onLayout={e => setWidth(e.nativeEvent.layout.width)} {...responders}
         accessibilityRole="adjustable" role="slider" accessibilityLabel={label}
-        accessibilityValue={{ min, max, now: Math.round(value) }}
+        accessibilityValue={{ min, max, now: Math.round(value), text: formatValue(value) }}
         aria-valuemin={min} aria-valuemax={max} aria-valuenow={Math.round(value)}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={e => onChange(Math.max(min, Math.min(max, value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
@@ -63,8 +64,10 @@ export function GameSlider({ label, value, min, max, onChange, onComplete, onDra
 
 export function MatchPreview({ color, frequency, onPlay, playing = false }: { color?: string; frequency?: number; onPlay?: () => void; playing?: boolean }) {
   const compact = useCompactGame();
+  const height = useContext(MatchHeightContext);
+  const swatchHeight = Math.max(76, Math.min(compact ? 200 : 300, height - (compact ? 292 : 472)));
   if (color) return <View style={[s.preview, { flexDirection: 'column', alignItems: 'stretch', padding: compact ? 8 : 12, gap: 8 }]}>
-    <View testID="color-match-guess-swatch" style={{ width: '100%', height: compact ? 72 : 144, borderRadius: 14, backgroundColor: color, borderWidth: 1, borderColor: '#FFFFFF33' }} />
+    <View testID="color-match-guess-swatch" style={{ width: '100%', height: swatchHeight, borderRadius: 14, backgroundColor: color, borderWidth: 1, borderColor: '#FFFFFF33' }} />
     <Text style={[s.previewLabel, { fontSize: compact ? 13 : 14 }]}>Your color</Text>
   </View>;
   return <View style={[s.preview, { padding: compact ? 4 : 16, minHeight: compact ? 52 : 96 }]}>
@@ -74,6 +77,25 @@ export function MatchPreview({ color, frequency, onPlay, playing = false }: { co
     </View>
     {onPlay && <Pressable testID="sound-match-play-guess-button" accessibilityRole="button" accessibilityLabel="Play your tone for 3 seconds" onPress={onPlay}
       style={({ pressed }) => [s.play, { opacity: pressed ? .7 : 1 }]}><Text style={{ color: D.text, fontSize: 18 }}>{playing ? '♫' : '▶'}</Text></Pressable>}
+  </View>;
+}
+
+export function MatchShare({ game, score, total }: { game: string; score: number; total?: string }) {
+  const message = `${game} · ${score.toFixed(2)}/10 on 8Playo!\nhttps://8playo.com`;
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    try {
+      if (Platform.OS === 'web' && !navigator.share) {
+        await navigator.clipboard.writeText(message);
+        setCopied(true);
+      } else await Share.share({ message });
+    } catch { /* The share sheet can be dismissed. */ }
+  };
+  return <View style={{ alignItems: 'center' }}>
+    {!!total && <Text style={{ color: D.text }}>Total · {total}</Text>}
+    <Pressable onPress={share} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 24 }}>
+      <Text style={{ color: D.text, fontWeight: '600' }}>{copied ? 'Copied' : 'Share result'}</Text>
+    </Pressable>
   </View>;
 }
 

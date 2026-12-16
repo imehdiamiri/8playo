@@ -493,7 +493,7 @@ export function DrumChallengeSession({ session }: Props) {
         <Text style={st.listenTitle}>{modeKey === 'metronome' && silent ? 'Keep counting…' : 'Listen…'}</Text>
         <Text style={st.listenSub}>{modeKey === 'metronome' ? plan.rhythm.title : modeConfig.title}</Text>
 
-        <Pressable testID="drum-challenge-tap-btn" accessibilityRole="button" onPress={handleDrumTap} disabled={tapped || (modeKey === 'metronome' && !silent)}>
+        <Pressable testID="drum-challenge-tap-btn" accessibilityRole="button" onPressIn={handleDrumTap} onPress={handleDrumTap} disabled={tapped || (modeKey === 'metronome' && !silent)}>
           <Animated.View style={[st.drumOuter, drumAnimStyle]}>
             <Animated.View style={[st.drumGlow, glowStyle]} />
             <View style={st.drumInner}>
@@ -608,9 +608,11 @@ export function DrumChallengeSession({ session }: Props) {
     .map((row): RankEntry => ({
       id: row.record.playerId,
       name: row.name,
+      rankKey: [row.best ?? 0],
+      unrankedReason: row.isSkipped && row.record.attempts.length ? 'No valid time' : undefined,
       isSkipped: row.isSkipped,
       primary: row.isSkipped ? 'Skipped' : `${row.best} ms`,
-      secondary: row.isSkipped ? 'Did not play' : row.record.attempts.map(a => a.diffMs == null ? 'Miss' : `${a.diffMs > 0 ? '+' : ''}${a.diffMs}`).join(' · '),
+      secondary: !row.record.attempts.length ? 'Did not play' : row.record.attempts.map(a => a.diffMs == null ? 'Miss' : `${a.diffMs > 0 ? '+' : ''}${a.diffMs}`).join(' · '),
     }));
 
   return (

@@ -9,6 +9,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Games, GameMode } from '@/src/models/AppModels';
 import { useGameStore, MatchPhase } from '@/src/store/useGameStore';
 import { useMultiplayerStore } from '@/src/store/useMultiplayerStore';
+import { useAuthStore } from '@/src/store/useAuthStore';
 import { multiplayerService } from '@/src/services/MultiplayerService';
 import { MultiplayerStatusBanner } from '@/src/components/MultiplayerStatusBanner';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
@@ -17,11 +18,12 @@ import * as Clipboard from 'expo-clipboard';
 import { isWeb } from '@/src/utils/platform';
 
 export default function LobbyScreen() {
+  const user = useAuthStore(s => s.currentUser);
   if (isWeb) {
     return <Redirect href="/(tabs)" />;
   }
 
-  return <NativeLobbyScreen />;
+  return !user || user.isAnonymous ? <Redirect href="/auth" /> : <NativeLobbyScreen />;
 }
 
 function NativeLobbyScreen() {
@@ -47,7 +49,8 @@ function NativeLobbyScreen() {
   const game = gameKey ? Games[gameKey] : null;
 
   // Convert the players record to an array for rendering
-  const players = currentRoom ? Object.values(currentRoom.players) : [];
+  const players = Object.values(currentRoom?.players || {});
+  const canStart = !!game && players.length >= game.minPlayers && players.length <= game.maxPlayers;
 
   useEffect(() => {
     // If room is closed or game started, handle navigation
@@ -121,8 +124,9 @@ function NativeLobbyScreen() {
   };
 
   const handleStartGame = async () => {
-    if (isHost) {
-      await startGame();
+    if (isHost && canStart) {
+      try { await startGame(); }
+      catch { Alert.alert('Could not start', 'Check your connection and try again.'); }
     }
   };
 
@@ -216,9 +220,9 @@ function NativeLobbyScreen() {
             <Text style={styles.hintText}>Wait for everyone to join before starting.</Text>
             
             <TouchableOpacity 
-              style={[styles.startButton, players.length < (game?.minPlayers ?? 2) && styles.startButtonDisabled]}
+              style={[styles.startButton, !canStart && styles.startButtonDisabled]}
               onPress={handleStartGame}
-              disabled={players.length < (game?.minPlayers ?? 2)}
+              disabled={!canStart}
             >
               <Text style={styles.startButtonText}>Start Game</Text>
               <IconSymbol name="play.circle.fill" size={20} color="white" />
@@ -226,6 +230,9 @@ function NativeLobbyScreen() {
             
             {players.length < (game?.minPlayers ?? 2) && (
               <Text style={styles.errorText}>Waiting for at least {game?.minPlayers ?? 2} players...</Text>
+            )}
+            {game && players.length > game.maxPlayers && (
+              <Text style={styles.errorText}>Remove players to reach a maximum of {game.maxPlayers}.</Text>
             )}
           </View>
         ) : (
@@ -250,7 +257,7 @@ function NativeLobbyScreen() {
                   <View style={styles.avatarPlaceholder}>
                     <IconSymbol name="person.fill" size={16} color="white" />
                   </View>
-                  <Text style={styles.playerName}>
+                  <Text style={styles.playerName} numberOfLines={2}>
                     {player.displayName} {player.id === localPlayerId ? '(You)' : ''}
                   </Text>
                 </View>
@@ -266,9 +273,10 @@ function NativeLobbyScreen() {
                   <TouchableOpacity
                     style={styles.reportButton}
                     onPress={() => handleReport(player.id, player.displayName)}
-                    accessibilityLabel={`Report ${player.displayName}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Report or block ${player.displayName}`}
                   >
-                    <IconSymbol name="flag" size={12} color="rgba(255,255,255,0.5)" />
+                    <IconSymbol name="flag" size={17} color="#F8AC9F" />
                   </TouchableOpacity>
                 )}
 
@@ -289,6 +297,15 @@ function NativeLobbyScreen() {
         visible={!!reportTarget}
         targetUid={reportTarget?.uid ?? ''}
         targetName={reportTarget?.name}
+        roomNotice={isHost ? 'This player will be removed from your room.' : 'Blocking will also leave this room.'}
+        onBlocked={uid => {
+          if (isHost) {
+            void multiplayerService.leaveRoom(roomCode, uid).catch(() =>
+              Alert.alert('Blocked', 'Could not remove the player. Close this room and create a new one.'));
+          } else {
+            void leaveRoom().finally(() => router.dismissAll());
+          }
+        }}
         onClose={() => setReportTarget(null)}
       />
     </View>
@@ -442,6 +459,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255, 255, 255, 0.05)',
   },
   playerInfo: {
+    flex: 1, minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -455,6 +473,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   playerName: {
+    flexShrink: 1,
     color: 'white',
     fontSize: 16,
     fontWeight: '500',
@@ -475,15 +494,16 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   kickButton: {
+    minHeight: 44, justifyContent: 'center',
     backgroundColor: 'rgba(255, 59, 48, 0.15)',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
   },
   reportButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(255,255,255,0.06)',
     alignItems: 'center',
     justifyContent: 'center',

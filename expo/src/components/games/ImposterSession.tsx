@@ -494,6 +494,7 @@ export function ImposterSession({ session }: Props) {
                 .map(p => ({
                   id: p.id,
                   name: p.displayName,
+                  rankKey: [scores[p.id] || 0],
                   primary: `${scores[p.id] || 0} pts`,
                   nameColor: getPlayerColor(session.players.findIndex(x => x.id === p.id)),
                 }))}
@@ -517,6 +518,7 @@ export function ImposterSession({ session }: Props) {
                 .map(p => ({
                   id: p.id,
                   name: p.displayName,
+                  rankKey: [scores[p.id] || 0],
                   primary: `${scores[p.id] || 0} pts`,
                   nameColor: getPlayerColor(session.players.findIndex(x => x.id === p.id)),
                 }))}

@@ -28,7 +28,7 @@
         "CFBundleName": "8Playo",
         "CFBundleDisplayName": "8Playo",
         "ITSAppUsesNonExemptEncryption": false,
-        "NSMicrophoneUsageDescription": "8Playo uses the microphone so you can record short voice clips for the Reverse Singing game. Recordings stay on your device and are never uploaded."
+        "NSMicrophoneUsageDescription": "8Playo records short clips for Reverse Singing. Audio stays on this device unless you choose to share it."
       }
     },
     "android": {
@@ -126,7 +126,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "8Playo uses the microphone to record voice clips for Reverse Singing. Recordings stay on your device.",
+          "microphonePermission": "8Playo records short clips for Reverse Singing. Audio stays on this device unless you choose to share it.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
@@ -136,11 +136,7 @@
         {
           "androidSdk": "classic",
           "androidAppId": "ca-app-pub-9376144248169220~6209477204",
-          "iosAppId": "ca-app-pub-9376144248169220~1614877640",
-          "delayAppMeasurementInit": true,
-          "skAdNetworkItems": [
-            "cstr6suwn9.skadnetwork"
-          ]
+          "delayAppMeasurementInit": true
         }
       ]
     ],
