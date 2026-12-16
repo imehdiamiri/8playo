@@ -88,19 +88,10 @@ export default function AuthScreen() {
             <View style={styles.heroSection}>
               <Image source={require('@/assets/images/8playo-logo.png')} style={{ width: 220, height: 52 }} resizeMode="contain" />
               <Text style={styles.appSubtitle}>
-                Free party games, all on one phone.
+                {Platform.OS === 'ios' ? 'Sign in for online play and friends.' : 'Sign in or create a free account to play.'}
               </Text>
             </View>
 
-            <TouchableOpacity accessibilityRole="button" testID="play-as-guest"
-              style={styles.guestCTA} disabled={isBusy}
-              onPress={() => { Keyboard.dismiss(); setOpeningLocal(true); void signInAnonymously(); }}>
-              <Ionicons name="play" size={22} color="#fff" />
-              <Text style={styles.guestText}>{currentUser?.isAnonymous ? 'Back to games' : 'Play without an account'}</Text>
-            </TouchableOpacity>
-            <Text style={styles.guestHint}>{Platform.OS === 'web'
-              ? 'Play together on this device or sign in to your account.'
-              : 'Sign in to play online and add friends.'}</Text>
             <View style={styles.socialBlock}>
               {Platform.OS === 'ios' && (
                 <View pointerEvents={isBusy ? 'none' : 'auto'} style={isBusy && styles.primaryBtnDisabled}>
@@ -231,6 +222,15 @@ export default function AuthScreen() {
               </TouchableOpacity>
             </View>
 
+            {Platform.OS === 'ios' && (
+              <TouchableOpacity accessibilityRole="button" testID="play-as-guest"
+                style={styles.guestCTA} disabled={isBusy}
+                onPress={() => { Keyboard.dismiss(); setOpeningLocal(true); void signInAnonymously(); }}>
+                <Ionicons name="play" size={15} color="#B6CCFF" />
+                <Text style={styles.guestText}>{currentUser?.isAnonymous ? 'Back to games' : 'Play locally without an account'}</Text>
+              </TouchableOpacity>
+            )}
+
             {/* Legal */}
             <View style={styles.footerSection}>
               <View style={styles.legalRow}>
@@ -333,11 +333,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   guestCTA: {
-    minHeight: 60, borderRadius: 16, padding: 14, flexDirection: 'row',
-    alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#285CD6',
+    minHeight: 48, paddingHorizontal: 12, marginTop: 8, alignSelf: 'center',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
-  guestText: { fontSize: 18, fontWeight: '700', flexShrink: 1, color: '#FFF', textAlign: 'center' },
-  guestHint: { color: '#BCC4D8', fontSize: 14, lineHeight: 20, marginTop: 24, marginBottom: 12, textAlign: 'center' },
+  guestText: { fontSize: 15, fontWeight: '600', flexShrink: 1, color: '#B6CCFF', textAlign: 'center' },
   appSubtitle: {
     fontSize: 15,
     color: '#BCC4D8',

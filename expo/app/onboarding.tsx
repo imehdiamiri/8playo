@@ -198,7 +198,7 @@ export default function OnboardingScreen() {
     Keyboard.dismiss();
     stagePlayerName(trimmed);
     setHasCompletedOnboarding(true);
-    router.replace('/auth');
+    router.replace(Platform.OS === 'ios' ? '/auth' : '/auth?mode=signup');
   }, [name, router, setHasCompletedOnboarding, goToPage]);
 
   const isNameValid = !name.trim() || name.trim().length >= 2;

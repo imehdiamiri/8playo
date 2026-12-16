@@ -3,8 +3,8 @@
 ### December 16, 2026 — free iPhone candidate and cross-platform usability
 
 - Recovery tag `checkpoint/2026-12-16-before-free-ios` at `18b4100`. Branch `codex/free-ios-readiness`. No production changes at checkpoint.
-- Optional local play, scoped storage, profile cleanup and support, friend search and block enforcement, guest restrictions, game flow and feedback, accessible controls, card motion and six tools. Revised 62 prompts and their five translations. Updated public help and policies.
-- App checks in expo passed with npm run typecheck, npm test -- --runInBand --silent (398 tests) and Expo web export. Database emulator functions/index.test.js passed 82 tests. Production config introspection and iOS autolinking exclude ads and purchases on iOS. Android retains consent-controlled ads. Web shows ads only after the existing consent checks. The app remains free on all platforms.
+- Account required on Android and web, optional local play via a secondary action on iOS, scoped storage, profile cleanup and support, friend search and block enforcement, guest restrictions, game flow and feedback, accessible controls, card motion and six tools. Revised 62 prompts and their five translations. Updated public help and policies.
+- App checks in expo passed with npm run typecheck, npm test -- --runInBand --silent (399 tests including the platform gate) and Expo web export. Database emulator functions/index.test.js passed 82 tests. Production config introspection and iOS autolinking exclude ads and purchases on iOS. Android retains consent-controlled ads. Web shows ads only after the existing consent checks. The app remains free on all platforms.
 - Native iOS requires a new binary and runtime 1.4.0-free.1. Expo Go keeps SDK 58. No cross-runtime OTA. Device QA, video, supported test accounts, App Privacy and App Review submission remain pending. See STORE_RELEASE.md. Publishing receipts follow separately when confirmed.
 
 ### December 14, 2026 — Google Play trader declarations

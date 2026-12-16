@@ -28,7 +28,7 @@ import { RootErrorBoundary } from '@/src/components/ErrorBoundary';
 import { setUserOnline, setUserOffline } from '@/src/lib/firebase';
 import { Observability } from '@/src/services/Observability';
 import { useMultiplayerStore } from '@/src/store/useMultiplayerStore';
-import { isWeb } from '@/src/utils/platform';
+import { isWeb, isIOS } from '@/src/utils/platform';
 import { ResponsiveWebContainer } from '@/src/components/ResponsiveWebContainer';
 import { WebInstallGate } from '@/src/components/WebInstallGate';
 
@@ -193,7 +193,7 @@ export default function RootLayout() {
               <Stack.Protected guard={!registered && hasCompletedOnboarding}>
               <Stack.Screen name="auth" options={{ headerShown: false, animation: 'fade' }} />
               </Stack.Protected>
-              <Stack.Protected guard={registered || currentUser?.uid === 'guest_local'}>
+              <Stack.Protected guard={registered || (isIOS && currentUser?.uid === 'guest_local')}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="(tools)" options={{ headerShown: false, presentation: 'modal' }} />
               <Stack.Screen name="profile" options={{ presentation: 'modal' }} />

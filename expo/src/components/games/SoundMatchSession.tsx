@@ -5,6 +5,7 @@ import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 import { useGameActivity, GAME_UI } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
 import { MatchStudio } from './MatchStudio';
+import { compactResult, matchFeedback } from './MatchResultStyles';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, Dimensions, useWindowDimensions, TouchableOpacity, GestureResponderEvent, ScrollView } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInRight, SlideOutLeft, useSharedValue, useAnimatedStyle, withTiming, withRepeat, withSequence, Easing } from 'react-native-reanimated';
@@ -258,15 +259,9 @@ export function SoundMatchSession({ session }: Props) {
 
   const lastResult = guesses[guesses.length - 1];
 
-  const feedbackConfig = useMemo(() => {
-    if (!lastResult) return null;
-    const s = lastResult.score;
-    if (s === 10) return { text: '✨ PERFECT 10! ✨', color: '#FFD700', icon: 'crown.fill' };
-    if (s >= 9.0) return { text: '🔥 EXCELLENT 🔥', color: '#2ECC71', icon: 'sparkles' };
-    if (s >= 7.0) return { text: '👍 GOOD JOB 👍', color: '#3498DB', icon: 'checkmark.circle.fill' };
-    if (s < 5.0) return { text: '😢 TRY AGAIN 😢', color: '#E74C3C', icon: 'exclamationmark.triangle.fill' };
-    return { text: 'OKAY', color: '#F1C40F', icon: 'circle' };
-  }, [lastResult]);
+  const { height: viewportHeight } = useWindowDimensions();
+  const compact = viewportHeight < 800;
+  const feedbackConfig = lastResult && matchFeedback(lastResult.score);
 
   useEffect(() => {
     if (phase === 'roundResult' && lastResult) {
@@ -721,18 +716,18 @@ export function SoundMatchSession({ session }: Props) {
 
     return (
       <MatchStudio kind="sound" step={2} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-        <View style={st.roundResultCard}>
-          <Text style={st.roundResultPlayer}>{activePlayer?.displayName} · Result</Text>
+        <View style={[st.roundResultCard, compact && compactResult.card]}>
+          {players.length > 1 && <Text style={st.roundResultPlayer}>{activePlayer?.displayName} · Result</Text>}
 
-          <View style={st.scoreBubbleContainer}>
-            <View style={[st.scoreBubble, { borderColor: isGoodScore ? Colors.green : Colors.orange }]}>
-              <Text style={st.scoreValue}>{lastResult.score.toFixed(2)}</Text>
+          <View style={[st.scoreBubbleContainer, compact && compactResult.scoreRow]}>
+            <View style={[st.scoreBubble, compact && compactResult.bubble, { borderColor: isGoodScore ? Colors.green : Colors.orange }]}>
+              <Text style={[st.scoreValue, compact && compactResult.value]}>{lastResult.score.toFixed(2)}</Text>
               <Text style={st.scoreMax}>/ 10</Text>
             </View>
 
             {/* Animated Feedback Badge */}
             {feedbackConfig && (
-              <Animated.View style={[st.feedbackBadge, animatedBadgeStyle, { backgroundColor: feedbackConfig.color + '15', borderColor: feedbackConfig.color }]}>
+              <Animated.View style={[st.feedbackBadge, compact && compactResult.badge, animatedBadgeStyle, { backgroundColor: feedbackConfig.color + '15', borderColor: feedbackConfig.color }]}>
                 <IconSymbol name={feedbackConfig.icon as any} size={15} color={feedbackConfig.color} />
                 <Text style={[st.feedbackBadgeText, { color: feedbackConfig.color }]}>{feedbackConfig.text}</Text>
               </Animated.View>
@@ -740,18 +735,18 @@ export function SoundMatchSession({ session }: Props) {
           </View>
 
           {/* Frequency comparison bars */}
-          <View style={st.comparisonContainer}>
+          <View style={[st.comparisonContainer, compact && compactResult.comparison]}>
             <View style={st.comparisonRow}>
               <View style={st.comparisonLabelCol}>
                 <Text style={st.comparisonLabel}>Target</Text>
               </View>
               <TouchableOpacity
                 onPress={() => playFrequency(activeTargetFreq, 3, true)}
-                style={[st.comparisonBar, { backgroundColor: targetColor + '15', borderColor: targetColor }]}
+                style={[st.comparisonBar, { backgroundColor: `hsla(${Math.round(targetHue)}, 85%, 55%, 0.08)`, borderColor: targetColor }]}
                 activeOpacity={0.8}
               >
                 <LinearGradient
-                  colors={[targetColor + '10', targetColor]}
+                  colors={[`hsla(${Math.round(targetHue)}, 85%, 55%, 0.06)`, targetColor]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={[st.comparisonBarFill, { width: `${targetPct * 100}%` }]}
@@ -769,11 +764,11 @@ export function SoundMatchSession({ session }: Props) {
               </View>
               <TouchableOpacity
                 onPress={() => playFrequency(lastResult.guessFrequency, 3, false)}
-                style={[st.comparisonBar, { backgroundColor: guessColor + '15', borderColor: guessColor }]}
+                style={[st.comparisonBar, { backgroundColor: `hsla(${Math.round(guessHue)}, 85%, 55%, 0.08)`, borderColor: guessColor }]}
                 activeOpacity={0.8}
               >
                 <LinearGradient
-                  colors={[guessColor + '10', guessColor]}
+                  colors={[`hsla(${Math.round(guessHue)}, 85%, 55%, 0.06)`, guessColor]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={[st.comparisonBarFill, { width: `${guessPct * 100}%` }]}
@@ -794,7 +789,7 @@ export function SoundMatchSession({ session }: Props) {
             </View>
           </View>
 
-          <TouchableOpacity testID="sound-match-continue-button" accessibilityRole="button" style={st.continueButton} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8}>
+          <TouchableOpacity testID="sound-match-continue-button" accessibilityRole="button" style={[st.continueButton, compact && compactResult.action]} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8}>
             <LinearGradient
               colors={[Colors.blue, '#1D62CD']}
               start={{ x: 0, y: 0 }}

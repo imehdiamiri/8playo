@@ -4,8 +4,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 jest.mock('react-native', () => ({
   View:'View', Text:'Text', Pressable:'Pressable', ScrollView:'ScrollView', TouchableOpacity:'TouchableOpacity',
   Platform:{OS:'web',select:s=>s.default}, StyleSheet:{create:s=>s}, Share:{ share:jest.fn() },
-  useWindowDimensions:()=>({width:390,height:844,fontScale:1}),
-  Dimensions:{get:()=>({width:390,height:844})},
+  useWindowDimensions:()=>({width:320,height:568,fontScale:1}),
+  Dimensions:{get:()=>({width:320,height:568})},
 }));
 jest.mock('react-native-reanimated', () => ({
   __esModule:true, default:{View:'AnimatedView'}, useSharedValue:v=>React.useRef({value:v}).current,
@@ -37,6 +37,15 @@ let screen;
 async function mount(Component, props={session}) {await act(async()=>{screen=create(React.createElement(Component,props));});}
 const byId = testID => screen.root.findByProps({testID});
 const press = async id => act(async()=>byId(id).props.onPress());
+function expectCompactSoloResult(game) {
+  const result = JSON.stringify(screen.toJSON());
+  expect(result).not.toContain(' · Result');
+  expect(result).not.toMatch(/[👍✨🔥😢]/u);
+  expect(result).toContain('Play Again');
+  expect(byId(game + '-match-continue-button').props.style).toContainEqual(
+    expect.objectContaining({marginTop:0, height:'auto'})
+  );
+}
 const ready = async () => act(async()=>screen.root.findByType('Ready').props.onReady());
 beforeEach(()=>{jest.useFakeTimers();jest.spyOn(Math,'random').mockReturnValue(.25);});
 afterEach(async()=>{if(screen)await act(async()=>screen.unmount());jest.restoreAllMocks();jest.useRealTimers();});
@@ -48,6 +57,7 @@ test('a solo color match returns to a new target without a one-person standings 
   await act(async()=>jest.advanceTimersByTime(4000));
   await press('color-match-submit-button');
   expect(screen.root.findByType('MatchShare').props.game).toBe('Color Match');
+  expectCompactSoloResult('color');
   await press('color-match-continue-button');
   await ready();
   expect(JSON.stringify(screen.toJSON())).not.toEqual(first);
@@ -69,6 +79,7 @@ test('a muted profile requires an explicit opt-in, actual playback, and supports
   await press('sound-match-ready-button');
   await press('sound-match-submit-button');
   expect(screen.root.findByType('MatchShare').props.game).toBe('Sound Match');
+  expectCompactSoloResult('sound');
   await press('sound-match-continue-button');
   await ready();
   await press('sound-match-play-target-button');

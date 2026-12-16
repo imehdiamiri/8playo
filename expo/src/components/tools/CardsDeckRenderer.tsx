@@ -66,6 +66,10 @@ interface Props {
   categoryId: CardCategory;
 }
 
+function filterTitle(subtype: string) {
+  return subtype.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^[a-z]/, letter => letter.toUpperCase());
+}
+
 export function CardsDeckRenderer({ categoryId }: Props) {
   const insets = useSafeAreaInsets();
   const category = CardCategoryInfo[categoryId];
@@ -319,7 +323,7 @@ export function CardsDeckRenderer({ categoryId }: Props) {
                 style={[styles.chip, active && styles.chipActive]}
                 onPress={() => chooseFilter(active ? null : subtype)}
               >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{subtype}</Text>
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{filterTitle(subtype)}</Text>
               </Pressable>
             );
           })}
@@ -582,7 +586,7 @@ function CardFace({ card, category, language, onLanguage, active = false }: { ca
       <View style={[styles.cardAccent, { backgroundColor: category.accentColor }]} />
       <View style={styles.cardCorner}>
         <View style={[styles.cornerDot, { backgroundColor: category.accentColor }]} />
-        <Text style={styles.cornerText}>{card.subtype.toUpperCase()}</Text>
+        <Text style={styles.cornerText}>{filterTitle(card.subtype).toUpperCase()}</Text>
       </View>
       <ScrollView style={{ flex: 1, zIndex: 2 }} contentContainerStyle={styles.cardContent} nestedScrollEnabled>
         <Text accessibilityLiveRegion={active ? 'polite' : 'none'} testID={active ? 'card-english-text' : `card-preview-text-${card.id}`} style={styles.cardText}>{card.text}</Text>

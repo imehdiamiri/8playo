@@ -4,6 +4,7 @@ import { useGameActivity, GAME_UI } from './GameActivity';
 import { Colors, Typography } from '@/src/theme/Colors';
 import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 import { MatchStudio } from './MatchStudio';
+import { compactResult, matchFeedback } from './MatchResultStyles';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, Dimensions, TouchableOpacity, GestureResponderEvent, ScrollView, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInRight, SlideOutLeft, useSharedValue, useAnimatedStyle, withTiming, withSequence, Easing } from 'react-native-reanimated';
@@ -60,15 +61,8 @@ export function ColorMatchSession({ session }: Props) {
 
   const lastResult = guesses[guesses.length - 1];
 
-  const feedbackConfig = useMemo(() => {
-    if (!lastResult) return null;
-    const s = lastResult.score;
-    if (s === 10) return { text: '✨ PERFECT 10! ✨', color: '#FFD700', icon: 'crown.fill' };
-    if (s >= 9.0) return { text: '🔥 EXCELLENT 🔥', color: '#2ECC71', icon: 'sparkles' };
-    if (s >= 7.0) return { text: '👍 GOOD JOB 👍', color: '#3498DB', icon: 'checkmark.circle.fill' };
-    if (s < 5.0) return { text: '😢 TRY AGAIN 😢', color: '#E74C3C', icon: 'exclamationmark.triangle.fill' };
-    return { text: 'OKAY', color: '#F1C40F', icon: 'circle' };
-  }, [lastResult]);
+  const compact = viewportHeight < 800;
+  const feedbackConfig = lastResult && matchFeedback(lastResult.score);
 
   useEffect(() => {
     if (phase === 'roundResult' && lastResult) {
@@ -394,28 +388,28 @@ export function ColorMatchSession({ session }: Props) {
 
     return (
       <MatchStudio kind="color" step={2} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-        <View style={st.roundResultCard}>
-          <Text style={st.roundResultPlayer}>{activePlayer?.displayName} · Result</Text>
+        <View style={[st.roundResultCard, compact && compactResult.card]}>
+          {players.length > 1 && <Text style={st.roundResultPlayer}>{activePlayer?.displayName} · Result</Text>}
           
-          <View style={st.scoreBubbleContainer}>
-            <View style={[st.scoreBubble, { borderColor: isGoodScore ? Colors.green : Colors.orange }]}>
-              <Text style={st.scoreValue}>{lastResult.score.toFixed(2)}</Text>
+          <View style={[st.scoreBubbleContainer, compact && compactResult.scoreRow]}>
+            <View style={[st.scoreBubble, compact && compactResult.bubble, { borderColor: isGoodScore ? Colors.green : Colors.orange }]}>
+              <Text style={[st.scoreValue, compact && compactResult.value]}>{lastResult.score.toFixed(2)}</Text>
               <Text style={st.scoreMax}>/ 10</Text>
             </View>
             
             {/* Animated Feedback Badge */}
             {feedbackConfig && (
-              <Animated.View style={[st.feedbackBadge, animatedBadgeStyle, { backgroundColor: feedbackConfig.color + '15', borderColor: feedbackConfig.color }]}>
+              <Animated.View style={[st.feedbackBadge, compact && compactResult.badge, animatedBadgeStyle, { backgroundColor: feedbackConfig.color + '15', borderColor: feedbackConfig.color }]}>
                 <IconSymbol name={feedbackConfig.icon as any} size={15} color={feedbackConfig.color} />
                 <Text style={[st.feedbackBadgeText, { color: feedbackConfig.color }]}>{feedbackConfig.text}</Text>
               </Animated.View>
             )}
           </View>
 
-          <View style={st.overlappingSwatchesContainer}>
+          <View style={[st.overlappingSwatchesContainer, compact && compactResult.comparison]}>
             <View style={st.overlappingSwatchesRow}>
-              <View style={[st.colorSwatchMedium, { backgroundColor: targetHsl, shadowColor: targetHsl, zIndex: 1 }]} />
-              <View style={[st.colorSwatchMedium, { backgroundColor: guessHsl, shadowColor: guessHsl, marginLeft: 12, zIndex: 2 }]} />
+              <View style={[st.colorSwatchMedium, compact && compactResult.swatch, { backgroundColor: targetHsl, shadowColor: targetHsl, zIndex: 1 }]} />
+              <View style={[st.colorSwatchMedium, compact && compactResult.swatch, { backgroundColor: guessHsl, shadowColor: guessHsl, marginLeft: 12, zIndex: 2 }]} />
             </View>
             
             <View style={st.overlapLabelsRow}>
@@ -431,7 +425,7 @@ export function ColorMatchSession({ session }: Props) {
           </View>
 
           <Text style={{ color: '#DCE3F0', fontSize: 14, textAlign: 'center' }}>{colorTip(activeTargetColor, lastResult.guess)}</Text>
-          <TouchableOpacity testID="color-match-continue-button" style={st.continueButton} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8} accessibilityRole="button">
+          <TouchableOpacity testID="color-match-continue-button" style={[st.continueButton, compact && compactResult.action]} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8} accessibilityRole="button">
             <LinearGradient
               colors={[Colors.blue, '#1D62CD']}
               start={{ x: 0, y: 0 }}

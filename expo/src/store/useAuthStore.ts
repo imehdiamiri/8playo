@@ -14,7 +14,7 @@ import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import * as AuthSession from 'expo-auth-session';
 import { auth, syncUserProfile, setUserOnline } from '../lib/firebase';
-import { isWeb } from '../utils/platform';
+import { isWeb, isIOS } from '../utils/platform';
 import { finishGoogleRedirect, googleSignInError, hasPendingGoogleRedirect, startGoogleRedirect } from '../services/webGoogleAuth';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -183,6 +183,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   // No cloud identity, token, presence, or registration required to play locally.
   signInAnonymously: async () => {
+    if (!isIOS) return;
     if (get().isBusy || get().currentUser && !get().currentUser?.isAnonymous) return;
     set({
       currentUser: { uid: 'guest_local', isAnonymous: true, displayName: 'Guest' },
