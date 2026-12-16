@@ -1,5 +1,10 @@
 # Release log
 
+### December 16, 2026 — Recurring cast on new web covers
+
+- Checkpoint `checkpoint/web-heroes-8a6dd17` on `codex/party-hero-cast`. Replaced the three original one-phone illustrations with the recognizable Imposter and Draw & Rush cast. Two identical answers, an apple described as a banana, and a sealed mission are the three visual cues. The library, Guide A and public game pages use the same 378 × 250 WebP per game.
+- Local `expo export --platform web` produced 100 routes. The four home grid tests passed. Generated all 19 public game pages with valid cover links, counts, Play links and sitemap entries. Web target https://8playo.com. No OTA, native build, store action or backend deployment.
+
 ### December 16, 2026 — One-phone games, Guide A and Persian typography
 
 - Started at `checkpoint/web-party-12c6690` on `codex/party-games-and-preview`. Guide A covers 19 web games. Gameplay A applies to 17 selections including Mind Sync, Wrong Answers Only and Secret Mission. Pass & Guess uses B. The existing Reverse Singing studio stays in place. Shared dialog alternatives remain outside the app.
@@ -7,6 +12,7 @@
 - Local `npm run typecheck`, `npm test -- --silent --runInBand` (445 tests before the extra board suite), one-off `expo export --platform web` (100 routes), and Chrome fixtures passed. Checks included verify-library-art, -navigation-layout (66 setup cases), -start-flow, -party-games, -web-tools, -web-game-cues, -timing-games, -web-studios, -web-game-sounds, -audio-handoff and -party-actions. All 19 guide screens captured on web. Final copy aligns Imposter and Pass & Guess with their new controls.
 - Web-only release target https://8playo.com. No backend deployment, Expo update, native build or store submission. No physical phone or Safari validation. The web export logs the existing missing iOS AdMob ID warning. The iOS build configuration filters out this plugin. Recheck before a native release.
 - [PR #7](https://github.com/imehdiamiri/8playo/pull/7) initially stopped before Hosting because the static guide reader could not parse the web catalog spread. It now reads two literal catalogs and uses the same exported covers as the library. A local check verified 19 public pages, images, player counts, Play links and sitemap entries. A small-screen Persian card transition changed height during testing. Use the same preloaded regular face for deck labels and text. The targeted 27-test rerun passed.
+- [PR checks](https://github.com/imehdiamiri/8playo/actions/runs/49886144655) passed with 447 tests across 65 suites, backend tests, dependency checks and web synchronization. Merged as `8a6dd176992c338d304f42fa786e7affba8258e7`. Local `verify-card-motion.cjs` passed all 36 transitions in English and Persian at three sizes. Touch emulation confirmed that releasing a hold outside the control conceals the secret in both Imposter and Secret Mission.
 
 ### December 16, 2026 — Approved web tools and sounds
 
