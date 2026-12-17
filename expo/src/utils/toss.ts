@@ -40,38 +40,70 @@ export function landing(kind: TossKind, face: number) {
 const arc = (t: number) => 4 * t * (1 - t);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-// Sample flight and contacts separately. All frames use the same transform
-// list, allowing the compositor to interpolate the angles without wrapping.
-export function tossFrames(kind: TossKind, from: number, to: number, index: number) {
+// Draw the entire flight from elapsed time, independently of display refresh rate.
+export function tossFlight(kind: TossKind, from: number, to: number, index: number, jitter = Math.random) {
   const coin = kind === 'coin';
-  const dir = index % 2 === 0 ? 1 : -1;
+  // Cosmetic entropy only. Even a repeat outcome gets a fresh trajectory.
+  const sign = () => jitter() < 0.5 ? -1 : 1;
+  const dir = sign();
   const start = landing(kind, from);
   const end = landing(kind, to);
-  const turnsX = end.x + 360 * (coin ? 5 : 2);
-  const turnsY = end.y + 360 * (coin ? 0 : dir);
-  const motion: Keyframe[] = [];
-  const shadow: Keyframe[] = [];
-  const contact = coin ? 0.76 : 0.62;
-  function add(offset: number, lift: number, shift: number, tilt: number, x: number, y: number) {
-    motion.push({ offset, transform:
-      `translate(${shift}%, ${-lift}%) rotateZ(${tilt}deg) rotateX(${x}deg) rotateY(${y}deg)` });
-    shadow.push({ offset, opacity: 0.78 - lift * 0.007, transform: `scale(${1 - lift * 0.006})` });
-  }
-  for (let i = 0; i <= 32; i++) {
-    const t = i / 32;
-    const lift = (coin ? 82 : 44) * arc(t);
-    const shift = dir * 4 * Math.sin(2 * Math.PI * t);
-    add(contact * t, lift, shift, dir * (coin ? 6 : 18) * arc(t),
-      mix(start.x, turnsX, t), mix(start.y, turnsY, t));
-  }
-  // Two smaller parabolic bounces with a diminishing tilt. The last frame
-  // exactly matches the chosen stationary face even on repeated outcomes.
-  for (let i = 1; i <= 12; i++) {
-    const first = i <= 8;
-    const t = first ? i / 8 : (i - 8) / 4;
-    const lift = arc(t) * (first ? 10 : 2);
-    add(contact + (1 - contact) * i / 12, lift, 0, 0,
-      turnsX + (first ? 1 : -1) * lift * 1.8, turnsY + (coin ? 0 : lift * dir));
-  }
-  return { motion, shadow };
+  const turnsX = end.x + 360 * dir * (coin ? 4 : 2 + Math.floor(jitter() * 2));
+  const turnsY = end.y + (coin ? 0 : 720 * sign());
+  const turnsZ = coin ? 0 : 360 * sign();
+  const height = coin ? 82 : 60 + jitter() * 8;
+  const drift = (index % 2 ? 1 : -1) * (1 + jitter() * 2);
+  const precession = sign() * (22 + jitter() * 27);
+  const contact = coin ? 0.76 : 0.68;
+  return (progress: number) => {
+    if (progress < contact) {
+      const t = progress / contact;
+      const flight = arc(t);
+      const phase = t + 0.055 * flight;
+      const wobble = flight * Math.sin(2 * Math.PI * t);
+      return {
+        lift: height * flight, shift: drift * flight,
+        z: coin ? dir * 9 * flight : turnsZ * phase + 22 * wobble,
+        x: mix(start.x, turnsX, phase),
+        y: mix(start.y, turnsY, t) + (coin ? 0 : precession * wobble),
+      };
+    }
+    const hops = (progress - contact) / (1 - contact);
+    const first = hops < 2 / 3;
+    const lift = first ? 10 * arc(hops * 1.5) : 2 * arc(hops * 3 - 2);
+    return {
+      lift, shift: 0, z: turnsZ + (coin ? 0 : dir * lift),
+      x: turnsX + (first ? 1 : -1) * lift * 1.8, y: turnsY + (coin ? 0 : lift * dir),
+    };
+  };
+}
+
+const radians = Math.PI / 180;
+
+// Orthographic projection of a cube after X and Y rotations. The outer
+// element handles Z. Return each face's screen basis and outward normal.
+export function projectDie(x: number, y: number) {
+  const sx = Math.sin(x * radians), cx = Math.cos(x * radians);
+  const sy = Math.sin(y * radians), cy = Math.cos(y * radians);
+  const right = [cy, sx * sy, -cx * sy];
+  const up = [0, cx, sx];
+  const front = [sy, -sx * cy, cx * cy];
+  const reverse = (axis: number[]) => axis.map(n => -n);
+  const back = reverse(front);
+  // Match the ordering and local axes in dieFaces.
+  return [
+    [right, up, front], [back, up, right], [right, back, up],
+    [right, front, reverse(up)], [front, up, reverse(right)], [reverse(right), up, back],
+  ];
+}
+
+export function projectCoin(x: number) {
+  const normal = Math.cos(x * radians);
+  const thickness = Math.sin(x * radians) * 6.4;
+  return {
+    face: normal >= 0 ? 1 : 2,
+    scale: Math.abs(normal),
+    offset: (normal >= 0 ? -1 : 1) * thickness / 2,
+    band: Math.abs(thickness),
+  };
 }

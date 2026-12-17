@@ -1,4 +1,4 @@
-import { dieFaces, landing, randomIndex, tossFrames } from '../utils/toss';
+import { dieFaces, landing, projectCoin, projectDie, randomIndex, tossFlight } from '../utils/toss';
 
 const range = 2 ** 32;
 
@@ -29,30 +29,52 @@ test('the readable die face points forward at rest, and opposite faces sum to se
   });
 });
 
-test('flight starts on the previous face and ends on the sampled one, even for repeat rolls', () => {
+test('every toss starts and lands with only the expected face visible, even on repeats', () => {
   for (const kind of ['dice', 'coin'] as const) {
     const count = kind === 'dice' ? 6 : 2;
     for (let from = 1; from <= count; from++) {
       for (let to = 1; to <= count; to++) {
-        const { motion, shadow } = tossFrames(kind, from, to, 1);
-        expect(motion[0].offset).toBe(0);
-        expect(motion.at(-1)?.offset).toBe(1);
-        expect(shadow.at(-1)?.opacity).toBe(shadow[0].opacity);
-        for (const [index, face] of [[0, from], [-1, to]]) {
-          const transform = String(motion.at(index)!.transform);
-          const angles = /rotateX\(([-\d]+)deg\) rotateY\(([-\d]+)deg\)/.exec(transform)!;
-          const { x, y } = landing(kind, face);
-          expect(Number.isInteger((Number(angles[1]) - x) / 360)).toBe(true);
-          expect(Number.isInteger((Number(angles[2]) - y) / 360)).toBe(true);
+        for (const n of [0.01, 0.99]) {
+          const sample = tossFlight(kind, from, to, 0, () => n);
+          for (const [t, face] of [[0, from], [1, to]]) {
+            const { x, y, z, lift, shift } = sample(t);
+            expect(lift).toBeCloseTo(0);
+            expect(shift).toBeCloseTo(0);
+            expect(Math.abs(z % 360)).toBe(0);
+            if (kind === 'coin') {
+              expect(projectCoin(x).face).toBe(face);
+              expect(projectCoin(x).scale).toBeCloseTo(1);
+            } else {
+              const visible = projectDie(x, y).map(([, , axis], i) => axis[2] > 0.0001 ? i + 1 : 0);
+              expect(visible.filter(Boolean)).toEqual([face]);
+              for (const axis of ['x', 'y', 'z'] as const) {
+                expect(Math.abs(sample(1)[axis] - sample(0)[axis])).toBeGreaterThanOrEqual(360);
+              }
+            }
+          }
         }
       }
     }
   }
 });
 
-test('dice use a high bounce followed by two diminishing hops', () => {
-  const { motion } = tossFrames('dice', 2, 4, 0);
-  const lifts = motion.map(frame => -Number(/%, ([-\d.]+)%/.exec(String(frame.transform))![1]));
-  const peaks = lifts.filter((lift, i) => lift > lifts[i - 1] && lift > lifts[i + 1]);
-  expect(peaks).toEqual([44, 10, 2]);
+test('fresh tumble with a high toss and two diminishing bounces', () => {
+  const sample = tossFlight('dice', 2, 4, 0, () => 0.5);
+  expect(sample(0.34).lift).toBeCloseTo(64);
+  expect(sample(0.68 + 0.32 / 3).lift).toBeCloseTo(10);
+  expect(sample(0.68 + 0.32 * 5 / 6).lift).toBeCloseTo(2);
+  expect(sample(0.2)).not.toEqual(tossFlight('dice', 2, 4, 0, () => 0.1)(0.2));
+});
+
+test('edge-on coins retain a solid rim and dice project visible area throughout flight', () => {
+  for (let angle = 0; angle <= 360; angle++) {
+    const coin = projectCoin(angle);
+    expect(coin.scale * 100 + coin.band).toBeGreaterThanOrEqual(6.39);
+    const area = projectDie(angle, angle * 1.7).reduce((sum, [u, v, n]) => {
+      const determinant = u[0] * v[1] - u[1] * v[0];
+      expect(determinant).toBeCloseTo(n[2]);
+      return sum + Math.max(determinant, 0);
+    }, 0);
+    expect(area).toBeGreaterThan(0.999);
+  }
 });

@@ -1,5 +1,11 @@
 # Release log
 
+### December 17, 2026 — Web dice flight and coin edge
+
+- Checkpoint `checkpoint/toss-5cc5804` on `codex/toss-flight`. WebKit flattened rotating faces, leaving a blank frame edge-on. Project cube faces and the coin cylinder from elapsed time with a continuous gold band. Vary each die's independent three-axis trajectory and increase lift. Keep the independent rejection-sampled outcomes, including natural repeats.
+- TypeScript, 21 focused Jest tests (toss, tools, deck), three deployment-scope tests and a web export passed. Ran `node scripts/verify-web-toss.cjs` across five window sizes. Sampled edge and mid-flight projections in WebKit and Chromium at 390×664 using an offline identity. All start/end pairs and a sweep of edge angles passed.
+- Web target https://8playo.com only. No backend, native, Expo Go, OTA or store release. Physical device Safari has not been tested. Game design concepts remain separate from production.
+
 ### December 16, 2026 — Phone web game fixes and Cloud continuity
 
 - Checkpoint `checkpoint/web-iphone-55ecee6` on `codex/party-webkit-cloud`. The phone tap count could carry over from Setup or the previous player's handoff. Scope duplicate protection to the current control and player. Refresh clocks on visibility changes and cover a private mission on pagehide.

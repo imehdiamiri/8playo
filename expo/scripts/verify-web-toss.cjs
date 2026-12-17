@@ -39,7 +39,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
       await click(action);
       await page.waitForSelector(id(action) + ':disabled');
       await click(kind + '-stage');
-      await page.waitForFunction(() => document.querySelector('.rotor').getAnimations().length === 1);
+      await page.waitForFunction(() => document.querySelector('.rotor').style.transform.includes('rotate('));
       await sleep(415);
       await capture(name + '-in-flight');
       await page.waitForSelector(id(action) + ':enabled');
@@ -65,8 +65,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
     await reduced(true);
     await click('dice-roll-btn');
     assert(await page.$(id('dice-roll-btn') + ':enabled'));
-    assert.equal(await page.$eval('.rotor',el => el.getAnimations().length),0);
-    // Inspect the actual face normals after settling, including the back face.
+    assert.equal(await page.$eval('.rotor',el => el.style.transform),'');
+    // Inspect the actual visible pips after settling, including the back face.
     await click('dice-count-btn-1');
     await page.evaluate(() => {
       const original = crypto.getRandomValues.bind(crypto);
@@ -83,8 +83,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
       await click('dice-roll-btn');
       await page.waitForFunction(n => document.querySelector('.result b').textContent === String(n),{},value);
       const pips = await page.$eval('.rotor', rotor => {
-        const matrix = el => new DOMMatrix(getComputedStyle(el).transform);
-        const front = [...rotor.querySelectorAll('.die-face')].filter(el => matrix(rotor).multiply(matrix(el)).m33 > 0.999);
+        const front = [...rotor.querySelectorAll('.die-face')].filter(el => getComputedStyle(el).visibility === 'visible');
         return front.map(el => el.childElementCount);
       });
       assert.deepEqual(pips,[value]);
