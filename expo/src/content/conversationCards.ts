@@ -1,5 +1,6 @@
 import type { PartyCard } from '../models/CardModels';
 import packs from './conversationPacks.json';
+import discussion from './discussionPrompts.json';
 
 // Append-only rows. The first ten are situations and the next ten are compatible
 // follow-ups. Their one-based positions are part of saved/favourite card IDs.
@@ -10,6 +11,14 @@ const headings = new Set(['feel', 'trust', 'memory', 'truth']);
 
 export const CONVERSATION_CARDS: PartyCard[] = [];
 export const conversationTranslations: Record<string, Record<string, string>> = {};
+export const DISCUSSION_CARDS: PartyCard[] = discussion.map(([text, fa, tr, de, fr, ar], index) => {
+  const id = 'deck26-debate-' + (index + 1);
+  conversationTranslations[id] = { fa, tr, de, fr, ar };
+  return {
+    id, text, category: 'talk' as PartyCard['category'],
+    subtype: 'discussion' as PartyCard['subtype'], isSpicy: false,
+  };
+});
 
 for (const pack of packs) {
   const category = pack.id === 'mime' ? 'act' : pack.id === 'pitch' ? 'challenges' : 'talk';

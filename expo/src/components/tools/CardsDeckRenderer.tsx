@@ -412,7 +412,8 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
           {...(active ? panResponder.panHandlers : {})}
         >
           <CardFace card={card} category={category} language={language} onLanguage={setLanguage} active={active}
-            saved={isCardSaved(card.id)} onSave={handleSave} locked={isTransitioning} compact={web && cardHeight < 340} />
+            saved={isCardSaved(card.id)} onSave={handleSave} locked={isTransitioning}
+            compact={web && cardHeight < (language ? 520 : 340)} />
           {active && <Animated.View pointerEvents="none" style={[styles.stamp, styles.stampLike, { opacity: nextOpacity }]}>
             <Text style={styles.stampText}>NEXT</Text>
           </Animated.View>}

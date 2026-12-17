@@ -1,6 +1,6 @@
 
 import { EXPANSION_CARDS } from '../content/cardExpansion';
-import { CONVERSATION_CARDS } from '../content/conversationCards';
+import { CONVERSATION_CARDS, DISCUSSION_CARDS } from '../content/conversationCards';
 import { RELATIONSHIP_DISCUSSION_CARDS } from '../content/cardsRelationshipDiscussion';
 
 export enum CardCategory {
@@ -1153,4 +1153,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'added-mlt-10', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "become the CEO of a multi-billion dollar startup", isSpicy: false },
 ] as any as PartyCard[]);
 
-export const ALL_CARDS: PartyCard[] = [...ORIGINAL_CARDS, ...EXPANSION_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS, ...CONVERSATION_CARDS];
+export const ALL_CARDS: PartyCard[] = [
+  ...ORIGINAL_CARDS, ...EXPANSION_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS,
+  ...CONVERSATION_CARDS, ...DISCUSSION_CARDS,
+];
