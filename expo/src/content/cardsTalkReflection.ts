@@ -50,7 +50,7 @@ What have you become more patient about?
 Which tiny habit makes your workspace more pleasant?
 What kind of outing leaves you feeling refreshed?
 Which thing do you prefer learning by trying rather than reading?
-What is an example of someone making you feel included?
+When did someone make you feel part of a group? What did they do?
 Which personal project would you enjoy finishing just for yourself?
 What is one detail you always check before leaving home?
 Which kind of surprise do you genuinely enjoy?
@@ -162,7 +162,7 @@ What is the most unnecessary label you have put on something?
 Which task do you accompany with an imaginary soundtrack?
 What is a tiny mystery in your home that remains unsolved?
 Which everyday object would you be reluctant to lend?
-What is something you tried because you thought how hard can it be?
+What looked easy until you tried it yourself?
 Which small success from today deserves a cheerful announcement?
 `),
 pack('talk-explain-v1', 'talk', 'explainGuess', `

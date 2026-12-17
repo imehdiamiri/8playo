@@ -118,12 +118,12 @@ A couple realizes their idea of romance came mostly from films and social media.
 `.trim().split('\n');
 
 export const DISCUSSION_LENSES = [
-  'In this specific situation, what compromise could respect both sides?',
-  'Which expectation or behavior here is fair, and which one goes too far?',
-  'What should each person say clearly before either of them makes a decision?',
-  'What boundary or shared rule could prevent this problem from happening again?',
-  'What would you need to know before deciding whose response is more reasonable?',
-  'If nothing changes, can this conflict still be resolved, or will staying connected hurt the people involved? Why?',
+  'What would a fair compromise look like here?',
+  'Where would you draw the line, and why?',
+  'What is the one thing each person needs to hear?',
+  'What could they agree to try for just one week?',
+  'Whose side did you take first? How would you defend the other side now?',
+  'What might happen in six months if they never talk about this?',
 ];
 
 export const RELATIONSHIP_DISCUSSION_CARDS: PartyCard[] = RELATIONSHIP_SITUATIONS.flatMap((situation, index) =>

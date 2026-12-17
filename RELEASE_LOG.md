@@ -1,5 +1,17 @@
 # Release log
 
+### December 18, 2026 — Discussion and small-screen follow-up
+
+- Added 44 standalone questions with five offline translations to the 1,000-card expansion at `a1806f0`. Discussion now has 1,000, Talk has 2,453 and the catalog contains 3,932 distinct cards, 25 subtypes and 19,660 offline translations.
+- A mobile WebKit screenshot showed the bottom of the translated question below the fold. Use compact bilingual layout on short web cards. Verified both filters, identity and six languages in WebKit and Chrome, plus 36 animated transitions at three widths, 41 targeted tests, typecheck and another static export. Test fixtures are isolated from live accounts.
+- Production Android 13 (`58cfdb4f-ed4f-42a5-a4d3-4645d2162c59`) targets the previous 3,888-card revision. Do not represent it as including the extra 44.
+
+### December 18, 2026 — Multilingual conversation decks
+
+- Branch `codex/cards-dec18`, checkpoint `checkpoint/cards-dec18-c0b504d`. The previous release #12 deployed at https://8playo.com from `c0b504d` via Actions 50158287548. Verified the entry SHA-256, UI markers, home and all 19 game routes against the production receipt.
+- Add 1,000 cards in ten offline packs, each ten situations by ten follow-ups, with five translations. Talk gets 800, including two new filters. Reword 672 legacy discussion questions and six other cards across languages while retaining IDs. Space related prompts in the shuffle. Reviewed samples and ran automated checks across the catalog. Full human translation review remains open.
+- Typecheck, 41 tests across six card suites and web export passed. This revision is still subject to deployment and mobile build receipts. No change to billing or native modules.
+
 ### December 18, 2026 — Compact results and store preparation
 
 - The browser screenshots from `4fb5543` exposed redundant final status panels, a misleading "Round 0" and oversized shared podiums. Retested the smaller layouts at 390×745 and 412×820. Typecheck, 97 targeted tests and static export passed again.

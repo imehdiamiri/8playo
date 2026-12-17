@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { WebDesign } from '@/src/theme/WebDesign';
-import translations from '@/src/content/cardTranslations.json';
+import translations from '@/src/content/translationBank';
 
 export const CARD_LANGUAGES = [
   { code: 'fa', label: 'فارسی', rtl: true },

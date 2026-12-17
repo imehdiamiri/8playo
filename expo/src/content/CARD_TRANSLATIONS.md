@@ -1,7 +1,13 @@
 # Offline card translations
 
-`cardTranslations.json` bundles Persian (fa), Turkish (tr), German (de), French
-(fr), and Arabic (ar) for all 2,888 built-in cards, keyed by stable card ID.
+`translationBank.ts` bundles Persian (fa), Turkish (tr), German (de), French
+(fr), and Arabic (ar) for all 3,932 built-in cards, keyed by stable card ID.
+The first 2,888 come from `cardTranslations.json`. The next 1,000 pair
+ten situations with ten prompts in each of ten themed packs. Each row in
+`conversationPacks.json` uses en/fa/tr/de/fr/ar order. Never reorder the rows.
+The final 44 standalone questions in `discussionPrompts.json` use the same language order.
+Talk adds 844 including Psychology and Relationships, Act and Challenges add 100 each.
+The deck looks ahead up to 16 cards to space similar prompts when possible.
 English remains visible. Selecting a language performs a synchronous local lookup.
 No translation endpoint, API key, paid service, network request, or model is used
 by the app. Custom user-written cards are not sent anywhere and do not receive
@@ -10,7 +16,7 @@ offline translation does not guarantee that a never-loaded website opens offline
 
 ## Build provenance and review
 
-Initial drafts were generated locally with M2M100-418M (MIT), using CTranslate2
+Initial legacy drafts were generated locally with M2M100-418M (MIT), using CTranslate2
 INT8 on the development computer. Model weights and the Python environment are
 not shipped or committed. Model: https://huggingface.co/facebook/m2m100_418M
 Converted weights: https://huggingface.co/gn64/M2M100_418M_CTranslate2
