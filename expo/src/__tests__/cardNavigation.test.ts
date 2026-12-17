@@ -23,7 +23,13 @@ test('first, last, exhausted and empty decks stay within bounds', () => {
 test('preserves the 672 relationship discussions in the expanded catalog', () => {
   expect(RELATIONSHIP_SITUATIONS).toHaveLength(112);
   expect(RELATIONSHIP_DISCUSSION_CARDS).toHaveLength(672);
-  expect(ALL_CARDS).toHaveLength(3932);
+  expect(ALL_CARDS).toHaveLength(4008);
+  const couple = ALL_CARDS.filter(c => c.category === 'couple');
+  expect(couple).toHaveLength(287);
+  expect(couple.filter(c => c.id.startsWith('deck26-couple-'))).toHaveLength(76);
+  expect(couple.filter(c => c.subtype === 'coupleQuestions')).toHaveLength(96);
+  expect(couple.filter(c => c.subtype === 'dynamics')).toHaveLength(96);
+  expect(couple.filter(c => c.subtype === 'playful')).toHaveLength(95);
   const talk = ALL_CARDS.filter(c => c.category === 'talk');
   expect(talk).toHaveLength(2453);
   expect(talk.filter(c => c.subtype === 'discussion')).toHaveLength(1000);

@@ -1,5 +1,11 @@
 # Release log
 
+### December 18, 2026 — 4,008 cards and Tools tab
+
+- Branch `codex/couple-4008`, checkpoint `checkpoint/couple-ae8d299`. Added 76 individually written Couple cards, each in English plus five offline languages. Couple now has 96 questions, 96 dynamics and 95 playful prompts. All other counts are unchanged. Replace the wrench in the shared tab bar with a die and a tilted playing card. Updated Mac and Cloud handoff instructions.
+- Typecheck, 53 tests in seven suites and Expo static web export passed. Opened Tools from the home tab in WebKit and Chrome mobile profiles and checked total 4,008, all three Couple filters, Persian translation and advancing to card two.
+- Previous #13 merged as `ae8d299`. GitHub Actions 50162238013 deployed https://8playo.com and the entry hash, card markers and 27 paths passed. A second exported-web run with 3,932 cards passed all 19 representative journeys on both browser profiles with simulated identities and the two WebKit audio fixtures. Expo Go SDK 58 confirmed group `bf805363-d579-4209-a374-db495c2370f4` (iOS `01a285ef-bc69-7f45-bc2f-6365a6ad7950`, Android `01a285ef-bc69-7bd5-83ad-bef6372fc069`). Manifests matched. Direct asset requests from the local verifier returned HTTP 403. Android 14 (`9e9880c9-ab97-4ea1-8052-6d72b15c9f36`) targets that previous revision. Apple still has build 19 in Prepare for Submission. No public store release confirmed.
+
 ### December 18, 2026 — Discussion and small-screen follow-up
 
 - Added 44 standalone questions with five offline translations to the 1,000-card expansion at `a1806f0`. Discussion now has 1,000, Talk has 2,453 and the catalog contains 3,932 distinct cards, 25 subtypes and 19,660 offline translations.
