@@ -755,8 +755,8 @@ function WebDrumPad({ rhythm, attempt, ready, silent, error, start, tap, disable
   const split = height < 480 && width > 510;
   const size = Math.max(132, Math.min(264, width - 64, height - (split ? 152 : 338)));
   const label = ready ? 'Start beat' : silent ? 'Tap on beat' : 'Listen…';
-  const finish = { backgroundColor: '#FFCBD5', backgroundImage: 'radial-gradient(circle at 55% 42%, #FFF2EC, #FFC0CD 72%)' };
-  const cue = ready ? 'Find the missing beat' : silent ? 'Keep the pulse' : 'Listen to 4 bars';
+  const finish = { backgroundColor: '#301F38', backgroundImage: 'radial-gradient(circle, #512C46, #22172D 75%)' };
+  const cue = ready ? 'Find the beat' : silent ? 'Keep the pulse' : 'Listen to 4 bars';
   return <ScrollView style={st.webSurface} contentContainerStyle={[st.webPad, split && { flexDirection: 'row' }]}>
     <Text style={[st.webKicker, split && { display: 'none' }]}>{rhythm} · Attempt {attempt} / {ATTEMPTS_PER_PLAYER}</Text>
     <Pressable testID={ready ? 'drum-start-listening' : 'drum-challenge-tap-btn'} key={ready ? 'start' : 'hit'}
@@ -764,13 +764,20 @@ function WebDrumPad({ rhythm, attempt, ready, silent, error, start, tap, disable
       onPressIn={ready ? undefined : tap} onPress={ready ? start : tap} disabled={!ready && disabled}
       style={({ pressed }) => [st.webHead, { width: size, height: size, transform: [{ translateY: pressed ? 4 : 0 }] }]}>
       <View style={[st.webSkin, finish]}>
-        <IconSymbol name={ready ? 'play.fill' : silent ? 'bolt.fill' : 'waveform'} color="#381E32" size={size * 0.18} />
+        <IconSymbol name={ready ? 'play.fill' : silent ? 'bolt.fill' : 'waveform'} color="#FFAFBF" size={size * 0.18} />
         <Text style={[st.webHeadText, { fontSize: Math.min(26, size * 0.107) }]}>{label}</Text>
       </View>
     </Pressable>
     <View style={st.webDirections}>
       {split && <Text style={st.webKicker}>{rhythm} · Attempt {attempt} / {ATTEMPTS_PER_PLAYER}</Text>}
       <Text style={st.webInstruction}>{cue}</Text>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {['Listen', 'Count', 'Tap'].map((item, i) => (
+              <Text key={item} style={{ fontFamily: 'Viral-Bold', paddingVertical: 7, paddingHorizontal: 12, borderRadius: 18,
+                backgroundColor: i === (silent ? 1 : 0) ? '#FFAFBF' : '#29263D',
+                color: i === (silent ? 1 : 0) ? '#211832' : '#F4E6FF' }}>{item}</Text>
+            ))}
+          </View>
       <Text style={st.webNote}>{error?.replace('Start Listening', 'Start beat') || (ready ? 'Listen to 4 bars. Count 4 silent bars, then tap once.' :
         silent ? 'Count 4 silent bars, then tap once.' : 'Keep counting when the sound stops.')}</Text>
     </View>
@@ -779,12 +786,12 @@ function WebDrumPad({ rhythm, attempt, ready, silent, error, start, tap, disable
 
 const st = StyleSheet.create({
   webSurface: { flex: 1, backgroundColor: GameDesign.background },
-  webPad: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 16 },
+  webPad: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16 },
   webKicker: { fontFamily: 'Viral-Bold', color: '#FDA7BE', fontSize: 15, letterSpacing: 1, textAlign: 'center' },
   webHead: { backgroundColor: '#523654', borderWidth: 2, borderColor: '#FFC0C5', padding: 7, borderRadius: 150,
     marginBottom: 12, shadowOffset: { width: 0, height: 10 }, shadowColor: '#A9526C', shadowOpacity: 1, shadowRadius: 0 },
   webSkin: { flex: 1, width: '100%', borderRadius: 150, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  webHeadText: { fontFamily: 'Viral-Black', color: '#381E32', textAlign: 'center' },
+  webHeadText: { fontFamily: 'Viral-Black', color: '#FFF0F4', textAlign: 'center' },
   webDirections: { maxWidth: 340, flexShrink: 1, gap: 10, alignItems: 'center' },
   webInstruction: { fontFamily: 'Viral-Bold', fontSize: 25, color: GameDesign.text, textAlign: 'center' },
   webNote: { color: GameDesign.muted, textAlign: 'center', fontSize: 16, lineHeight: 23 },

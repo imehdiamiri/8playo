@@ -1,5 +1,11 @@
 # Release log
 
+### December 17, 2026 — Gameplay review selections, web only
+
+- Branch `codex/game-ui-dec17`, checkpoint `checkpoint/game-ui-8557e58`. Apply 18 New selections. Keep Draw & Rush and its restore flow. Web-only ranking starts in roster order and supports dragging and explicit adjacent swaps. Do not use the secret assignments for initial order.
+- Local checks: Expo typecheck, 97 targeted Jest checks in 10 suites, 3 deployment-scope tests and static Expo web export passed. Intercepted Chromium checks covered timing, color controls, audio studios with synthetic capture, memory boards, private reveal, party actions and game cues. WebKit phone profiles covered three complete party games at 390×664 and 320×568. No physical device verification.
+- Target https://8playo.com through Hosting CI after review. No mobile update or build. The web export still warns about absent native iOS Mobile Ads configuration. Recheck native configuration before resuming mobile releases.
+
 ### December 17, 2026 — Web dice flight and coin edge
 
 - Checkpoint `checkpoint/toss-5cc5804` on `codex/toss-flight`. WebKit flattened rotating faces, leaving a blank frame edge-on. Project cube faces and the coin cylinder from elapsed time with a continuous gold band. Vary each die's independent three-axis trajectory and increase lift. Keep the independent rejection-sampled outcomes, including natural repeats.

@@ -76,6 +76,7 @@ export function TenTangleSession({ session }: Props) {
   const [passIdx, setPassIdx] = useState(0);
   const [guesses, setGuesses] = useState<Record<string, number | null>>({});
   const [swappedRows, setSwappedRows] = useState<string[] | null>(null);
+  const [dropRank, setDropRank] = useState<number | null>(null);
   useEffect(() => {
     if (!swappedRows) return;
     const timeout = setTimeout(() => setSwappedRows(null), 1100);
@@ -132,7 +133,8 @@ export function TenTangleSession({ session }: Props) {
   const handleStartGuessing = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const g: Record<string, number | null> = {};
-    nonGuessers.forEach(p => { g[p.id] = null; });
+    // Start in roster order, independent of each actor's hidden number.
+    nonGuessers.forEach((p, index) => { g[p.id] = isWeb ? index + 1 : null; });
     setGuesses(g);
     setPhase('guesserGuessing');
   };
@@ -263,43 +265,52 @@ export function TenTangleSession({ session }: Props) {
               <Text style={st.webEndpoint}>1 · Disaster</Text>
               <Text style={st.webEndpoint}>{maxNumber} · Perfect</Text>
             </View>
-            <View style={{ flexDirection: 'row' }}>
-              <View style={st.webNames}>
-                {nonGuessers.map(p => (
-                  <View key={p.id} testID={`ten-tangle-row-${p.id}`}
-                    style={[st.webRow, swappedRows?.includes(p.id) && st.changedRow]}>
+            {nonGuessers.sort((a, b) => Number(guesses[a.id]) - Number(guesses[b.id])).map((p, index) => {
+              const rank = index + 1;
+              const hit = (event: React.PointerEvent) => {
+                const row = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-rank]');
+                return row ? Number(row.getAttribute('data-rank')) : null;
+              };
+              return <div key={p.id} data-rank={rank} data-testid={'ten-tangle-row-' + p.id}
+                style={{ display: 'flex', gap: 6, alignItems: 'center', borderRadius: 16,
+                  background: dropRank === rank ? '#514389' : swappedRows?.includes(p.id) ? '#36496A' : '#252A41' }}>
+                <div aria-hidden="true" data-testid={'ten-tangle-grip-' + p.id}
+                  style={{ width: 48, height: 54, flexShrink: 0, display: 'grid', placeItems: 'center',
+                    color: '#CCBAFE', fontSize: 24, touchAction: 'none', cursor: 'grab', userSelect: 'none' }}
+                  onPointerDown={e => {
+                    if (!e.isPrimary || e.button !== 0) return;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setDropRank(rank);
+                  }}
+                  onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setDropRank(hit(e)); }}
+                  onPointerUp={e => {
+                    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                    setDropRank(null);
+                    const dest = hit(e);
+                    if (dest && dest !== rank) selectNumber(p.id, dest);
+                  }}
+                  onLostPointerCapture={() => setDropRank(null)}>⠿</div>
+                <Text style={[st.webName, { color: '#CBB1FF' }]}>{rank}</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={2} style={st.webName}>{p.displayName}</Text>
                     {swappedRows?.includes(p.id) && (
                       <Text testID={`ten-tangle-changed-${p.id}`} accessibilityLiveRegion="polite" style={st.changedText}>
-                        {guesses[p.id] === null ? 'Choose again' : `Now ${guesses[p.id]}`}
-                      </Text>
-                    )}
-                  </View>
-                ))}
-              </View>
-              {/* Scroll all ranks as one matrix so names never move off screen. */}
-              <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, flexDirection: 'column' }}>
-                {nonGuessers.map(p => (
-                  <View key={p.id} style={[st.webRow, st.webChoices, swappedRows?.includes(p.id) && st.changedRow]}>
-                    {nonGuessers.map((_, idx) => {
-                      const n = idx + 1;
-                      const selected = guesses[p.id] === n;
-                      const used = !selected && Object.values(guesses).includes(n);
-                      return (
-                        <Pressable key={n} testID={`ten-tangle-num-${p.id}-${n}`} accessibilityRole="button"
-                          accessibilityLabel={`${p.displayName} · ${n}${used ? ', swap number' : ''}`}
-                          accessibilityState={{ selected }} onPress={() => selectNumber(p.id, n)}
-                          style={[st.numBtn, st.webNumber, selected && st.webSelected]}>
-                          <Text style={[st.numBtnTx, WebDesign.numbers, { color: selected ? '#251E34' : '#F4F7FC' }]}>{n}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ))}
-              </ScrollView>
-            </View>
+                    Now {rank}
+                  </Text>)}
+                </View>
+                {[-1, 1].map(delta => {
+                  const n = rank + delta;
+                  const disabled = n < 1 || n > maxNumber;
+                  return <Pressable key={delta} testID={`ten-tangle-num-${p.id}-${n}`} accessibilityRole="button"
+                    accessibilityLabel={`Move ${p.displayName} ${delta < 0 ? 'up' : 'down'}`}
+                    disabled={disabled} style={[st.webNumber, disabled && { opacity: .32 }]} onPress={() => selectNumber(p.id, n)}>
+                    <Text style={st.webName}>{delta < 0 ? '↑' : '↓'}</Text>
+                  </Pressable>;
+                })}
+              </div>;
+            })}
           </View>
-          <Text style={st.webHint}>Pick a number to swap two actors.</Text>
+          <Text style={st.webHint}>Drag a handle or tap the arrows to swap ranks.</Text>
         </ScrollView>
         <Pressable testID="ten-tangle-submit-guesses" accessibilityRole="button" disabled={!allGuessed}
           style={[st.btn, { marginTop: 20 }, !allGuessed && { opacity: 0.5 }]} onPress={handleSubmitGuesses}>
@@ -458,15 +469,9 @@ const st = StyleSheet.create({
   webPanel: { ...WebDesign.panel, backgroundColor: '#1B2030', padding: 10, gap: 12 },
   webScale: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 4 },
   webEndpoint: { color: '#F4F7FC', fontWeight: '700', fontSize: 14 },
-  webNames: { width: '26%', maxWidth: 150 },
   webName: { fontSize: 15, lineHeight: 18, color: '#FFF', fontWeight: '700' },
-  webRow: { height: 62, justifyContent: 'center', paddingHorizontal: 4, borderTopLeftRadius: 12, borderBottomLeftRadius: 12 },
-  webChoices: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 0, justifyContent: 'space-evenly',
-    borderTopLeftRadius: 0, borderBottomLeftRadius: 0, borderTopRightRadius: 12, borderBottomRightRadius: 12 },
-  changedRow: { backgroundColor: '#4D446B' },
   changedText: { ...WebDesign.numbers, color: '#BDF8EE', fontSize: 12, fontWeight: '700' },
-  webNumber: { ...WebDesign.rowOutline, width: WebDesign.touchSize, height: WebDesign.touchSize, backgroundColor: '#282F45' },
-  webSelected: { backgroundColor: '#BEA2FF', borderColor: '#CEB8FF' },
+  webNumber: { ...WebDesign.rowOutline, borderRadius: 14, alignItems: 'center', justifyContent: 'center', width: WebDesign.touchSize, height: WebDesign.touchSize, backgroundColor: '#282F45' },
   webHint: { color: '#B9C5DA', fontSize: 15, lineHeight: 21, textAlign: 'center' },
   guessChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   guessName: { color: '#fff', fontSize: 20, fontFamily: 'Viral-Black', marginBottom: 8 },

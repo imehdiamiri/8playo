@@ -3,7 +3,8 @@ import { Colors } from '@/src/theme/Colors';
 import { GameDesign } from '@/src/theme/GameDesign';
 import { WebDesign } from '@/src/theme/WebDesign';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, Platform, useWindowDimensions } from 'react-native';
+import { play } from './WebPlay';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useGameSync } from '@/src/hooks/useGameSync';
@@ -79,7 +80,6 @@ const initialSync: SyncState = {
 };
 
 const web = Platform.OS === 'web';
-const orbFill = { backgroundColor: '#101021', backgroundImage: 'radial-gradient(circle at 38% 18%, #294150, #101021 74%)' };
 
 export function GuessTheSecondsSession({ session }: Props) {
   const players = session.players;
@@ -352,6 +352,7 @@ export function GuessTheSecondsSession({ session }: Props) {
     : null;
 
   const webControls = web && !isFinished && sync.turnPhase !== 'reveal';
+  const compact = useWindowDimensions().height < 680;
   const counting = sync.turnPhase === 'running';
   return (
     <ScrollView style={web && { backgroundColor: GameDesign.background }}
@@ -359,27 +360,38 @@ export function GuessTheSecondsSession({ session }: Props) {
 
       {/* Header Card */}
       {webControls ? (
-        <View style={styles.webStage}>
+        <View style={[styles.webStage, compact && { gap: 8 }]}>
           <Text style={styles.webLabel}>Round {currentRoundNumber} / {roundsPerPlayer}</Text>
           <Text style={styles.webCue}>STOP AT</Text>
-          <View style={styles.webSelector}>
-            <Pressable style={[styles.webStep, !canEditTargetTime && { opacity: 0.35 }]}
-              testID="guess-seconds-minus" accessibilityRole="button" accessibilityLabel="Decrease target time"
-              onPress={() => adjustTargetTime(-1)} disabled={!canEditTargetTime}>
-              <IconSymbol name="minus" size={22} color="white" />
-            </Pressable>
-            <View style={[styles.webOrb, orbFill]}>
-              <Text testID="guess-seconds-target" adjustsFontSizeToFit numberOfLines={1} style={styles.webTarget}>
-                {displayedTargetTime.toFixed(2)}
-              </Text>
-              <Text style={styles.webUnit}>seconds</Text>
+          <Text testID="guess-seconds-target" style={[styles.webTarget, compact && { fontSize: 48 }]}>
+            {displayedTargetTime.toFixed(2)}
+          </Text>
+          <Text style={styles.webUnit}>seconds</Text>
+          {canEditTargetTime && <>
+            <View aria-hidden style={play.row}>
+              {Array.from({ length: 25 }, (_, i) =>
+                <View key={i} style={{ flex: 1, maxWidth: 3, borderRadius: 2,
+                  backgroundColor: i === 12 ? '#83E6FB' : '#427488', height: i === 12 ? 28 : i % 4 ? 9 : 16 }} />)}
             </View>
-            <Pressable style={[styles.webStep, !canEditTargetTime && { opacity: 0.35 }]}
-              testID="guess-seconds-plus" accessibilityRole="button" accessibilityLabel="Increase target time"
-              onPress={() => adjustTargetTime(1)} disabled={!canEditTargetTime}>
-              <IconSymbol name="plus" size={22} color="white" />
-            </Pressable>
-          </View>
+            <View style={play.row}>
+              {[-1, 1].map(delta => <Pressable key={delta} style={play.key}
+                testID={delta < 0 ? 'guess-seconds-minus' : 'guess-seconds-plus'}
+                accessibilityRole="button" accessibilityLabel={delta < 0 ? 'Decrease target time' : 'Increase target time'}
+                onPress={() => adjustTargetTime(delta)}>
+                <Text style={play.keyText}>{delta < 0 ? '−' : '+'} 1 s</Text>
+              </Pressable>)}
+            </View>
+            <View style={play.row}>
+              {[5, 10, 15, 30].map(seconds => {
+                const selected = seconds === displayedTargetTime;
+                return <Pressable key={seconds} testID={'guess-preset-' + seconds} accessibilityRole="button"
+                  accessibilityState={{ selected }} onPress={() => adjustTargetTime(seconds - sync.selectedTime)}
+                  style={[play.key, selected && { backgroundColor: '#83E6FB' }]}>
+                  <Text style={[play.keyText, selected && { color: '#101523' }]}>{seconds} s</Text>
+                </Pressable>;
+              })}
+            </View>
+          </>}
           <Text style={styles.webHint}>{turnHint || 'Count in your head. No clock.'}</Text>
           <Pressable key={sync.turnPhase} accessibilityRole="button" disabled={!isLocalActive}
             testID={counting ? 'guess-seconds-stop-button' : 'guess-seconds-start-button'}
@@ -636,15 +648,11 @@ const styles = StyleSheet.create({
   webControls: { flexGrow: 1, maxWidth: 480, paddingBottom: 16 },
   webStage: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
   webCue: { fontFamily: 'Viral-Bold', fontSize: 15, letterSpacing: 2, color: '#83E6FB' },
-  webSelector: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
-  webStep: { ...WebDesign.panel, width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  webOrb: { width: 228, flexShrink: 1, aspectRatio: 1, borderRadius: 160, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#83E6FB', paddingHorizontal: 8, shadowColor: '#83E6FB', shadowOpacity: 0.16, shadowRadius: 32 },
-  webTarget: { ...WebDesign.numbers, color: '#83E6FB', fontFamily: 'Viral-Black', fontSize: 44 },
+  webTarget: { ...WebDesign.numbers, color: '#F4F7FC', fontFamily: 'Viral-Black', fontSize: 68 },
   webUnit: { color: GameDesign.text, fontSize: 16 },
   webHint: { color: GameDesign.muted, fontSize: 16, textAlign: 'center' },
-  webStart: { width: '100%', minHeight: 92, alignItems: 'center', justifyContent: 'center', backgroundColor: '#83E6FB', borderRadius: 24 },
-  webStartText: { fontFamily: 'Viral-Bold', fontSize: 26, color: '#14192B' },
+  webStart: { ...WebDesign.action, width: '100%', minHeight: 58, alignItems: 'center', justifyContent: 'center' },
+  webStartText: { fontFamily: 'Viral-Bold', fontSize: 21, color: '#FFF' },
   webFeedback: { alignItems: 'center', gap: 8 },
   webLabel: { fontSize: 14, fontWeight: '600', color: GameDesign.muted },
   webDelta: { ...WebDesign.numbers, color: GameDesign.text, fontSize: 32, fontFamily: 'Viral-Black', textAlign: 'center' },

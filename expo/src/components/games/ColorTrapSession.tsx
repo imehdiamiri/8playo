@@ -492,25 +492,18 @@ export function ColorTrapSession({ session }: Props) {
     return (
       <PhaseTransition phaseKey="playing" style={st.container}>
         {isWeb ? <View style={[st.scorePanel, compact && st.compactPanel]}>
-          <View style={st.metrics}>
-            {([['Hits', hits], ['Traps', mistakes]] as const).map(([label, value]) =>
-              <View key={label} style={[st.metric, compact && st.compactMetric]}>
-                <Text style={[st.metricValue, compact && { fontSize: 16 }]}>{value}</Text>
-                <Text style={st.metricLabel}>{label}</Text>
-              </View>)}
-          </View>
-          <View style={[st.badge, { backgroundColor: forbiddenColor + '23' }]}>
-            <View testID="color-trap-warning" style={[st.warningDot, { backgroundColor: forbiddenColor }]}>
-              <TrapShape index={forbiddenIdx} size={18} />
-            </View>
-            <Text style={[st.forbiddenBadgeText, { color: forbiddenColor }]}>Avoid {targetName(forbiddenIdx)}</Text>
-          </View>
           <View style={st.timeStrip}>
             <Text style={st.metricLabel}>{currentScore} pts</Text>
             <View style={st.track}>
               <Animated.View style={[st.timerFill, { backgroundColor: forbiddenColor }, timerAnimatedStyle]} />
             </View>
             <Text style={st.metricLabel}>{Math.ceil(timeLeft)}s</Text>
+          </View>
+          <View style={[st.badge, { backgroundColor: forbiddenColor }]}>
+            <View testID="color-trap-warning" style={[st.warningDot, { backgroundColor: forbiddenColor }]}>
+              <TrapShape index={forbiddenIdx} size={23} />
+            </View>
+            <Text style={[st.forbiddenBadgeText, { color: "#151629" }]}>Avoid {targetName(forbiddenIdx)}</Text>
           </View>
         </View> : <>
         <View style={[st.header, { borderBottomWidth: 3, borderBottomColor: forbiddenColor + '40' }]}>
@@ -572,7 +565,16 @@ export function ColorTrapSession({ session }: Props) {
             />
           ))}
         </View>
-        {isWeb && !compact && <Text style={st.arenaHint}>Tap every other shape.  ·  Missed {misses}</Text>}
+      {isWeb && <>
+          <View style={st.metrics}>
+            {([['Hits', hits], ['Traps', mistakes], ['Missed', misses]] as const).map(([label, value]) =>
+              <View key={label} style={[st.metric, compact && st.compactMetric]}>
+                <Text style={[st.metricValue, compact && { fontSize: 16 }]}>{value}</Text>
+                <Text style={st.metricLabel}>{label}</Text>
+              </View>)}
+          </View>
+        {!compact && <Text style={st.arenaHint}>Tap every other shape.</Text>}
+      </>}
       </PhaseTransition>
     );
   }
@@ -626,15 +628,15 @@ const st = StyleSheet.create({
 
   scorePanel: { alignSelf: 'center', width: '100%', maxWidth: 500, alignItems: 'center', padding: 16, gap: 12 },
   compactPanel: { flexDirection: 'row', maxWidth: 720, gap: 8, paddingVertical: 6 },
-  metrics: { flexDirection: 'row', gap: 8, flexGrow: 1, alignSelf: 'stretch' },
+  metrics: { flexDirection: 'row', gap: 8, alignSelf: 'center', width: '96%', maxWidth: 500, marginVertical: 6 },
   metric: { ...WebDesign.panel, flex: 1, backgroundColor: '#1C2132', paddingVertical: 9, justifyContent: 'center', alignItems: 'center', gap: 3 },
   compactMetric: { flexDirection: 'row', paddingVertical: 3, borderRadius: 12 },
   metricLabel: { ...WebDesign.numbers, color: '#D6DDEF', fontSize: 13, fontWeight: '600' },
   metricValue: { ...WebDesign.numbers, color: '#FFA99D', fontFamily: 'Viral-Black', fontSize: 23 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 6, paddingRight: 13, paddingVertical: 4, borderRadius: 20 },
-  timeStrip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', flexGrow: 1, gap: 10 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 7, justifyContent: 'center', flexGrow: 1, paddingLeft: 6, paddingRight: 13, paddingVertical: 6, borderRadius: 20 },
+  timeStrip: { flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 108, width: '100%', gap: 10 },
   track: { height: 4, flex: 1, overflow: 'hidden', backgroundColor: '#393D54', borderRadius: 2 },
-  webArena: { maxHeight: 520, width: '96%', maxWidth: 500, marginHorizontal: 0, marginBottom: 4 },
+  webArena: { alignSelf: 'center', backgroundColor: '#14192A', maxHeight: 520, width: '96%', maxWidth: 500, marginHorizontal: 0, marginBottom: 4 },
   arenaHint: { ...WebDesign.numbers, color: '#BDC5DD', textAlign: 'center', fontSize: 14, paddingVertical: 14 },
 
   // ─── Ready Screen ───

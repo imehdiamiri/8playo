@@ -480,16 +480,16 @@ function WebAnswerInput({ round, digits, value, onChange, onSubmit }: WebAnswerP
   return (
     <ScrollView style={{ backgroundColor: GameDesign.background }}
       contentContainerStyle={[st.webEntry, height < 650 && { paddingVertical: 8, gap: 8 }, split && st.splitEntry]}>
-      <View style={[st.entryHeader, split && { flex: 1 }]}>
-        <Text style={st.entryTag}>ROUND {round} · ENTER THE DIGITS</Text>
+      <View style={[st.entryHeader, split && { flex: 1, marginTop: 0 }]}>
+        <Text style={st.entryTag}>ROUND {round} · WHAT DID YOU SEE?</Text>
         <View style={st.editSlots}>
           {slots.map((ch, i) => (
             <Pressable key={i} testID={`eyesight-slot-${i}`} accessibilityRole="button"
               accessibilityLabel={`Digit ${i + 1}, ${ch === ' ' ? 'empty' : ch}`}
               accessibilityState={{ selected: i === active }}
               onPress={() => setSelection(prev => prev === i ? null : i)}
-              style={({ pressed }) => [st.editSlot, { maxWidth: digits <= 4 ? 78 : 56 }, active === i && st.selectedSlot, pressed && { opacity: 0.8 }]}>
-              <Text style={[st.slotTx, { fontSize: 26, color: active === i ? '#131523' : '#E0CDFF' }]}>{ch === ' ' ? (active === i ? '_' : '·') : ch}</Text>
+              style={({ pressed }) => [st.editSlot, { maxWidth: digits <= 4 ? 94 : 56, height: height > 700 && digits <= 4 ? 88 : 56 }, active === i && st.selectedSlot, pressed && { opacity: 0.8 }]}>
+              <Text style={[st.slotTx, { fontSize: digits <= 4 ? 36 : 26, textDecorationLine: active === i && ch !== ' ' ? 'underline' : 'none', color: active === i ? '#131523' : '#E0CDFF' }]}>{ch === ' ' ? (active === i ? '_' : '·') : ch}</Text>
             </Pressable>
           ))}
         </View>
@@ -497,7 +497,7 @@ function WebAnswerInput({ round, digits, value, onChange, onSubmit }: WebAnswerP
           {selection === null ? 'Tap a digit to change it' : `Editing digit ${selection + 1}`}
         </Text>
       </View>
-      <View style={[st.webPad, split && { flex: 1 }]}>
+      <View style={[st.webPad, split && { flex: 1, marginTop: 0 }]}>
         {['123','456','789','‹0⌫'].map(row => (
           <View key={row} style={st.padRow}>
             {row.split('').map(key => {
@@ -586,15 +586,15 @@ function NumberPad({ onDigit, onDelete, onSubmit, canSubmit }: NumberPadProps) {
 }
 
 const st = StyleSheet.create({
-  webEntry: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', width: '100%', padding: 16, gap: 16, maxWidth: GameDesign.contentWidth, alignSelf: 'center' },
+  webEntry: { flexGrow: 1,  alignItems: 'center', width: '100%', padding: 16, gap: 16, maxWidth: GameDesign.contentWidth, alignSelf: 'center' },
   splitEntry: { flexDirection: 'row', maxWidth: 860 },
-  entryHeader: { flexShrink: 1, width: '100%', alignItems: 'center', gap: 8 },
+  entryHeader: { flexShrink: 1, marginTop: 'auto', width: '100%', alignItems: 'center', gap: 8 },
   entryHint: { ...WebDesign.numbers, color: GameDesign.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   entryTag: { color: '#8DDFF7', fontFamily: 'Viral-Bold', letterSpacing: 1.2, fontSize: 13, textAlign: 'center' },
   editSlots: { flexDirection: 'row', flexWrap: 'wrap', width: '100%', gap: 8, justifyContent: 'center' },
-  editSlot: { flexGrow: 1, flexBasis: 48, height: 56, borderRadius: 14, borderWidth: 1, borderColor: '#A28AED', backgroundColor: '#392960', alignItems: 'center', justifyContent: 'center' },
+  editSlot: { flexGrow: 1, flexBasis: 48, height: 56, borderRadius: 14, borderWidth: 1, borderColor: '#46506B', backgroundColor: '#222B43', alignItems: 'center', justifyContent: 'center' },
   selectedSlot: { backgroundColor: '#8DDFF7', borderColor: '#8DDFF7' },
-  webPad: { width: '100%', maxWidth: 400, gap: 8 },
+  webPad: { width: '100%', maxWidth: 400, gap: 8, marginTop: 'auto' },
   webKey: { flex: 1, minHeight: WebDesign.touchSize, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: '#282F45', ...WebDesign.rowOutline },
   webKeyText: { color: '#fff', fontFamily: 'Viral-Bold', fontSize: 21 },
   webSubmit: { ...WebDesign.action, alignItems: 'center', justifyContent: 'center', marginTop: WebDesign.actionGap - 8 },

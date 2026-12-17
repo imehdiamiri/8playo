@@ -34,13 +34,16 @@ export function GameSlider({ label, icon, value, min, max, onChange, onComplete,
   const compact = useCompactGame() && !!formatValue;
   const [width, setWidth] = useState(1);
   const responders = useSliderDrag({ axis: 'x', length: width, value, min, max, onChange, onComplete, onDraggingChange });
-  return <View testID={`${testID}-row`} style={[s.slider, compact && s.sliderCompact]}>
+  return <View testID={`${testID}-row`} style={[s.slider, compact && s.sliderCompact,
+    isWeb && !!formatValue && { backgroundColor: '#1C2235', borderRadius: 18, paddingHorizontal: 12, paddingVertical: compact ? 2 : 5 }]}>
     <View style={[s.labelRow, compact && s.labelCompact, compact && isWeb && { width: 92 }]}>
       {isWeb && icon ? <View style={s.iconLabel}>
         <IconSymbol name={icon} size={16} color={WebDesign.accent} />
         <Text style={[s.label, compact && { fontSize: 12 }]}>{label}</Text>
       </View> : <Text style={s.label}>{label}</Text>}
-      {!compact && formatValue && <Text style={s.value}>{formatValue(value)}</Text>}
+      {!compact && formatValue && <Text style={[s.value, isWeb && {
+        color: '#CDE6FF', backgroundColor: '#303B58', paddingHorizontal: 10, borderRadius: 12,
+      }]}>{formatValue(value)}</Text>}
       {isWeb && !formatValue && <IconSymbol name="slider.horizontal.3" size={18} color={D.muted} />}
     </View>
     <View style={{ flex: compact ? 1 : undefined, marginHorizontal: 16 }}>

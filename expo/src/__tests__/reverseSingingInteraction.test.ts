@@ -116,9 +116,10 @@ test('only source Record locks; reverse, slow play, mimic Result, replay and Ret
 test('the web mimic step stacks full-width reverse and record pads and switches to Result after capture', async () => {
   await record(1);
   const reverse = button('p1-play-reverse');
-  expect(reverse.parent.props.style.flexDirection).toBe('column');
-  expect(button('p2-record').parent).toBe(reverse.parent);
-  expect(reverse.parent.children).toEqual([reverse, button('p2-record')]);
+  expect(reverse.parent.props.testID).toBe('reverse-original-panel');
+  expect(button('p2-record').parent.props.testID).toBe('reverse-mimic-panel');
+  expect(button('p2-record').parent.parent).toBe(reverse.parent.parent);
+  expect(button('p1-play-slow').parent.parent).toBe(reverse.parent);
   for (const pad of [reverse, button('p2-record')]) {
     expect(pad.props.style({pressed: false})[0].width).toBe('100%');
     expect(Object.assign({}, ...pad.findByType('Gradient').props.style).minHeight).toBeGreaterThanOrEqual(96);

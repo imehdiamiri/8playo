@@ -752,6 +752,55 @@ export function ReverseSingingSession({ session }: Props) {
     </Pressable>;
   }
 
+  if (isWeb && step === 1) {
+    const section = [studio.panel, { padding: compact ? 8 : 14, gap: compact ? 6 : 12 }];
+    return <AudioStudio testID="reverse-singing-content" onHeight={setHeight}>
+      <View style={studio.between}>
+        <Text numberOfLines={1} style={[studio.title, { flex: 1, fontSize: compact ? 20 : 24 }]}>Sing it backwards</Text>
+      {p1Locked && <Pressable testID="reverse-singing-retry" accessibilityRole="button" accessibilityLabel="Restart round"
+        disabled={controlsBusy} onPress={retryRound} style={[styles.retry, isWeb && styles.webTarget, controlsBusy && studio.disabled]}>
+        <IconSymbol name="arrow.counterclockwise" size={21} color="#FFF" />
+      </Pressable>}
+      </View>
+      {micError && (
+        <View testID="reverse-singing-mic-error" style={styles.errorBanner}>
+          <IconSymbol name="exclamationmark.triangle.fill" size={20} color={Colors.yellow} />
+          <Text style={styles.errorBannerText}>{micError}</Text>
+          <Pressable testID="reverse-singing-dismiss-error" accessibilityRole="button" accessibilityLabel="Dismiss error" onPress={() => setMicError(null)} style={isWeb && styles.webTarget}>
+            <IconSymbol name="xmark" size={16} color="rgba(255,255,255,0.7)" />
+          </Pressable>
+        </View>
+      )}
+      <View testID="reverse-original-panel" style={section}>
+        <View style={studio.between}>
+          <Text style={studio.label}>01 · Original</Text>
+          {isPlaying ? <Pressable testID="reverse-singing-stop-playback" accessibilityRole="button"
+            accessibilityLabel="Stop playback" onPress={stopPlayback} style={[styles.stop, styles.webTarget]}>
+            <Text style={studio.label}>Stop</Text>
+          </Pressable> : <Text style={studio.hint}>{p1Reversing ? 'Reversing…' : p1Duration + 's'}</Text>}
+        </View>
+        <StudioWave height={compact ? 22 : 44} color={isPlaying ? '#72E9D5' : '#BC9FFF'} />
+        {pad('p1-play-reverse', 'Play reverse', 'Listen as often as you like', 'backward.fill',
+          !p1ReversedUri || playbackBlocked, () => playSound(p1ReversedUri))}
+    {p1Locked && <View style={studio.row}>
+      {small('p1-play', 'Original', 'play.fill', () => playSound(p1Uri), playbackBlocked)}
+      {small('p1-play-slow', '0.5× Reverse', 'tortoise.fill', () => playSound(p1ReversedUri, 0.5), !p1ReversedUri || playbackBlocked)}
+    </View>}
+      </View>
+      <View testID="reverse-mimic-panel" style={[...section, { backgroundColor: '#281E31', borderColor: '#743950' }]}>
+        <View style={studio.between}>
+          <Text style={studio.label}>02 · Your turn</Text>
+          <Text style={studio.hint}>{p2Recording ? 'Recording · ' + p2Duration + 's' : 'Copy the sound'}</Text>
+        </View>
+        {p2Recording ? <StudioWave height={compact ? 16 : 34} color="#FF8BA3" /> :
+          <View style={{ marginVertical: compact ? 5 : 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#E17794' }}/>}
+        {pad('p2-record', p2Recording ? 'Stop' : 'Record mimic', p2Recording ? 'Save this take' : 'Tap again to stop',
+          p2Recording ? 'stop.fill' : 'mic.fill', recordDisabled,
+          () => p2Recording ? stopRecording(2) : startRecording(2), true)}
+      </View>
+    </AudioStudio>;
+  }
+
   return <AudioStudio testID="reverse-singing-content" onHeight={setHeight}>
     <View style={studio.row}>
       {['Record', 'Mimic', 'Compare'].map((label, i) => (
@@ -814,7 +863,7 @@ export function ReverseSingingSession({ session }: Props) {
       </View>}
     </View>
     <View style={isWeb ? styles.webPads : studio.row}>
-      {step === 1 && pad('p1-play-reverse', isWeb ? 'Play reverse' : 'Reverse', isWeb ? 'Listen as often as you like' : 'Tap to listen', 'backward.fill',
+      {step === 1 && pad('p1-play-reverse', 'Reverse', 'Tap to listen', 'backward.fill',
         !p1ReversedUri || playbackBlocked, () => playSound(p1ReversedUri))}
       {step === 2 && pad('p2-result', isWeb ? 'Play result' : 'Result', 'Reversed mimic', 'play.fill',
         !p2ReversedUri || playbackBlocked, () => playSound(p2ReversedUri))}

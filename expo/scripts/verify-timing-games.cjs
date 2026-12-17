@@ -26,6 +26,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
       await visible(tile);
       await page.$eval(byId(tile), el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await click(tile);
+      await page.waitForFunction(game => location.pathname === '/game/' + game, {}, game);
       await click(setup ? 'game-detail-mode-singleDevice' : 'game-detail-play-solo');
       if (setup) await click('setup-start-button');
     };
@@ -46,13 +47,23 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     };
 
     await visit('guess_the_seconds', true);
+    await visible('guess-preset-10');
+    await click('guess-preset-10');
+    assert.equal(await text('guess-seconds-target'), '10.00');
+    await click('guess-seconds-plus');
+    assert.equal(await text('guess-seconds-target'), '11.00');
+    await capture('guess-target', ['guess-seconds-start-button', 'guess-preset-10']);
     await click('guess-seconds-start-button');
+    await visible('guess-seconds-stop-button');
+    assert.equal(await page.$(byId('guess-preset-10')), null);
     await click('guess-seconds-stop-button');
     await visible('guess-seconds-delta');
     assert.match(await text('guess-seconds-delta'), /^\d+(\.\d+)?s early$/);
     await capture('guess-seconds', ['guess-seconds-next-button']);
 
     await visit('reaction_time');
+    await visible('reaction-time-press');
+    await capture('reaction-signal', ['reaction-time-press']);
     await click('reaction-time-press');
     await visible('reaction-attempts');
     assert.equal(await text('reaction-attempt-1'), 'Too early');
@@ -80,6 +91,8 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
     await page.setViewport({ width: 390, height: 844 });
     await visit('drum_challenge');
+    await visible('drum-start-listening');
+    await capture('drum-pad', ['drum-start-listening']);
     await click('drum-start-listening');
     await visible('drum-challenge-tap-btn');
     await page.waitForFunction(selector => {
