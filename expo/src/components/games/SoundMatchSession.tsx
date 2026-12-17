@@ -594,7 +594,7 @@ export function SoundMatchSession({ session }: Props) {
   );
 
   return <AudioStudio testID="sound-match-studio" onHeight={setHeight} dragging={isDragging} teal>
-    {(!isWeb || maxRounds > 1) && (!short || phase !== 'recreate') && <View style={studio.between}>
+    {maxRounds > 1 && (!short || phase !== 'recreate') && <View style={studio.between}>
       <View style={st.tag}>
         <IconSymbol name="waveform" size={16} color="#69EADB" />
         <Text style={[studio.label, { color: '#69EADB' }]}>Match by ear</Text>
@@ -607,25 +607,16 @@ export function SoundMatchSession({ session }: Props) {
       <Text style={studio.hint}>Allow tones for this game? Your profile setting will stay off.</Text>
       {action('sound-match-allow-tone', 'Allow game tones', () => setTemporarySound(true))}
     </> : phase === 'roundResult' && lastResult ? <>
-      {isWeb ? <View style={[st.result, short && { gap: 4 }]}>
+      <View style={[st.result, short && { gap: 4 }]}>
         <Text style={studio.title}>Your match</Text>
         <Text style={studio.hint}>Listen again to compare.</Text>
         <Text style={[st.score, WebDesign.numbers, short && {fontSize: 34}]}>{lastResult.score.toFixed(2)}<Text style={studio.hint}> / 10</Text></Text>
-      </View> : <>
-      <Text style={studio.title}>Your match</Text>
-      <View style={[studio.panel, { alignItems: 'center' }]}>
-        <Text style={st.score}>{lastResult.score.toFixed(2)}<Text style={studio.hint}> / 10</Text></Text>
-        {feedbackConfig && <Animated.View key="feedback" style={[st.tag, animatedBadgeStyle, { opacity: 1 }]}>
-          <IconSymbol name={feedbackConfig.icon as any} size={16} color={feedbackConfig.color} />
-          <Text style={[studio.label, { color: feedbackConfig.color }]}>{feedbackConfig.text}</Text>
-        </Animated.View>}
-      </View>
-      </>}
-      <View style={isWeb ? [st.replayPanel, short && { flexDirection: 'row' }] : studio.row}>
+        </View>
+      <View style={[st.replayPanel, short && { flexDirection: 'row' }]}>
         {[true, false].map(target => {
           const active = target ? isPlayingTarget : isPlayingGuess;
-          const label = isWeb ? (target ? 'Target sound' : 'Your guess') : (target ? 'Original' : 'Your tone');
-          return <Pressable key={String(target)} style={[studio.secondary, isWeb && !short && st.replay, isWeb && active && st.activeReplay]}
+          const label = target ? 'Target sound' : 'Your guess';
+          return <Pressable key={String(target)} style={[studio.secondary, !short && st.replay, active && st.activeReplay]}
             accessibilityRole="button" accessibilityLabel={(active ? 'Stop ' : 'Play ') + label}
             testID={target ? 'sound-match-replay-target' : 'sound-match-replay-guess'}
             onPress={() => toggleTone(target ? lastResult.targetFrequency : lastResult.guessFrequency, target)}>
@@ -639,7 +630,7 @@ export function SoundMatchSession({ session }: Props) {
         soloFinal ? playAgain : handleContinueFromRoundResult)}
       {soloFinal && <MatchShare game="Sound Match" score={lastResult.score} total={maxRounds > 1 ? scoreboardEntries[0]?.primary : undefined} />}
     </> : <>
-      {isWeb ? listening && <>
+      {listening && <>
         <View testID="sound-match-target-card" style={[st.tonePanel, compact && st.compactTone]}>
           <Text style={st.toneTag}>TARGET SOUND</Text>
           <StudioWave color={playing ? '#D8FFFA' : '#71E3D5'} height={compact ? 46 : 72}/>
@@ -647,31 +638,11 @@ export function SoundMatchSession({ session }: Props) {
           <Text style={[studio.hint, { textAlign: 'center' }]}>Listen now, then match the pitch from memory.</Text>
         </View>
         {webPlayback(true)}
-      </> : <>
-      <View style={{ gap: 4 }}>
-        <Text style={[studio.title, compact && { fontSize: 21 }]}>{listening ? 'Remember this tone' : 'Find the same sound'}</Text>
-        {(listening || !compact) && <Text style={studio.hint}>{listening ? 'Listen closely, then recreate it from memory.' : 'Slide to tune, then play it back.'}</Text>}
-      </View>
-      <View testID={listening ? 'sound-match-target-card' : undefined}
-        style={{ alignItems: 'center', justifyContent: 'center', height: diameter + (short ? 22 : compact ? 36 : 68) }}>
-        {[1.2, 1.43].map(scale => <View key={scale} pointerEvents="none"
-          style={[st.ring, { width: diameter * scale, height: diameter * scale, opacity: scale > 1.3 ? 0.18 : 0.35 }]} />)}
-        <Animated.View key="pulse" pointerEvents="none" style={[st.ring, { width: diameter, height: diameter }, pulseAnimatedStyle]} />
-        <Pressable testID={listening ? 'sound-match-play-target-button' : 'sound-match-play-guess-button'}
-          accessibilityRole="button" onPress={() => toggleTone(listening ? activeTargetFreq : currentGuessFreq, listening)}>
-          <LinearGradient colors={['#A2F9EE', '#52CDBD']} style={[st.orb, { width: diameter, height: diameter }]}>
-            <IconSymbol name={playing ? 'stop.fill' : 'play.fill'} size={diameter * 0.26} color="#092737" />
-            <Text style={[st.actionText, { color: '#092737', fontSize: diameter < 125 ? 13 : 17 }]}>
-              {playing ? 'Stop' : listening ? (heardTarget ? 'Play again' : 'Listen') : 'Play my tone'}
-            </Text>
-          </LinearGradient>
-        </Pressable>
-      </View>
       </>}
       {listening ? action('sound-match-ready-button', 'Start matching', handleStartMatch, !heardTarget || toneError) : <>
-        <View testID={isWeb ? 'sound-match-guess-card' : undefined}
-          style={[studio.panel, isWeb && st.guessPanel, compact && { padding: 10, gap: 4 }]}>
-          {isWeb && <>
+        <View testID={'sound-match-guess-card'}
+          style={[studio.panel, st.guessPanel, compact && { padding: 10, gap: 4 }]}>
+          {<>
             {!short && <Text style={st.toneTag}>TUNE BY EAR</Text>}
             {!compact && <Text style={[studio.title, { textAlign: 'center' }]}>Find that tone</Text>}
             {webPlayback(false)}
@@ -696,7 +667,7 @@ export function SoundMatchSession({ session }: Props) {
             </Pressable>)}
           </View>
         </View>
-        {action('sound-match-submit-button', isWeb ? 'Submit match' : 'Submit guess', handleSubmitGuess)}
+        {action('sound-match-submit-button', 'Submit match', handleSubmitGuess)}
       </>}
     </>}
   </AudioStudio>;

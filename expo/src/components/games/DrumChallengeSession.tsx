@@ -448,7 +448,7 @@ export function DrumChallengeSession({ session }: Props) {
   const drumAnimStyle = useAnimatedStyle(() => ({ transform: [{ scale: drumScale.value }] }));
   const glowStyle = useAnimatedStyle(() => ({ opacity: drumGlow.value }));
 
-  if (isWeb && modeKey === 'metronome' && (phase === 'listening' || (solo && phase === 'ready'))) {
+  if (modeKey === 'metronome' && (phase === 'listening' || (solo && phase === 'ready'))) {
     const ready = phase === 'ready';
     return <WebDrumPad rhythm={plan.rhythm.title} attempt={attemptIdx + 1}
       ready={ready} silent={silent} error={audioError}
@@ -542,7 +542,6 @@ export function DrumChallengeSession({ session }: Props) {
 
   // ─── RESULT ───
   if (phase === 'result') {
-    if (isWeb) {
       return (
         <ScrollView style={{ backgroundColor: GameDesign.background }} contentContainerStyle={st.webFeedback}>
           <Text style={st.scaleLabel}>Attempt {attemptIdx + 1} of {ATTEMPTS_PER_PLAYER}</Text>
@@ -561,47 +560,6 @@ export function DrumChallengeSession({ session }: Props) {
           </Pressable>
         </ScrollView>
       );
-    }
-    const absDiff = lastDiff != null ? Math.abs(lastDiff) : null;
-    const isHit = lastDiff != null;
-    const direction = lastDiff != null ? (lastDiff < 0 ? 'early' : lastDiff > 0 ? 'late' : 'perfect') : 'missed';
-
-    return (
-      <PhaseTransition phaseKey={phase} style={st.container}>
-        <View style={st.center}>
-          <View style={[st.iconBox, { backgroundColor: isHit ? 'rgba(52,199,89,0.15)' : 'rgba(255,59,48,0.18)' }]}>
-            {isHit ? (
-              <IconSymbol name="checkmark.circle.fill" size={56} color={getAccuracyColor(absDiff!)} />
-            ) : (
-              <IconSymbol name="xmark.octagon.fill" size={56} color={Colors.red} />
-            )}
-          </View>
-
-          {isHit ? (
-            <>
-              <Text style={st.resultBig}>{absDiff} ms</Text>
-              <Text style={[st.resultDir, { color: getAccuracyColor(absDiff!) }]}>
-                {direction === 'perfect' ? '🎯 PERFECT!' : direction === 'early' ? `⏪ ${Math.abs(lastDiff!)} ms early` : `⏩ ${Math.abs(lastDiff!)} ms late`}
-              </Text>
-              <Text style={st.sub}>{describeAccuracy(absDiff!)}</Text>
-            </>
-          ) : (
-            <>
-              <Text style={st.title}>Missed!</Text>
-              <Text style={st.sub}>You didn{"'"}t tap in time.</Text>
-            </>
-          )}
-
-          <AttemptDots attempts={currentRecord.attempts} total={ATTEMPTS_PER_PLAYER} />
-
-          <Pressable testID="drum-challenge-next-attempt" accessibilityRole="button" style={[st.startBtn, { backgroundColor: '#007AFF' }]} onPress={continueAfterAttempt}>
-            <Text style={st.startBtnTx}>
-              {(currentRecord?.attempts.length ?? 0) >= ATTEMPTS_PER_PLAYER ? 'See Result' : 'Next Attempt'}
-            </Text>
-          </Pressable>
-        </View>
-      </PhaseTransition>
-    );
   }
 
   // ─── PLAYER COMPLETE ───

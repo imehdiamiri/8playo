@@ -1,5 +1,11 @@
 # Release log
 
+### December 17, 2026 — 19-game mobile candidates and browser regression pass
+
+- Branch `codex/mobile-qa-dec17`, checkpoint `checkpoint/mobile-qa-ce5cbbe`. Bring Mind Sync, Wrong Answers Only and Secret Mission to the native local catalog. Share the guide for local-only games, timing feedback, visual cues, ranking, audio controls and private cards. Keep native playback, room capabilities and the free release configuration.
+- Local Expo typecheck, 97 targeted tests across 10 suites, 3 deployment scope tests and Expo web export passed. Added `verify-game-journeys.cjs` for 16 games alongside `verify-party-games.cjs`. Use the exported static bundle and isolated fixture account, not production data. Chrome mobile emulation uses the browser fake microphone. On Windows WebKit without Web Audio, WEBKIT_AUDIO_CONTROLS_ONLY=1 is a UI-only fixture for the two audio studios.
+- No real phone verification, store approval or production release implied. Keep separate receipts for the actual builds, web deployment and review evidence. No cross-runtime updates.
+
 ### December 17, 2026 — Gameplay review selections, web only
 
 - Branch `codex/game-ui-dec17`, checkpoint `checkpoint/game-ui-8557e58`. Apply 18 New selections. Keep Draw & Rush and its restore flow. Web-only ranking starts in roster order and supports dragging and explicit adjacent swaps. Do not use the secret assignments for initial order.

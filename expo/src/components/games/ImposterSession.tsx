@@ -6,7 +6,7 @@ import { isWeb } from '@/src/utils/platform';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { getImposterOutcome } from '@/src/utils/imposterOutcome';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { AppState, View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import * as Haptics from '@/src/utils/safeHaptics';
@@ -38,7 +38,12 @@ function PrivateRole({ name, position, next, word, category, onPass }: {
   function reveal() { setHolding(true); setSeen(true); }
   function hide() { setHolding(false); }
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (!isWeb) {
+      const state = AppState.addEventListener('change', status => { if (status !== 'active') hide(); });
+      const blur = AppState.addEventListener('blur', hide);
+      return () => { state.remove(); blur.remove(); };
+    }
+    if (typeof document === 'undefined') return;
     window.addEventListener('blur', hide);
     document.addEventListener('visibilitychange', hide);
     return () => {
@@ -59,9 +64,9 @@ function PrivateRole({ name, position, next, word, category, onPass }: {
       </> : <>
           <Text style={styles.privateTag}>PRIVATE CARD · {position}</Text>
           <View style={{ padding: compact ? 7 : 18, borderRadius: 48, backgroundColor: '#432F39' }}>
-            <svg aria-hidden="true" width={compact ? 28 : 44} height={compact ? 28 : 44} viewBox="0 0 24 24" fill="none" stroke="#FFAD9A" strokeWidth="2">
+            {isWeb ? <svg aria-hidden="true" width={compact ? 28 : 44} height={compact ? 28 : 44} viewBox="0 0 24 24" fill="none" stroke="#FFAD9A" strokeWidth="2">
               <rect x="4" y="10" width="16" height="12" rx="4"/><path d="M7 10V7a5 5 0 0110 0v3M12 14v4"/>
-            </svg>
+            </svg> : <IconSymbol name="lock.fill" color="#FFAD9A" size={compact ? 28 : 44} />}
           </View>
           <Text style={styles.privateTitle}>{name}</Text>
           {!side && <Text style={styles.privateHint}>Keep this private. Release to hide.</Text>}
@@ -69,7 +74,7 @@ function PrivateRole({ name, position, next, word, category, onPass }: {
       <ImposterWordTranslation word={holding ? word : ''} category={category} concealed={!holding} />
     </ScrollView>
     <View style={[{ gap: 10 }, side && { width: '34%', justifyContent: 'center' }]}>
-    <button type="button" data-testid="imposter-hold-to-reveal"
+    {isWeb ? <button type="button" data-testid="imposter-hold-to-reveal"
       style={{ background: '#FFAD9A', minHeight: 56, borderRadius: 17, border: 0, color: '#251B21',
         fontFamily: 'Viral-Bold', fontSize: 18, userSelect: 'none', WebkitUserSelect: 'none',
         WebkitTouchCallout: 'none', touchAction: 'none', cursor: 'pointer' }}
@@ -87,7 +92,10 @@ function PrivateRole({ name, position, next, word, category, onPass }: {
         }
       }} onKeyUp={hide}>
       {holding ? 'Release to hide' : 'Hold to reveal'}
-    </button>
+        </button> : <Pressable testID="imposter-hold-to-reveal" accessibilityRole="button"
+          style={[styles.primaryBtn, { backgroundColor: '#FFAD9A' }]} onPressIn={reveal} onPressOut={hide}>
+          <Text style={[styles.primaryBtnText, { color: '#251B21' }]}>{holding ? 'Release to hide' : 'Hold to reveal'}</Text>
+        </Pressable>}
     <Pressable testID="imposter-got-it-button" accessibilityRole="button" disabled={!seen || holding}
       style={[styles.privatePass, (!seen || holding) && { opacity: 0.55 }]} onPress={onPass}>
       <Text style={styles.primaryBtnText}>{next ? 'Hide & pass to ' + next : 'Hide & finish'}</Text>
@@ -309,37 +317,12 @@ export function ImposterSession({ session }: Props) {
                 }
               }}
             />
-          ) : isWeb ? (
+          ) : (
             <PrivateRole key={currentPlayer.id} name={currentPlayer.displayName}
             position={`${activePlayerIndex + 1} / ${roundPlayers.length}`}
               next={roundPlayers[activePlayerIndex + 1]?.displayName}
               word={currentPlayer.id === imposterId ? '' : secretWord}
               category={category} onPass={handleGotIt} />
-          ) : (
-            <ScrollView contentContainerStyle={styles.centerContent}>
-              <LiquidGlass radius={24} style={styles.card}>
-                <View style={styles.centerItems}>
-                  {currentPlayer?.id === imposterId ? (
-                    <>
-                      <IconSymbol name="theatermasks.fill" size={64} color="#FF2D55" />
-                      <Text style={[styles.roleTitle, { color: '#FF2D55' }]}>You are the Imposter!</Text>
-                      <Text style={styles.roleSubtitle}>Blend in. Don&apos;t get caught.</Text>
-                    </>
-                  ) : (
-                    <>
-                      <Text style={styles.roleSubtitle}>The secret word is:</Text>
-                      <View style={styles.wordBadge}>
-                        <Text style={styles.wordText}>{secretWord}</Text>
-                      </View>
-                    </>
-                  )}
-                  {currentPlayer?.id !== imposterId && <ImposterWordTranslation key={`${roundNumber}-${currentPlayer?.id}`} word={secretWord} category={category} />}
-                  <Pressable testID="imposter-got-it-button" accessibilityRole="button" style={[styles.primaryBtn, { marginTop: 30 }]} onPress={handleGotIt}>
-                    <Text style={styles.primaryBtnText}>Got it, pass the phone</Text>
-                  </Pressable>
-                </View>
-              </LiquidGlass>
-            </ScrollView>
           )}
         </PhaseTransition>
       )}

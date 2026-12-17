@@ -1,6 +1,7 @@
 const React = require('react');
 const {create, act} = require('react-test-renderer');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+jest.mock('react-native-svg', () => ({ __esModule: true, default: 'Svg', Path: 'Path', Defs: 'Defs', LinearGradient: 'Gradient', Stop: 'Stop', G: 'G' }));
 jest.mock('react-native', () => ({
   View:'View', Text:'Text', Pressable:'Pressable', ScrollView:'ScrollView', TouchableOpacity:'TouchableOpacity',
   Platform:{OS:'web',select:s=>s.default}, StyleSheet:{create:s=>s}, Share:{ share:jest.fn() },

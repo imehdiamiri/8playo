@@ -1,5 +1,4 @@
 import { Colors } from '@/src/theme/Colors';
-import { Platform } from 'react-native';
 export enum GameMode {
   singleDevice = 'singleDevice',
   multiDevice = 'multiDevice',
@@ -43,24 +42,26 @@ export interface GameType {
   heroImageLocal?: number;
 }
 
-// One shared phone. Keep these sessions out of native catalogs and room pickers
-// while the web version is being tried with real groups.
+// Local sessions on one shared device, never available in room pickers.
 const localParty = {
   unlockCostStars: 0, isFreeForever: true, hasFreeTrial: false, isPremium: false,
   supportedModes: [GameMode.singleDevice], roundDuration: 0, heroImageURL: null,
 };
 const webPartyGames: Record<string, GameType> = {
   mindSync: {
+    heroImageLocal: require('@/assets/images/covers/mind-sync.webp'),
     ...localParty, id: 'mind_sync', name: 'Mind Sync', minPlayers: 2, maxPlayers: 12,
     symbolName: 'bubble.left.and.bubble.right.fill',
     shortDescription: 'Say your answers at the same time. How often can your group think alike?',
   },
   wrongAnswersOnly: {
+    heroImageLocal: require('@/assets/images/covers/wrong-answers-only.webp'),
     ...localParty, id: 'wrong_answers_only', name: 'Wrong Answers Only', minPlayers: 2, maxPlayers: 12,
     symbolName: 'questionmark.circle.fill',
     shortDescription: 'Answer obvious questions as fast as you can. Only wrong answers count!',
   },
   secretMission: {
+    heroImageLocal: require('@/assets/images/covers/secret-mission.webp'),
     ...localParty, id: 'secret_mission', name: 'Secret Mission', minPlayers: 3, maxPlayers: 12,
     symbolName: 'lock.fill',
     shortDescription: 'Pull off a secret task during a group conversation without getting caught.',
@@ -334,7 +335,7 @@ const sharedGames: Record<string, GameType> = {
 };
 
 // The static guide builder reads the two literal catalogs without running native code.
-const partyGames: Record<string, GameType> = Platform.OS === 'web' ? webPartyGames : {};
+const partyGames: Record<string, GameType> = webPartyGames;
 export const Games: Record<string, GameType> = { ...sharedGames, ...partyGames };
 
 const baseGameLibrary: GameType[] = [
@@ -382,11 +383,9 @@ const baseGamesDefinitions: GameDefinition[] = [
   { id: Games.colorTrap, accentName: 'red', cover: require('@/assets/images/covers/color-trap.webp') },
   { id: Games.drawRush, accentName: 'blue', cover: require('@/assets/images/covers/draw-rush.webp') },
   { id: Games.spinBottle, accentName: 'purple', cover: require('@/assets/images/covers/spin-bottle.webp') },
-  ...(Platform.OS === 'web' ? [
-    { id: Games.mindSync, accentName: 'purple', cover: require('@/assets/images/covers/mind-sync.webp') },
-    { id: Games.wrongAnswersOnly, accentName: 'orange', cover: require('@/assets/images/covers/wrong-answers-only.webp') },
-    { id: Games.secretMission, accentName: 'teal', cover: require('@/assets/images/covers/secret-mission.webp') },
-  ] : []),
+  { id: Games.mindSync, accentName: 'purple', cover: require('@/assets/images/covers/mind-sync.webp') },
+  { id: Games.wrongAnswersOnly, accentName: 'orange', cover: require('@/assets/images/covers/wrong-answers-only.webp') },
+  { id: Games.secretMission, accentName: 'teal', cover: require('@/assets/images/covers/secret-mission.webp') },
   { id: Games.passGuess, accentName: 'yellow', cover: require('@/assets/images/covers/pass-guess.webp') },
   { id: Games.tenTangle, accentName: 'purple', cover: require('@/assets/images/covers/ten-tangle.webp') },
 ];

@@ -2,7 +2,6 @@ import { arenaCoordinate } from '@/src/utils/mobileLayout';
 import { SecondaryPlayerLabel, useGameActivity } from './GameActivity';
 import { Colors, Typography } from '@/src/theme/Colors';
 import { WebDesign } from '@/src/theme/WebDesign';
-import { isWeb } from '@/src/utils/platform';
 import { AudioManager } from '@/src/services/AudioManager';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
@@ -18,8 +17,7 @@ import { PhaseTransition } from './PhaseTransition';
 interface Props { session: GameSession; }
 type Phase = 'ready' | 'playing' | 'playerComplete' | 'results';
 
-const PALETTE = isWeb ? ['#FF8386', '#79B8FF', '#7BE2AF', '#FFD26C', '#CAA7FF']
-  : [Colors.red, '#007AFF', Colors.green, Colors.yellow, '#AF52DE'];
+const PALETTE = ['#FF8386', '#79B8FF', '#7BE2AF', '#FFD26C', '#CAA7FF'];
 const PALETTE_NAMES = ['Red', 'Blue', 'Green', 'Yellow', 'Purple'];
 
 // Shape identifies the color, never whether it is safe. Keep this mapping
@@ -108,7 +106,7 @@ function AnimatedCircle({
     });
   }, [lifetime]);
 
-  const finalSize = isWeb ? Math.max(WebDesign.touchSize, tileSize * tile.size) : tileSize * tile.size;
+  const finalSize = Math.max(WebDesign.touchSize, tileSize * tile.size);
 
   const animatedStyle = useAnimatedStyle(() => {
     const p = progress.value;
@@ -139,7 +137,6 @@ function AnimatedCircle({
   });
 
   // Animate only the artwork. A shrinking orb keeps its full touch target.
-  if (isWeb) {
     return (
       <Pressable
         testID={`color-trap-tile-${tile.id}`} accessibilityRole="button"
@@ -159,27 +156,6 @@ function AnimatedCircle({
         </Animated.View>
       </Pressable>
     );
-  }
-
-  return (
-    <AnimatedPressable
-      testID={`color-trap-tile-${tile.id}`}
-      accessibilityRole="button"
-      onPress={() => onTap(tile.id)}
-      style={[
-        st.circleTile,
-        {
-          left: arenaCoordinate(tile.xPercent, arena.width, finalSize),
-          top: arenaCoordinate(tile.yPercent, arena.height, finalSize),
-          width: finalSize,
-          height: finalSize,
-          borderRadius: finalSize / 2,
-          backgroundColor: color,
-        },
-        animatedStyle,
-      ]}
-    />
-  );
 }
 
 export function ColorTrapSession({ session }: Props) {
@@ -228,7 +204,7 @@ export function ColorTrapSession({ session }: Props) {
   const [arena, setArena] = useState({ width: 0, height: 0 });
   const stageWidth = Math.min(sw, 560);
   const extent = Math.min(arena.width || stageWidth, arena.height || stageWidth);
-  const tileSize = isWeb ? Math.min(94, extent * .26) : extent * .20;
+  const tileSize = Math.min(94, extent * .26);
   const compact = sh < 520;
 
   const startGame = (turnIndex = playerIdx, turnForbidden = forbiddenIdx) => {
@@ -272,7 +248,6 @@ export function ColorTrapSession({ session }: Props) {
         let xP = s.xPercent;
         let yP = s.yPercent;
 
-        if (isWeb) {
           const available = WEB_SLOTS.filter(slot => !activeTilesRef.current.some(tile =>
             !tile.isHit && tile.xPercent === slot.x && tile.yPercent === slot.y));
           const slot = available[Math.floor(s.xPercent / 100 * available.length)];
@@ -282,7 +257,6 @@ export function ColorTrapSession({ session }: Props) {
             spawnCursorRef.current++;
             continue;
           }
-        }
         // Try to find a non-overlapping position
         let attempts = 0;
         const localRng = seedRng(s.id * 997 + Date.now());
@@ -421,48 +395,45 @@ export function ColorTrapSession({ session }: Props) {
             {/* Glowing forbidden circle */}
             <View style={[st.readyGlow, { backgroundColor: forbiddenColor + '15' }]}>
               <View style={[st.readyGlowInner, { backgroundColor: forbiddenColor + '25' }]}>
-                <View testID={isWeb ? 'color-trap-ready-target' : undefined} style={[st.readyForbiddenCircle, { backgroundColor: forbiddenColor }]}>
-                  {isWeb ? <TrapShape index={forbiddenIdx} size={54} /> : <IconSymbol name="xmark" size={44} color="white" weight="black" />}
+                <View testID={'color-trap-ready-target'} style={[st.readyForbiddenCircle, { backgroundColor: forbiddenColor }]}>
+                  {<TrapShape index={forbiddenIdx} size={54} />}
                 </View>
               </View>
             </View>
 
             <Text style={st.readyWarningLabel}>DON'T TAP</Text>
-            <Text style={[st.readyColorName, { color: isWeb ? '#F4F7FC' : forbiddenColor }]}>
-              {isWeb ? targetName(forbiddenIdx) : forbiddenName}
+            <Text style={[st.readyColorName, { color: '#F4F7FC' }]}>
+              {targetName(forbiddenIdx)}
             </Text>
-            <Text style={st.readyHint}>{isWeb
-              ? `${diff.totalDuration}s · Tap all other symbols\nHit +10 · Miss −5 · Forbidden −15`
-              : `${diff.totalDuration}s · Tap the other colors for +10. Miss −5 · Forbidden −15`}</Text>
+            <Text style={st.readyHint}>{`${diff.totalDuration}s · Tap all other symbols\nHit +10 · Miss −5 · Forbidden −15`}</Text>
 
             {/* Color palette preview */}
             <View style={st.readyPalette}>
               {PALETTE.map((color, i) => (
-                <View key={i} style={st.readyPaletteItem} accessible={isWeb || undefined}
-                  accessibilityLabel={isWeb ? `${targetName(i)}, ${i === forbiddenIdx ? 'avoid' : 'tap'}` : undefined}>
+                <View key={i} style={st.readyPaletteItem} accessible
+                  accessibilityLabel={`${targetName(i)}, ${i === forbiddenIdx ? 'avoid' : 'tap'}`}>
                   <View style={[
                     st.readyPaletteDot,
                     { backgroundColor: color },
                     i === forbiddenIdx && st.readyPaletteForbidden,
-                  ]} testID={isWeb ? `color-trap-key-${i}` : undefined}>
-                    {isWeb ? <TrapShape index={i} size={18} /> :
-                      <IconSymbol name={i === forbiddenIdx ? 'xmark' : 'checkmark'} size={12} color="white" weight="black" />}
+                  ]} testID={`color-trap-key-${i}`}>
+                    {<TrapShape index={i} size={18} />}
                   </View>
                   <Text style={[
                     st.readyPaletteName,
-                    i === forbiddenIdx && { color: isWeb ? 'white' : forbiddenColor, fontWeight: '900' as any },
+                    i === forbiddenIdx && { color: 'white', fontWeight: '900' as any },
                   ]}>{PALETTE_NAMES[i]}</Text>
                 </View>
               ))}
             </View>
           </View>
 
-          <Pressable testID="color-trap-ready-button" style={[st.readyBtn, isWeb ? WebDesign.action : { backgroundColor: forbiddenColor }]} onPress={() => startGame()} accessibilityRole="button">
+          <Pressable testID="color-trap-ready-button" style={[st.readyBtn, WebDesign.action]} onPress={() => startGame()} accessibilityRole="button">
             <Text style={st.readyBtnText}>{solo ? 'Start' : "I'm Ready"}</Text>
             <IconSymbol name="arrow.right" size={18} color="white" weight="bold" />
           </Pressable>
           {!solo && <Pressable
-            style={[{ alignItems: 'center', marginTop: 16, paddingVertical: 8 }, isWeb && { minHeight: WebDesign.touchSize, justifyContent: 'center' }]}
+            style={[{ alignItems: 'center', marginTop: 16, paddingVertical: 8 }, { minHeight: WebDesign.touchSize, justifyContent: 'center' }]}
             onPress={() => {
               // Record score 0 / skipped result for this player
               setResults(prev => [...prev, {
@@ -491,7 +462,7 @@ export function ColorTrapSession({ session }: Props) {
     const forbiddenColor = PALETTE[forbiddenIdx];
     return (
       <PhaseTransition phaseKey="playing" style={st.container}>
-        {isWeb ? <View style={[st.scorePanel, compact && st.compactPanel]}>
+        <View style={[st.scorePanel, compact && st.compactPanel]}>
           <View style={st.timeStrip}>
             <Text style={st.metricLabel}>{currentScore} pts</Text>
             <View style={st.track}>
@@ -505,54 +476,10 @@ export function ColorTrapSession({ session }: Props) {
             </View>
             <Text style={[st.forbiddenBadgeText, { color: "#151629" }]}>Avoid {targetName(forbiddenIdx)}</Text>
           </View>
-        </View> : <>
-        <View style={[st.header, { borderBottomWidth: 3, borderBottomColor: forbiddenColor + '40' }]}>
-          <View style={st.headerLeft}>
-            <View style={[st.forbiddenBadge, { backgroundColor: forbiddenColor + '20', borderColor: forbiddenColor + '50' }]}>
-                <IconSymbol name="xmark" size={11} color={forbiddenColor} weight="black" />
-                <View style={[st.forbiddenDot, { backgroundColor: forbiddenColor }]} />
-                <Text style={[st.forbiddenBadgeText, { color: forbiddenColor }]}>{PALETTE_NAMES[forbiddenIdx]}</Text>
-            </View>
-          </View>
-          <View style={st.headerRight}>
-            <Text style={st.scoreLabel}>SCORE</Text>
-            <Text style={st.scoreTx}>{currentScore}</Text>
-          </View>
         </View>
-
-        {/* Timer bar */}
-        <View style={st.timerBar}>
-          <Animated.View style={[st.timerFill, { backgroundColor: forbiddenColor }, timerAnimatedStyle]} />
-        </View>
-
-        {/* Stats */}
-        <View style={st.statsRow}>
-          <View style={[st.statPill, { backgroundColor: (isWeb ? WebDesign.success : Colors.green) + '18' }]}>
-            <IconSymbol name="checkmark.circle.fill" size={14} color={isWeb ? WebDesign.success : Colors.green} />
-            <Text style={[st.statValue, { color: isWeb ? WebDesign.success : Colors.green }]}>{hits}</Text>
-          </View>
-          <View style={st.statPill}>
-            <IconSymbol name="clock.fill" size={14} color="rgba(255,255,255,0.5)" />
-            <Text style={[st.statValue, { color: '#fff' }]}>{Math.ceil(timeLeft)}s</Text>
-          </View>
-          {mistakes > 0 && (
-            <View style={[st.statPill, { backgroundColor: (isWeb ? WebDesign.error : Colors.red) + '18' }]}>
-              <IconSymbol name="exclamationmark.triangle.fill" size={14} color={isWeb ? WebDesign.error : Colors.red} />
-              <Text style={[st.statValue, { color: isWeb ? WebDesign.error : Colors.red }]}>{mistakes}</Text>
-            </View>
-          )}
-          {misses > 0 && (
-            <View style={[st.statPill, { backgroundColor: Colors.orange + '18' }]}>
-              <IconSymbol name="xmark.circle.fill" size={14} color={Colors.orange} />
-              <Text style={[st.statValue, { color: Colors.orange }]}>{misses}</Text>
-            </View>
-          )}
-        </View>
-
-        </>}
 
         {/* Arena */}
-        <View style={[st.arena, { flex: 1, marginBottom: 24 }, isWeb && st.webArena]} onLayout={({ nativeEvent }) => setArena(nativeEvent.layout)}>
+        <View style={[st.arena, { flex: 1, marginBottom: 24 }, st.webArena]} onLayout={({ nativeEvent }) => setArena(nativeEvent.layout)}>
           {activeTiles.map(tile => (
             <AnimatedCircle
               key={tile.id}
@@ -565,7 +492,7 @@ export function ColorTrapSession({ session }: Props) {
             />
           ))}
         </View>
-      {isWeb && <>
+      {<>
           <View style={st.metrics}>
             {([['Hits', hits], ['Traps', mistakes], ['Missed', misses]] as const).map(([label, value]) =>
               <View key={label} style={[st.metric, compact && st.compactMetric]}>
@@ -588,7 +515,7 @@ export function ColorTrapSession({ session }: Props) {
         prevPlayerName={player?.displayName}
         nextPlayerName={nextPlayer?.displayName || 'Next Player'}
         prevResultLine={`${last?.score ?? 0} points\n${last?.hits ?? 0} correct hits · ${last?.misses ?? 0} missed\n${last?.mistakes ?? 0} forbidden-color taps`}
-        nextHint={`Don’t tap ${isWeb ? targetName(nextForbidden) : PALETTE_NAMES[nextForbidden]} · ${diff.totalDuration}s`}
+        nextHint={`Don’t tap ${targetName(nextForbidden)} · ${diff.totalDuration}s`}
         finalTurn={!nextPlayer}
         onReady={() => nextPlayer ? startGame(playerIdx + 1, nextForbidden) : setPhase('results')}
         accentColor={Colors.blue}
@@ -624,7 +551,7 @@ export function ColorTrapSession({ session }: Props) {
 }
 
 const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: isWeb ? '#0B0E16' : '#000' },
+  container: { flex: 1, backgroundColor: '#0B0E16' },
 
   scorePanel: { alignSelf: 'center', width: '100%', maxWidth: 500, alignItems: 'center', padding: 16, gap: 12 },
   compactPanel: { flexDirection: 'row', maxWidth: 720, gap: 8, paddingVertical: 6 },
@@ -640,18 +567,18 @@ const st = StyleSheet.create({
   arenaHint: { ...WebDesign.numbers, color: '#BDC5DD', textAlign: 'center', fontSize: 14, paddingVertical: 14 },
 
   // ─── Ready Screen ───
-  readyScreen: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 24, paddingBottom: 40, paddingTop: 20, maxWidth: 560, width: '100%', alignSelf: 'center',
-    ...(isWeb && { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 8, gap: 16, justifyContent: 'center' as const }) },
+  readyScreen: { flexGrow: 1, maxWidth: 560, width: '100%', alignSelf: 'center',
+    paddingHorizontal: 16, paddingBottom: 16, paddingTop: 8, gap: 16, justifyContent: 'center' },
   readyTop: { alignItems: 'center', gap: 4 },
   readyTitle: { color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: '700', letterSpacing: 2, textTransform: 'uppercase' },
   readyPlayerName: { color: '#fff', fontSize: 32, fontFamily: 'Viral-Black' },
   readyCenter: { alignItems: 'center', gap: 12 },
   readyGlow: {
-    width: isWeb ? 140 : 180, height: isWeb ? 140 : 180, borderRadius: 90,
+    width: 140, height: 140, borderRadius: 90,
     alignItems: 'center', justifyContent: 'center', marginBottom: 8,
   },
   readyGlowInner: {
-    width: isWeb ? 120 : 140, height: isWeb ? 120 : 140, borderRadius: 70,
+    width: 120, height: 120, borderRadius: 70,
     alignItems: 'center', justifyContent: 'center',
   },
   readyForbiddenCircle: {
@@ -664,14 +591,14 @@ const st = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)', fontSize: 16, fontWeight: '900',
     letterSpacing: 3, textTransform: 'uppercase',
   },
-  readyColorName: { fontSize: isWeb ? 28 : 36, fontFamily: 'Viral-Black' },
-  readyHint: { color: isWeb ? '#AAB8CD' : 'rgba(255,255,255,0.45)', fontSize: 14, lineHeight: isWeb ? 20 : undefined, fontWeight: '600', textAlign: 'center' },
+  readyColorName: { fontSize: 28, fontFamily: 'Viral-Black' },
+  readyHint: { color: '#AAB8CD', fontSize: 14, lineHeight: 20, fontWeight: '600', textAlign: 'center' },
   readyPalette: {
-    flexDirection: 'row', gap: 14, marginTop: 20,
+    flexDirection: 'row',
     backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16,
     paddingHorizontal: 14, paddingVertical: 12,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
-    ...(isWeb && { gap: 8, marginTop: 4, width: '100%' as const, justifyContent: 'space-between' as const }),
+    gap: 8, marginTop: 4, width: '100%', justifyContent: 'space-between',
   },
   readyPaletteItem: { alignItems: 'center', gap: 5 },
   readyPaletteDot: {
@@ -681,7 +608,7 @@ const st = StyleSheet.create({
   readyPaletteForbidden: {
     borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)',
   },
-  readyPaletteName: { color: isWeb ? '#AAB8CD' : 'rgba(255,255,255,0.5)', fontSize: isWeb ? 12 : 10, fontWeight: '700' },
+  readyPaletteName: { color: '#AAB8CD', fontSize: 12, fontWeight: '700' },
   readyBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 10, paddingVertical: 18, borderRadius: 28,
@@ -707,7 +634,7 @@ const st = StyleSheet.create({
   forbiddenBadgeText: { fontSize: 14, fontFamily: 'Viral-Black' },
   forbiddenDot: { width: 14, height: 14, borderRadius: 7 },
   warningDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  scoreLabel: { color: isWeb ? '#AAB8CD' : 'rgba(255,255,255,0.4)', fontSize: isWeb ? 12 : 10, fontWeight: '800', letterSpacing: 1.5 },
+  scoreLabel: { color: '#AAB8CD', fontSize: 12, fontWeight: '800', letterSpacing: 1.5 },
   scoreTx: { color: '#fff', fontSize: 26, fontFamily: 'Viral-Black', fontVariant: ['tabular-nums'] as any },
   timerBar: {
     height: 4, backgroundColor: 'rgba(255,255,255,0.08)',

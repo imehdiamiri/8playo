@@ -4,6 +4,7 @@ import { useGameActivity, GAME_UI } from './GameActivity';
 import { Colors, Typography } from '@/src/theme/Colors';
 import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 import { MatchStudio } from './MatchStudio';
+import Svg, { Defs, LinearGradient as SvgGradient, Stop, Path, G } from 'react-native-svg';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { isWeb } from '@/src/utils/platform';
 import { compactResult, matchFeedback } from './MatchResultStyles';
@@ -45,20 +46,20 @@ function WebColorComparison({ result, compact }: { result: PlayerRoundResult; co
   const arc = 'M 56 145 A 76 76 0 1 1 164 145';
   return <>
     <View style={[web.meter, {height: meterHeight}]} testID="color-match-score">
-      <svg aria-hidden="true" viewBox="0 0 220 160" width="100%" height="100%">
-        <defs>
-          <linearGradient id={gradient} x1="0%" y1="70%" x2="100%" y2="10%">
-            <stop stopColor="#8A62FC" /><stop offset="60%" stopColor="#BCA7FF" />
-            <stop offset="100%" stopColor={WebDesign.success} />
-          </linearGradient>
-        </defs>
-        <g strokeWidth="9" fill="none" strokeLinecap="round">
-          <path d={arc} stroke="#2A2D43"/>
-          {result.score > 0 && <path d={arc} pathLength="100" strokeDasharray={`${result.score * 10} 100`} stroke={`url(#${gradient})`}/>}
-        </g>
-        <path fill="#BCA7FF" d="M12 48q0 9 8 9 -8 0 -8 9 0 -9 -8 -9 8 0 8 -9" />
-        <path fill={WebDesign.success} d="M208 72q0 11 10 11 -10 0 -10 11 0 -11 -10 -11 10 0 10 -11" />
-      </svg>
+      <Svg accessible={false} viewBox="0 0 220 160" width="100%" height="100%">
+        <Defs>
+          <SvgGradient id={gradient} x1="0%" y1="70%" x2="100%" y2="10%">
+            <Stop offset="0%" stopColor="#8A62FC" /><Stop offset="60%" stopColor="#BCA7FF" />
+            <Stop offset="100%" stopColor={WebDesign.success} />
+          </SvgGradient>
+        </Defs>
+        <G strokeWidth="9" fill="none" strokeLinecap="round">
+          <Path d={arc} stroke="#2A2D43"/>
+          {result.score > 0 && <Path d={arc} strokeDasharray={[result.score * 35.9, 360]} stroke={`url(#${gradient})`}/>}
+        </G>
+        <Path fill="#BCA7FF" d="M12 48q0 9 8 9 -8 0 -8 9 0 -9 -8 -9 8 0 8 -9" />
+        <Path fill={WebDesign.success} d="M208 72q0 11 10 11 -10 0 -10 11 0 -11 -10 -11 10 0 10 -11" />
+      </Svg>
       <View style={web.meterText}>
         <Text style={[web.score, {fontSize: meterHeight * .26}]}>{result.score.toFixed(2)}</Text>
         <Text style={web.outOf}>out of 10</Text>
@@ -459,17 +460,10 @@ export function ColorMatchSession({ session }: Props) {
           />
         </>
     );
-    if (isWeb) return <WebColorMixer color={guessHsl} dragging={isDragging} submit={handleSubmitGuess}
+    return <WebColorMixer color={guessHsl} dragging={isDragging} submit={handleSubmitGuess}
       round={maxRounds > 1 ? `${roundIdx + 1} / ${maxRounds}` : null}>
       {sliders}
     </WebColorMixer>;
-    return (
-      <MatchStudio scrollEnabled={!isDragging} kind="color" step={1} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-        <MatchPreview color={guessHsl} />
-        <GameControlCard>{sliders}</GameControlCard>
-        <GameActionButton testID="color-match-submit-button" onPress={handleSubmitGuess} />
-      </MatchStudio>
-    );
   }
 
   if (phase === 'roundResult') {
@@ -480,45 +474,9 @@ export function ColorMatchSession({ session }: Props) {
 
     return (
       <MatchStudio kind="color" step={2} player={activePlayer.displayName} round={`${roundIdx + 1} / ${maxRounds}`}>
-        <View style={[st.roundResultCard, compact && compactResult.card, isWeb && web.result]}>
+        <View style={[st.roundResultCard, compact && compactResult.card, web.result]}>
           {players.length > 1 && <Text style={st.roundResultPlayer}>{activePlayer?.displayName} · Result</Text>}
-          {isWeb ? <WebColorComparison result={lastResult} compact={compact}/> : <>
-          
-          <View style={[st.scoreBubbleContainer, compact && compactResult.scoreRow]}>
-            <View style={[st.scoreBubble, compact && compactResult.bubble, { borderColor: isGoodScore ? Colors.green : Colors.orange }]}>
-              <Text style={[st.scoreValue, compact && compactResult.value]}>{lastResult.score.toFixed(2)}</Text>
-              <Text style={st.scoreMax}>/ 10</Text>
-            </View>
-            
-            {/* Animated Feedback Badge */}
-            {feedbackConfig && (
-              <Animated.View style={[st.feedbackBadge, compact && compactResult.badge, animatedBadgeStyle, { backgroundColor: feedbackConfig.color + '15', borderColor: feedbackConfig.color }]}>
-                <IconSymbol name={feedbackConfig.icon as any} size={15} color={feedbackConfig.color} />
-                <Text style={[st.feedbackBadgeText, { color: feedbackConfig.color }]}>{feedbackConfig.text}</Text>
-              </Animated.View>
-            )}
-          </View>
-
-          <View style={[st.overlappingSwatchesContainer, compact && compactResult.comparison]}>
-            <View style={st.overlappingSwatchesRow}>
-              <View style={[st.colorSwatchMedium, compact && compactResult.swatch, { backgroundColor: targetHsl, shadowColor: targetHsl, zIndex: 1 }]} />
-              <View style={[st.colorSwatchMedium, compact && compactResult.swatch, { backgroundColor: guessHsl, shadowColor: guessHsl, marginLeft: 12, zIndex: 2 }]} />
-            </View>
-            
-            <View style={st.overlapLabelsRow}>
-              <View style={st.overlapLabelCol}>
-                <Text style={st.swatchLabel}>Target</Text>
-                <Text style={st.colorValCode}>{`H:${Math.round(activeTargetColor.h)}° S:${Math.round(activeTargetColor.s)}% B:${Math.round(activeTargetColor.b)}%`}</Text>
-              </View>
-              <View style={st.overlapLabelCol}>
-                <Text style={st.swatchLabel}>Your Guess</Text>
-                <Text style={st.colorValCode}>{`H:${Math.round(lastResult.guess.h)}° S:${Math.round(lastResult.guess.s)}% B:${Math.round(lastResult.guess.b)}%`}</Text>
-              </View>
-            </View>
-          </View>
-
-          <Text style={{ color: '#DCE3F0', fontSize: 14, textAlign: 'center' }}>{colorTip(activeTargetColor, lastResult.guess)}</Text>
-          </>}
+        <WebColorComparison result={lastResult} compact={compact}/>
           <TouchableOpacity testID="color-match-continue-button" style={[st.continueButton, compact && compactResult.action, isWeb && web.action]} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8} accessibilityRole="button">
             <LinearGradient
               colors={isWeb ? [WebDesign.primary, '#633FC5'] : [Colors.blue, '#1D62CD']}

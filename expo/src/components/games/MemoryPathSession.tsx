@@ -319,6 +319,7 @@ export function MemoryPathSession({ session }: Props) {
             <View key={r} style={s.gridRow}>
               {Array.from({ length: GRID }).map((_, c) => {
                 const state = tileStates[r]?.[c] || 'hidden';
+                const step = path.findIndex(cell => cell.row === r && cell.col === c);
                 const isW = wrongTile === `${r},${c}`;
                 let colors = getTileColors(state, isW);
                 let border = getTileBorder(state, isW);
@@ -331,13 +332,14 @@ export function MemoryPathSession({ session }: Props) {
 
                 return (
                   <Pressable key={c} testID={`path-tile-${r}-${c}`} accessibilityRole="button" onPress={() => handleTap(r, c)}
+                  accessibilityLabel={state === 'correct' ? 'Step ' + step : state === 'hidden' ? 'Tile, row ' + (r + 1) + ', column ' + (c + 1) : state}
                     disabled={state === 'correct' || state === 'start'}
                     style={{ width: tileSz, height: tileSz }}>
                     <LinearGradient colors={colors as [string, string]} start={{x:0,y:0}} end={{x:1,y:1}}
-                      style={[s.tile, { borderColor: border }]}>
+                      style={[s.tile, { borderColor: state === 'correct' && step === progress - 1 ? '#9BF6E9' : border }]}>
                       {state === 'start' && <Text style={[s.tileLbl, { color: Colors.green }]}>Start</Text>}
                       {state === 'end' && <Text style={[s.tileLbl, { color: '#5AC8FA' }]}>End</Text>}
-                      {state === 'correct' && <IconSymbol name="checkmark" size={16} color="rgba(255,255,255,0.6)" />}
+                    {state === 'correct' && <Text style={[s.tileLbl, {color: '#D4FBF2'}]}>{step}</Text>}
                     </LinearGradient>
                   </Pressable>
                 );

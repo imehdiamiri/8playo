@@ -269,13 +269,11 @@ export function PassGuessSession({ session }: Props) {
     Haptics.selectionAsync(); AudioManager.play('buttonTap', 0.5);
     setCurrentGuesses(prev => {
       const next = { ...prev, [answerId]: playerId };
-      if (isWeb) {
         const previous = Object.keys(prev).find(id => id !== answerId && prev[id] === playerId);
         if (previous) {
           if (prev[answerId]) next[previous] = prev[answerId];
           else delete next[previous];
         }
-      }
       return next;
     });
   };
@@ -495,109 +493,12 @@ export function PassGuessSession({ session }: Props) {
         )}
 
         {/* ══════════════════════════ GUESSING ══════════════════════════ */}
-        {phase === 'hostGuessing' && isWeb && (
+        {phase === 'hostGuessing' && (
           <AnswerCard key={currentPlayer.id} answers={visibleAnswers}
             players={session.players.filter(p => p.id !== currentPlayer.id)}
             prompt={playMode === 'classic' ? activeQuestion : 'Who said it?'}
             statement={playMode === 'whoSaidIt'} guesses={currentGuesses}
             assign={handleGuessAssign} submit={handleSubmitCurrentGuesses} />
-        )}
-        {phase === 'hostGuessing' && !isWeb && (
-          <View style={{ flex: 1 }}>
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-              {/* Turn header */}
-              <View style={styles.card}>
-                <HStack style={isWeb && { flexWrap: 'wrap', gap: 8 }}>
-                  <View style={[styles.turnPill, { backgroundColor: '#AF52DE' }]}>
-                    <IconSymbol name="person.fill.questionmark" size={12} color="white" />
-                    <Text style={styles.turnPillText}>Match the answers</Text>
-                  </View>
-                  <Text style={styles.progressText}>
-                    Guesser {activePlayerIndex + 1} of {session.players.length}
-                  </Text>
-                </HStack>
-                <Text style={[styles.questionPrompt, { fontSize: 14, marginTop: 10 }]}>
-                  {playMode === 'whoSaidIt'
-                    ? 'Guess who wrote each statement (yours is hidden).'
-                    : 'Guess who wrote each answer (yours is hidden).'}
-                </Text>
-              </View>
-
-              {/* Progress bar */}
-              <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { flex: Object.keys(currentGuesses).length }]} />
-                {visibleAnswers.length - Object.keys(currentGuesses).length > 0 && (
-                  <View style={{ flex: visibleAnswers.length - Object.keys(currentGuesses).length }} />
-                )}
-              </View>
-              <Text style={[styles.progressText, { textAlign: 'center', marginBottom: 20 }]}>
-                {Object.keys(currentGuesses).length} of {visibleAnswers.length} assigned
-              </Text>
-
-              {visibleAnswers.map((ans, idx) => {
-                const assigned = currentGuesses[ans.id];
-                return (
-                  <View key={ans.id} style={[styles.card, assigned ? styles.cardAssigned : null, { padding: 14 }]}>
-                    <View style={styles.answerHeaderRow}>
-                      <View style={[styles.answerNumBadge, assigned ? styles.answerNumBadgeDone : null]}>
-                        {assigned ? <IconSymbol name="checkmark" size={10} color={Colors.green} /> : <Text style={styles.answerNumText}>#{idx + 1}</Text>}
-                      </View>
-                      <Text style={[styles.cardSubtitle, { flex: 1, marginBottom: 0, marginLeft: 8, fontSize: 12 }]}>
-                        {playMode === 'whoSaidIt' ? 'Statement' : 'Answer'}
-                      </Text>
-                    </View>
-                    <Text style={[styles.answerText, { marginTop: 8, marginBottom: 12, fontSize: 15 }]}>{ans.text}</Text>
-                    
-                    {/* Compact Choice list / Horizontal Wrap */}
-                    <View style={styles.compactChipsContainer}>
-                      {session.players
-                        .filter(p => p.id !== currentPlayer.id)
-                        .map((p) => {
-                          const isSelected = assigned === p.id;
-                          const originalIndex = session.players.indexOf(p);
-                          const pColor = getPlayerColor(originalIndex);
-                          return (
-                            <Pressable
-                              key={p.id}
-                              testID={`pass-guess-chip-${ans.id}-${p.id}`}
-                              accessibilityRole="button"
-                              style={[
-                                styles.compactChip,
-                                isSelected && {
-                                  borderColor: pColor,
-                                  backgroundColor: `${pColor}1A`,
-                                },
-                              ]}
-                              onPress={() => handleGuessAssign(ans.id, p.id)}
-                            >
-                              <View style={[styles.dotIndicator, { backgroundColor: pColor }]} />
-                              <Text style={[styles.compactChipText, { color: isSelected ? 'white' : 'rgba(255,255,255,0.7)' }]}>
-                                {p.displayName}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                    </View>
-                  </View>
-                );
-              })}
-            </ScrollView>
-
-            <View style={styles.stickyBottom}>
-              <Pressable
-                testID="pass-guess-submit-guesses"
-                accessibilityRole="button"
-                style={[styles.primaryBtn, !isWeb && { backgroundColor: '#AF52DE' }, !allCurrentAnswersAssigned && { opacity: 0.4 }]}
-                onPress={handleSubmitCurrentGuesses}
-                disabled={!allCurrentAnswersAssigned}
-              >
-                <IconSymbol name="arrow.right.circle.fill" size={18} color="white" />
-                <Text style={styles.primaryBtnText}>
-                  {activePlayerIndex + 1 < session.players.length ? 'Done — Next Player' : 'See Leaderboard!'}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
         )}
 
         {/* ══════════════════════════ LEADERBOARD + STATISTICS ══════════════════════════ */}

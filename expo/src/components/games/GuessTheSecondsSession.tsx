@@ -79,7 +79,6 @@ const initialSync: SyncState = {
   selectedTime: 15.0,
 };
 
-const web = Platform.OS === 'web';
 
 export function GuessTheSecondsSession({ session }: Props) {
   const players = session.players;
@@ -214,19 +213,6 @@ export function GuessTheSecondsSession({ session }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sync, isHost, isMultiplayer]);
 
-  // Compute elapsed time locally for smooth UI on every device.
-  useEffect(() => {
-    // The web timer deliberately shows no clock before Stop.
-    if (web) return;
-    if (sync.turnPhase !== 'running' || !sync.startedAt) {
-      setElapsedTime(0);
-      return;
-    }
-    const tick = () => setElapsedTime((Date.now() - (sync.startedAt as number)) / 1000);
-    tick();
-    const id = setInterval(tick, 50);
-    return () => clearInterval(id);
-  }, [sync.turnPhase, sync.startedAt]);
 
   const breathing = useSharedValue(0.4);
   useEffect(() => {
@@ -351,11 +337,11 @@ export function GuessTheSecondsSession({ session }: Props) {
     ? 'Waiting for the current player…'
     : null;
 
-  const webControls = web && !isFinished && sync.turnPhase !== 'reveal';
+  const webControls = !isFinished && sync.turnPhase !== 'reveal';
   const compact = useWindowDimensions().height < 680;
   const counting = sync.turnPhase === 'running';
   return (
-    <ScrollView style={web && { backgroundColor: GameDesign.background }}
+    <ScrollView style={{ backgroundColor: GameDesign.background }}
       contentContainerStyle={[styles.container, webControls && styles.webControls]}>
 
       {/* Header Card */}
@@ -402,26 +388,25 @@ export function GuessTheSecondsSession({ session }: Props) {
           </Pressable>
         </View>
       ) : <LiquidGlass radius={24} style={styles.card}>
-        <View style={[styles.headerRow, web && { gap: 8, justifyContent: 'space-between' }]}>
+        <View style={[styles.headerRow, { gap: 8, justifyContent: 'space-between' }]}>
           <Text style={styles.roundText}>
             {isFinished ? 'All rounds complete' : `Round ${currentRoundNumber} / ${roundsPerPlayer}`}
           </Text>
           {currentPlayer && !isFinished && sync.turnPhase === 'reveal' && (
-            <SecondaryPlayerLabel name={currentPlayer.displayName}><PhaseTransition phaseKey={currentPlayer.id} type="scale" style={web && { minWidth: 0, flexShrink: 1 }}>
+            <SecondaryPlayerLabel name={currentPlayer.displayName}><PhaseTransition phaseKey={currentPlayer.id} type="scale" style={{ minWidth: 0, flexShrink: 1 }}>
               <View style={styles.nowPlayingBadge}>
-                <Text numberOfLines={web ? 1 : undefined} style={[styles.nowPlayingText, web ? { fontSize: 18, color: WebDesign.success } : { fontSize: 22, color: '#68E8A8' }]}>{currentPlayer.displayName}</Text>
+                <Text numberOfLines={1} style={[styles.nowPlayingText, { fontSize: 18, color: WebDesign.success }]}>{currentPlayer.displayName}</Text>
               </View>
             </PhaseTransition></SecondaryPlayerLabel>
           )}
-          {(!web || sync.turnPhase !== 'reveal') && <>
+          {(sync.turnPhase !== 'reveal') && <>
           <View style={{flex: 1}}/>
           <Text style={[styles.statusLabel, {
             color: sync.turnPhase === 'running' ? Colors.blue
-              : sync.turnPhase === 'reveal' ? Colors.yellow
               : isFinished ? Colors.green
               : 'rgba(255,255,255,0.5)'
           }]}>
-            {isFinished ? 'Finished' : sync.turnPhase === 'running' ? 'Running' : sync.turnPhase === 'reveal' ? 'Result' : 'Ready'}
+            {isFinished ? 'Finished' : sync.turnPhase === 'running' ? 'Running' : 'Ready'}
           </Text>
           </>}
         </View>
@@ -433,45 +418,13 @@ export function GuessTheSecondsSession({ session }: Props) {
         <PhaseTransition phaseKey="reveal" type="scale">
         <LiquidGlass radius={24} style={[styles.card, { borderColor: getAccuracyBand(sync.lastResult.difference).color + '55' }]}>
           {sync.lastResult.skipped ? <Text style={styles.resultTitle}>Turn skipped · No time recorded</Text>
-          : web ? <WebTurnFeedback result={sync.lastResult} /> : <>
-          <View style={styles.resultHeader}>
-            <IconSymbol name="flag.checkered" size={20} color={getAccuracyBand(sync.lastResult.difference).color} />
-            <Text style={styles.resultTitle}>Round {sync.lastResult.round} result</Text>
-            <View style={{flex: 1}}/>
-            <View style={[styles.badge, { backgroundColor: getAccuracyBand(sync.lastResult.difference).color + '33' }]}>
-              <Text style={[styles.badgeText, { color: getAccuracyBand(sync.lastResult.difference).color }]}>
-                {getAccuracyBand(sync.lastResult.difference).title}
-              </Text>
-            </View>
-          </View>
-          <Animated.View entering={ZoomIn.springify().damping(12).stiffness(100).duration(600)} style={{ width: '100%', marginBottom: 12 }}>
-            <LiquidGlass radius={20} variant="low" style={styles.resultMainMetricBox}>
-              <Text style={styles.metricLabel}>Stopped at</Text>
-              <Text style={[styles.mainMetricValue, { color: getAccuracyBand(sync.lastResult.difference).color }]}>
-                {sync.lastResult.actualTime.toFixed(2)}s
-              </Text>
-            </LiquidGlass>
-          </Animated.View>
-          <View style={styles.resultSubMetrics}>
-            <LiquidGlass radius={16} variant="low" style={styles.metricBox}>
-              <Text style={styles.metricLabel}>Target</Text>
-              <Text style={[styles.metricValue, { color: 'rgba(255,255,255,0.7)' }]}>{sync.lastResult.targetTime.toFixed(2)}</Text>
-            </LiquidGlass>
-            <LiquidGlass radius={16} variant="low" style={styles.metricBox}>
-              <Text style={styles.metricLabel}>Difference</Text>
-              <Text style={[styles.metricValue, { color: getAccuracyBand(sync.lastResult.difference).color }]}>
-                {sync.lastResult.difference.toFixed(2)}
-              </Text>
-            </LiquidGlass>
-          </View>
-
-          </>}
+                  : <WebTurnFeedback result={sync.lastResult} />}
           <Pressable
             testID="guess-seconds-next-button"
             accessibilityRole="button"
             style={[
               styles.primaryButton,
-              { backgroundColor: web ? WebDesign.primary : Colors.blue, marginTop: 16 },
+              { backgroundColor: WebDesign.primary, marginTop: 16 },
               isMultiplayer && !isHost && { opacity: 0.5 },
             ]}
             onPress={continueToNextTurn}
@@ -487,80 +440,6 @@ export function GuessTheSecondsSession({ session }: Props) {
       )}
 
       {/* Control Card */}
-      {!web && !isFinished && sync.turnPhase !== 'reveal' && (
-        <PhaseTransition phaseKey={sync.turnPhase} type="scale">
-        <LiquidGlass radius={24} style={styles.card}>
-          <Text style={styles.sectionTitle}>Target Time</Text>
-          <Text style={styles.sectionSubtitle}>
-            {currentRoundTargetLocked ? "This round target is locked for all players." : "Choose the target for this round."}
-          </Text>
-
-          <View style={styles.selectorArea}>
-            <Pressable
-              style={[styles.stepperButton, !canEditTargetTime && styles.stepperDisabled]}
-              testID="guess-seconds-minus" accessibilityRole="button" accessibilityLabel="Decrease target time"
-              onPress={() => adjustTargetTime(-1)}
-              disabled={!canEditTargetTime}
-            >
-              <IconSymbol name="minus" size={24} color={canEditTargetTime ? "white" : "rgba(255,255,255,0.3)"} />
-            </Pressable>
-
-            <LiquidGlass radius={20} variant="low" style={styles.timeDisplayBox}>
-              {sync.turnPhase === 'running' ? (
-                <Animated.View style={[styles.runningIndicator, breathingStyle]}>
-                  <IconSymbol name="timer" size={32} color="rgba(255,255,255,0.3)" />
-                  <Text style={styles.runningLabel}>Counting…</Text>
-                </Animated.View>
-              ) : (
-                <Text testID="guess-seconds-target" style={styles.timeDisplay}>
-                  {displayedTargetTime.toFixed(2)}
-                </Text>
-              )}
-            </LiquidGlass>
-
-            <Pressable
-              style={[styles.stepperButton, !canEditTargetTime && styles.stepperDisabled]}
-              testID="guess-seconds-plus" accessibilityRole="button" accessibilityLabel="Increase target time"
-              onPress={() => adjustTargetTime(1)}
-              disabled={!canEditTargetTime}
-            >
-              <IconSymbol name="plus" size={24} color={canEditTargetTime ? "white" : "rgba(255,255,255,0.3)"} />
-            </Pressable>
-          </View>
-
-          <View style={styles.controlButtons}>
-            {sync.turnPhase === 'ready' && (
-              <PhaseTransition phaseKey="start-btn" type="scale">
-                <Pressable
-                  testID="guess-seconds-start-button"
-                  accessibilityRole="button"
-                  style={[styles.primaryButton, styles.giantButton, { backgroundColor: web ? WebDesign.primary : Colors.blue }, !isLocalActive && { opacity: 0.5 }]}
-                  onPress={startTurn}
-                  disabled={!isLocalActive}
-                >
-                  <IconSymbol name="play.fill" size={48} color="white" />
-                  <Text style={styles.giantButtonText}>Start</Text>
-                </Pressable>
-              </PhaseTransition>
-            )}
-            {sync.turnPhase === 'running' && (
-              <PhaseTransition phaseKey="stop-btn" type="scale">
-                <Pressable
-                  testID="guess-seconds-stop-button"
-                  accessibilityRole="button"
-                  style={[styles.primaryButton, styles.giantButton, { backgroundColor: Colors.red }, !isLocalActive && { opacity: 0.5 }]}
-                  onPress={stopTurn}
-                  disabled={!isLocalActive}
-                >
-                  <IconSymbol name="stop.fill" size={48} color="white" />
-                  <Text style={styles.giantButtonText}>Stop</Text>
-                </Pressable>
-              </PhaseTransition>
-            )}
-          </View>
-        </LiquidGlass>
-        </PhaseTransition>
-      )}
 
       {/* Live Score Table */}
       {sync.results.length > 0 && !isFinished && (
@@ -595,7 +474,7 @@ export function GuessTheSecondsSession({ session }: Props) {
                     const band = getAccuracyBand(roundResult.difference);
                     return (
                       <Text key={roundIdx} style={[styles.scoreCell, { color: band.color }]}>
-                        {roundResult.difference.toFixed(web ? 2 : 1)}
+                        {roundResult.difference.toFixed(2)}
                       </Text>
                     );
                   })}
@@ -663,7 +542,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  roundText: { color: web ? GameDesign.muted : 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: '600' },
+  roundText: { color: GameDesign.muted, fontSize: 14, fontWeight: '600' },
   nowPlayingBadge: {
     backgroundColor: 'rgba(52, 199, 89, 0.12)',
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14,
@@ -704,7 +583,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 20, alignItems: 'center', justifyContent: 'center',
   },
-  timeDisplay: { color: 'white', fontSize: web ? 40 : 54, fontFamily: 'Viral-Black', fontVariant: ['tabular-nums'] },
+  timeDisplay: { color: 'white', fontSize: 40, fontFamily: 'Viral-Black', fontVariant: ['tabular-nums'] },
   runningIndicator: { alignItems: 'center', justifyContent: 'center', gap: 6 },
   runningLabel: { color: 'rgba(255,255,255,0.3)', fontSize: 15, fontWeight: '600' },
   controlButtons: { gap: 14 },

@@ -1,5 +1,5 @@
 import React, { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { isWeb } from '@/src/utils/platform';
 import { play, StepTrack } from './WebPlay';
@@ -39,10 +39,10 @@ function useClock(duration: number) {
       if (ms) timer = setTimeout(tick, ms % 1000 || 1000);
     }
     tick();
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', tick);
+    if (isWeb && typeof document !== 'undefined') document.addEventListener('visibilitychange', tick);
     return () => {
       clearTimeout(timer);
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', tick);
+      if (isWeb && typeof document !== 'undefined') document.removeEventListener('visibilitychange', tick);
     };
   }, [deadline]);
   return {
@@ -76,13 +76,15 @@ function Glyph({ name, color, size = 22 }: { name: keyof typeof paths; color: st
 
 function Orb({ theme, cue, hint }: { theme: 'sync' | 'wrong'; cue: string | number; hint: string }) {
   const { height } = useWindowDimensions();
-  const size = isWeb && theme === 'sync' ? Math.max(108, Math.min(162, height * .2)) : height < 460 ? 116 : Math.min(232, Math.max(148, Math.round(height * .42 - 78)));
+  const size = theme === 'sync' ? Math.max(108, Math.min(162, height * .2)) : height < 460 ? 116 : Math.min(232, Math.max(148, Math.round(height * .42 - 78)));
   const accent = accents[theme];
   const tint = theme === 'sync' ? '#31474F' : '#4D413F';
   return <View testID={theme + '-orb'} style={[s.orb, {
     width: size, height: size, borderColor: accent,
+    ...(isWeb ? {
     backgroundImage: `radial-gradient(circle at 38% 18%, ${tint}, #101021 74%)`,
     boxShadow: `0 0 0 9px #FFFFFF08, 0 0 65px ${accent}33`,
+    } : { backgroundColor: tint }),
   } as ViewStyle]}>
     <Text style={[s.digit, { color: accent, fontSize: Math.min(64, size * .33) }]}
       accessibilityLiveRegion={theme === 'sync' ? 'assertive' : 'none'}>{cue}</Text>
@@ -103,7 +105,7 @@ function Button({ id, label, onPress, secondary = false, rapid = false, icon, di
     lastPressed.current = id;
     onPress();
   }} style={({ pressed }) => [s.button, secondary && s.secondary, mint && s.mint,
-      isWeb && id === 'wrong-valid' && { flexGrow: 1.65 },
+      id === 'wrong-valid' && { flexGrow: 1.65 },
     disabled && s.disabled, pressed && s.pressed]}>
     {icon && <Glyph name={icon} color={mint ? '#122926' : '#FFF'}/>}
     <Text numberOfLines={2} style={[s.buttonText, mint && { color: '#122926' }]}>{label}</Text>
@@ -118,11 +120,11 @@ function Stage({ theme, name, step, stat, children, actions, progress, stacked =
   const compact = height < 620;
   const horizontal = height < 460 && width >= 520;
   const accent = accents[theme];
-  return <View style={[s.canvas, {
+  return <View style={[s.canvas, isWeb && {
     backgroundImage: `radial-gradient(ellipse at 50% 28%, ${accent}1A, transparent 68%)`,
   } as ViewStyle]}>
     <View style={[screenLayout.frame, s.frame, compact && { paddingVertical: 8, gap: 8 }]}>
-      {isWeb && theme === 'sync' && !horizontal ? <View style={play.row}>
+      {theme === 'sync' && !horizontal ? <View style={play.row}>
         <Text style={s.step}>{step}</Text>
         <Text style={[play.pill, { color: accent }]}>{stat}</Text>
       </View> : (
@@ -136,9 +138,9 @@ function Stage({ theme, name, step, stat, children, actions, progress, stacked =
           <Text style={s.step}>{step}</Text>
         </View>
       </View>)}
-      {isWeb && progress}
+      {progress}
       <View style={[s.body, horizontal && s.sideBySide]}>
-        <ScrollView style={s.scroll} contentContainerStyle={[s.middle, (theme === 'secret' || (isWeb && theme === 'sync')) && s.panel,
+        <ScrollView style={s.scroll} contentContainerStyle={[s.middle, (theme === 'secret' || (theme === 'sync')) && s.panel,
           compact && { gap: 10 }, horizontal && { gap: 8, paddingVertical: 6 },
           theme === 'secret' && height < 530 && { gap: 5, paddingVertical: 6 }]}>
           {children}
@@ -200,7 +202,7 @@ function MindSync({ session, replay }: Props) {
   const orb = <Orb theme="sync" cue={ready ? 'GO!' : clock.seconds}
     hint={ready ? 'At the same time' : 'Think of one word'}/>;
   const pair = perRound > 1 ? ` · Pair ${turn % perRound + 1}/${perRound}` : '';
-  return <Stage theme="sync" name={isWeb && !landscape ? 'Mind Sync' : a + ' + ' + b}
+  return <Stage theme="sync" name={!landscape ? 'Mind Sync' : a + ' + ' + b}
     step={`Round ${1 + Math.floor(turn / perRound)} / ${rounds}${pair}`}
     stat={matches + (matches === 1 ? ' match' : ' matches')}
     actions={ready ? <>
@@ -208,7 +210,7 @@ function MindSync({ session, replay }: Props) {
       <Button id="sync-match" label="Match" icon="check" onPress={() => judge(true)}/>
     </> : <Button id={playing ? 'sync-wait' : 'sync-start'} label={playing ? 'Get ready…' : 'Start countdown'}
       disabled={playing} icon={playing ? undefined : 'play'} onPress={() => { clock.start(); setPlaying(true); }}/>}>
-      {isWeb && !landscape ? <>
+      {!landscape ? <>
         {topic}
         <View style={[play.row, { gap: 6 }]}>
           {[a, b].map((name, i) => <React.Fragment key={i}>
@@ -266,15 +268,14 @@ function WrongAnswers({ session, replay }: Props) {
     </Final>;
   }
   const next = session.players[turn + 1];
-  const orb = <Orb theme="wrong" cue={clock.seconds} hint="seconds left"/>;
-  const prompt = <View style={[s.prompt, !isWeb && landscape && s.splitPrompt, isWeb && { margin: 8, padding: landscape ? 12 : 22, borderRadius: 24, backgroundColor: '#FFE5AF', transform: [{ rotate: '-2deg' }] }]}>
+  const prompt = <View style={[s.prompt, { margin: 8, padding: landscape ? 12 : 22, borderRadius: 24, backgroundColor: '#FFE5AF', transform: [{ rotate: '-2deg' }] }]}>
     <View style={{ minHeight: height < 620 ? 81 : 99, justifyContent: 'center' }}>
-      <Text style={[s.title, height < 620 && s.smallTitle, isWeb && { color: '#302037', fontFamily: 'Viral-Black' }]} accessibilityLiveRegion="polite"
+      <Text style={[s.title, height < 620 && s.smallTitle, { color: '#302037', fontFamily: 'Viral-Black' }]} accessibilityLiveRegion="polite"
         testID={started ? 'wrong-question' : undefined}>
         {started ? deck[question] : 'Answer out loud'}
       </Text>
     </View>
-    <Text style={[s.note, isWeb && { color: '#593D42' }]}>{started ? 'Make up a wrong answer. Fast!' : 'A friend reads and scores. Pass on true answers.'}</Text>
+    <Text style={[s.note, { color: '#593D42' }]}>{started ? 'Make up a wrong answer. Fast!' : 'A friend reads and scores. Pass on true answers.'}</Text>
   </View>;
   return <Stage theme="wrong" name={player.displayName} step={`Player ${turn + 1} / ${session.players.length}`}
     stat={started ? points(scores[turn]) : seconds + ' sec'}
@@ -299,11 +300,15 @@ function WrongAnswers({ session, replay }: Props) {
       <Text style={s.title}>{player.displayName}</Text>
       <Text style={[s.big, { color: accents.wrong }]}>{points(scores[turn])}</Text>
       {!!next && <Text style={s.note}>Up next · {next.displayName}</Text>}
-    </View> : isWeb ? prompt : landscape ? <View style={s.split}>{orb}{prompt}</View> : <>{orb}{prompt}</>}
+    </View> : prompt}
   </Stage>;
 }
 
 function MissionHold({ reveal, hide }: { reveal: () => void; hide: () => void }) {
+  if (!isWeb) return <Pressable testID="mission-show" accessibilityRole="button"
+    onPressIn={reveal} onPressOut={hide} style={[s.button, s.mint]}>
+    <Glyph name="eye" color="#191625"/><Text style={[s.buttonText, { color: '#191625' }]}>Hold to reveal</Text>
+  </Pressable>;
   // Pointer capture keeps release/cancel events on the button even after a drag.
   return <button type="button" data-testid="mission-show"
     onPointerDown={event => {
@@ -341,6 +346,7 @@ function MissionPass({ label, disabled, advance }: { label: string; disabled: bo
     passed.current = true;
     advance();
   }
+  if (!isWeb) return <Button id="mission-hide" label={label} secondary disabled={disabled} onPress={pass}/>;
   return <View onPointerDown={({ nativeEvent: e }) => {
     clearTimeout(fallback.current);
     touch.current = !disabled && e.isPrimary && e.pointerType === 'touch'
@@ -377,8 +383,14 @@ function SecretMission({ session, replay }: Props) {
 
   // Never leave a private card open when the phone switches to a different app.
   useEffect(() => {
-    if (phase !== 'private' || typeof window === 'undefined') return;
+    if (phase !== 'private') return;
     const mask = () => setPhase(p => p === 'private' ? 'handoff' : p);
+    if (!isWeb) {
+      const state = AppState.addEventListener('change', status => { if (status !== 'active') mask(); });
+      const blur = AppState.addEventListener('blur', mask);
+      return () => { state.remove(); blur.remove(); };
+    }
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
     window.addEventListener('blur', mask);
     window.addEventListener('pagehide', mask);
     document.addEventListener('visibilitychange', mask);
@@ -465,7 +477,7 @@ function SecretMission({ session, replay }: Props) {
       <Text style={s.note}>{reviewing ? 'Did they finish without getting caught?' : 'Remember it before passing.'}</Text>
     </> : <>
       <Text style={s.tag}>{reviewing ? 'MISSION CHECK' : 'FOR ' + player.displayName.toUpperCase() + ' ONLY'}</Text>
-        {isWeb && !reviewing ? <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+        {!reviewing ? <View style={{ alignItems: 'center', justifyContent: 'center' }}>
           <Svg width={compact ? 116 : 194} height={compact ? 76 : 126} viewBox="0 0 200 130">
             <Path fill="#6D4ABB" stroke="#BBA3FF" strokeWidth="2" d="M4 16Q4 4 16 4H184Q196 4 196 16V114Q196 126 184 126H16Q4 126 4 114Z"/>
             <Path fill="#916AEA" stroke="#D4C5FF" strokeWidth="2" d="M5 13L100 82L195 13Q194 4 184 4H16Q6 4 5 13Z"/>
@@ -480,7 +492,7 @@ function SecretMission({ session, replay }: Props) {
       </View>
         )}
       <Text style={[s.title, compact && s.smallTitle]}>{reviewing ? player.displayName : 'Top secret'}</Text>
-      <Text style={s.note}>{reviewing ? 'Let the group guess before you reveal.' : isWeb ? 'Hold to read. Release to hide.' : 'Make sure no one else is looking.'}</Text>
+      <Text style={s.note}>{reviewing ? 'Let the group guess before you reveal.' : 'Hold to read. Release to hide.'}</Text>
     </>}
   </Stage>;
 }

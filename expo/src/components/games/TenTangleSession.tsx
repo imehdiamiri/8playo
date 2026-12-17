@@ -134,7 +134,7 @@ export function TenTangleSession({ session }: Props) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const g: Record<string, number | null> = {};
     // Start in roster order, independent of each actor's hidden number.
-    nonGuessers.forEach((p, index) => { g[p.id] = isWeb ? index + 1 : null; });
+    nonGuessers.forEach((p, index) => { g[p.id] = index + 1; });
     setGuesses(g);
     setPhase('guesserGuessing');
   };
@@ -143,7 +143,7 @@ export function TenTangleSession({ session }: Props) {
     Haptics.selectionAsync();
     AudioManager.play('buttonTap', 0.5);
     const other = nonGuessers.find(actor => actor.id !== playerId && guesses[actor.id] === n);
-    if (isWeb) setSwappedRows(other ? [playerId, other.id] : null);
+    setSwappedRows(other ? [playerId, other.id] : null);
     setGuesses(other
       ? { ...guesses, [other.id]: guesses[playerId], [playerId]: n }
       : { ...guesses, [playerId]: n });
@@ -254,7 +254,7 @@ export function TenTangleSession({ session }: Props) {
   }
 
   // ═══ GUESSER GUESSING ═══
-  if (isWeb && phase === 'guesserGuessing') {
+  if (phase === 'guesserGuessing') {
     return (
       <PhaseTransition phaseKey={phase} type="slideUp" style={st.webRanking}>
         <ScrollView contentContainerStyle={st.webBody}>
@@ -267,6 +267,29 @@ export function TenTangleSession({ session }: Props) {
             </View>
             {nonGuessers.sort((a, b) => Number(guesses[a.id]) - Number(guesses[b.id])).map((p, index) => {
               const rank = index + 1;
+              const controls = <>
+                <Text style={[st.webName, { color: '#CBB1FF' }]}>{rank}</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={2} style={st.webName}>{p.displayName}</Text>
+                    {swappedRows?.includes(p.id) && (
+                      <Text testID={`ten-tangle-changed-${p.id}`} accessibilityLiveRegion="polite" style={st.changedText}>
+                    Now {rank}
+                  </Text>)}
+                </View>
+                {[-1, 1].map(delta => {
+                  const n = rank + delta;
+                  const disabled = n < 1 || n > maxNumber;
+                  return <Pressable key={delta} testID={`ten-tangle-num-${p.id}-${n}`} accessibilityRole="button"
+                    accessibilityLabel={`Move ${p.displayName} ${delta < 0 ? 'up' : 'down'}`}
+                    disabled={disabled} style={[st.webNumber, disabled && { opacity: .32 }]} onPress={() => selectNumber(p.id, n)}>
+                    <Text style={st.webName}>{delta < 0 ? '↑' : '↓'}</Text>
+                  </Pressable>;
+                })}
+              </>;
+              if (!isWeb) return <View key={p.id} testID={'ten-tangle-row-' + p.id} style={{
+                flexDirection: 'row', gap: 6, alignItems: 'center', borderRadius: 16, paddingLeft: 12,
+                backgroundColor: swappedRows?.includes(p.id) ? '#36496A' : '#252A41',
+              }}>{controls}</View>;
               const hit = (event: React.PointerEvent) => {
                 const row = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-rank]');
                 return row ? Number(row.getAttribute('data-rank')) : null;
@@ -290,27 +313,11 @@ export function TenTangleSession({ session }: Props) {
                     if (dest && dest !== rank) selectNumber(p.id, dest);
                   }}
                   onLostPointerCapture={() => setDropRank(null)}>⠿</div>
-                <Text style={[st.webName, { color: '#CBB1FF' }]}>{rank}</Text>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text numberOfLines={2} style={st.webName}>{p.displayName}</Text>
-                    {swappedRows?.includes(p.id) && (
-                      <Text testID={`ten-tangle-changed-${p.id}`} accessibilityLiveRegion="polite" style={st.changedText}>
-                    Now {rank}
-                  </Text>)}
-                </View>
-                {[-1, 1].map(delta => {
-                  const n = rank + delta;
-                  const disabled = n < 1 || n > maxNumber;
-                  return <Pressable key={delta} testID={`ten-tangle-num-${p.id}-${n}`} accessibilityRole="button"
-                    accessibilityLabel={`Move ${p.displayName} ${delta < 0 ? 'up' : 'down'}`}
-                    disabled={disabled} style={[st.webNumber, disabled && { opacity: .32 }]} onPress={() => selectNumber(p.id, n)}>
-                    <Text style={st.webName}>{delta < 0 ? '↑' : '↓'}</Text>
-                  </Pressable>;
-                })}
+                {controls}
               </div>;
             })}
           </View>
-          <Text style={st.webHint}>Drag a handle or tap the arrows to swap ranks.</Text>
+          <Text style={st.webHint}>{isWeb ? 'Drag a handle or tap' : 'Tap'} the arrows to swap ranks.</Text>
         </ScrollView>
         <Pressable testID="ten-tangle-submit-guesses" accessibilityRole="button" disabled={!allGuessed}
           style={[st.btn, { marginTop: 20 }, !allGuessed && { opacity: 0.5 }]} onPress={handleSubmitGuesses}>
@@ -319,45 +326,6 @@ export function TenTangleSession({ session }: Props) {
       </PhaseTransition>
     );
   }
-  if (phase === 'guesserGuessing') {
-    return (
-      <PhaseTransition phaseKey={phase} type="slideUp" style={st.container}>
-        <ScrollView contentContainerStyle={st.scrollPad}>
-          <Text style={[st.title, { textAlign: 'center', fontSize: 28 }]}>Your guesses</Text>
-          <Text style={[st.sub, { textAlign: 'center', marginBottom: 20 }]}>Assign a number from 1 to {maxNumber} to each actor</Text>
-          {nonGuessers.map(p => (
-            <View key={p.id} testID={`ten-tangle-row-${p.id}`}
-              style={st.guessRow}>
-              <View><Text style={st.guessName}>{p.displayName}</Text></View>
-              <View style={st.guessChoices}>
-                {Array.from({ length: maxNumber }, (_, i) => i + 1).map(n => {
-                  const sel = guesses[p.id] === n;
-                  const used = !sel && Object.values(guesses).includes(n);
-                  return (
-                    <Pressable
-                      key={n}
-                      testID={`ten-tangle-num-${p.id}-${n}`}
-                      accessibilityRole="button"
-                      onPress={() => selectNumber(p.id, n)}
-                      accessibilityLabel={`${p.displayName} · ${n}${used ? ', swap number' : ''}`}
-                      accessibilityState={{ selected: sel }}
-                      style={[st.numBtn, used && { opacity: 0.55 },
-                        sel && { backgroundColor: Colors.orange, borderColor: Colors.orange }]}>
-                      <Text style={[st.numBtnTx, sel && { color: '#fff' }]}>{n}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ))}
-          <Pressable testID="ten-tangle-submit-guesses" accessibilityRole="button" style={[st.btn, !allGuessed && { opacity: 0.4 }]} onPress={handleSubmitGuesses} disabled={!allGuessed}>
-            <Text style={st.btnTx}>Submit Guesses</Text>
-          </Pressable>
-        </ScrollView>
-      </PhaseTransition>
-    );
-  }
-
   // ═══ ROUND REVEAL ═══
   if (phase === 'roundReveal') {
     let correct = 0;
