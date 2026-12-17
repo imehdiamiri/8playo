@@ -2,6 +2,8 @@
 
 ### December 18, 2026 — Android 17 and iOS hold
 
+- Final status after staging at `9dd0da1`: the owner confirmed Play-installed device checks and requested production review. Submitted the single full rollout of 17 (1.4.0). [Play Console](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) confirmed “1 change sent for review” and “Changes in review”. Managed publishing is off. Public approval is pending.
+
 - Production AAB 1.4.0 (17) from `2497ebc13f06fa7668b0696b01cfad6469ece7b6`. `git diff 5ac08c8 HEAD -- expo` was empty. Matches [web](https://8playo.com) and the SDK 58 preview source, including the violet navigation, raised library selector, borderless cards, 19 games and 4,008 cards.
 - `eas build --platform android --profile production --non-interactive --no-wait` finished [ff775b89-4e05-4454-83f5-4a698958846a](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/ff775b89-4e05-4454-83f5-4a698958846a). 93,316,114 bytes, SHA-256 `a539db7beeeb4b86eecbd8bc4d2309d6116c096a5317668d971c06b9a13d0a21`. Verified EAS source, jarsigner signature, keytool certificate against 16, ZIP integrity and embedded UI and content markers. Reused the passing app CI for unchanged code.
 - [Google Play](https://play.google.com/apps/internaltest/4701728947947322522) confirmed “Available to internal testers” for 17. Replaced 16 in production with 17, saved in Publishing overview pending review submission and device verification. No closed test changes, public rollout or OTA. Owner chose to wait for the free iOS quota reset on January 1, 2027. No Apple submission or paid build.

@@ -2,7 +2,7 @@
 
 ## December 18, 2026 — current device test versions
 
-- Android 1.4.0 (17) is [available for internal testing](https://play.google.com/apps/internaltest/4701728947947322522). The [production change](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) also uses 17 only. Play showed “Changes not yet submitted for review” with quick checks running. Managed publishing is off. Confirm the Play-installed device checklist below before sending the full rollout for review. Do not recreate the release.
+- Android 1.4.0 (17) is [available for internal testing](https://play.google.com/apps/internaltest/4701728947947322522). The owner confirmed the device checks and requested submission. The [production change](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) is in review. Play confirmed “1 change sent for review” for “17 (1.4.0) Start full rollout”. Managed publishing is off. Public availability is pending Google approval. Do not resubmit while under review.
 - Apple 1.4.0 (19) remains a 16-game TestFlight build and a manual-release draft. Build number 20 was reserved but no IPA was created. The owner elected to wait for free Expo iOS quota on January 1, 2027. No paid upgrade. Match the Android 17 app source at `2497ebc` (same Expo tree as web `5ac08c8`), unless superseded by the owner. Check the next available build number and complete the real iPhone test and recording before App Review.
 
 ## December 16, 2026 — earlier device test versions
