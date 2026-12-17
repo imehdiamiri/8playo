@@ -10,6 +10,7 @@ export const Colors = {
   white: '#FFFFFF',
 
   // ─── Brand & accents ───
+  logoViolet: '#723BF9', // Dominant opaque violet of the 8 in 8playo-logo.png.
   blue: '#0A84FF',
   indigo: '#5E5CE6',
   purple: '#BF5AF2',

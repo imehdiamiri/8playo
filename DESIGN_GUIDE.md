@@ -53,7 +53,7 @@ Shared dialogs, alerts and general account screens await separate decisions.
 | Main copy / secondary | `#F4F7FC` / `#AAB8CD` | Instructions, player names and supporting text |
 | Primary action | `#7148D6` | White text on purple, one primary action per step |
 | Feedback | `#66D4CF` / `#FF6778` | Mint success and red error paired with a mark and text |
-| Games / Tools / Friends | `#0A84FF` / `#66D4CF` / `#FF375F` | Tab identity. Keep labels, icon lift and active shape. |
+| Games / Tools / Friends | `#723BF9` / `#66D4CF` / `#FF375F` | Games uses the logo's violet for its active disc and library selector, with a lighter label on dark surfaces. Keep labels, icon lift and active shape. |
 | Illustrated card and hero | `tileOutline` · 1 px `#626583` | Single outer stroke. Hero radius 16, tile radius 18. |
 | Category and topic | `rowOutline` · 1 px `#50536D` | Radius 18 for rows, 22 for chips. Selected topic has a white fill and dark label. |
 | Light card face | `deckOutline` · 1 px `#CFD2DF` | Radius 26. Keep front and waiting cards the same size. |

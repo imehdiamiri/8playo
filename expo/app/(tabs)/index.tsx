@@ -93,7 +93,7 @@ export default function GamesScreen() {
               <TouchableOpacity
                 testID="tab-library-games"
                 accessibilityRole="button"
-                style={[styles.libraryTab, selectedLibraryTab === 'Games' ? styles.libraryTabActive : null]}
+                style={[styles.libraryTab, selectedLibraryTab === 'Games' && styles.gamesTabActive]}
                 onPress={() => setSelectedLibraryTab('Games')}
               >
                 <IconSymbol name="gamecontroller.fill" size={14} color={selectedLibraryTab === 'Games' ? "white" : "rgba(255,255,255,0.6)"} weight="bold" />
@@ -102,7 +102,7 @@ export default function GamesScreen() {
               <TouchableOpacity
                 testID="tab-library-ideas"
                 accessibilityRole="button"
-                style={[styles.libraryTab, selectedLibraryTab === 'Ideas' ? styles.libraryTabActive : null]}
+                style={[styles.libraryTab, selectedLibraryTab === 'Ideas' && styles.ideasTabActive]}
                 onPress={() => setSelectedLibraryTab('Ideas')}
               >
                 <IconSymbol name="shippingbox.fill" size={14} color={selectedLibraryTab === 'Ideas' ? "white" : "rgba(255,255,255,0.6)"} weight="bold" />
@@ -277,8 +277,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 20,
   },
-  libraryTabActive: {
-    backgroundColor: '#0A84FF',
+  gamesTabActive: {
+    backgroundColor: Colors.logoViolet,
+  },
+  ideasTabActive: {
+    backgroundColor: Colors.blue,
   },
   libraryTabText: {
     color: 'rgba(255,255,255,0.6)',
