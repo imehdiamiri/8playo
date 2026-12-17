@@ -49,6 +49,9 @@ export const Colors = {
   glassEdgeSoft: 'rgba(255, 255, 255, 0.08)',
 };
 
+// Match the raised Games button in the library and the main tab bar.
+export const gamesGradient = ['#885AFF', Colors.logoViolet, '#5926D4'] as const;
+
 /**
  * Liquid glass tokens used by the LiquidGlass component and other surfaces.
  */

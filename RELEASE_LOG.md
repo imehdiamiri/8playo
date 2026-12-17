@@ -1,5 +1,7 @@
 # Release log
 
+- Library depth follow-up to `220b2fb`: borderless game faces press into a narrower 3 px base. The selected Games / Ideas button uses the same relief. Preserve hero and category outlines. Focused Chrome and WebKit checks verified 19 borderless tiles, Games to Ideas and back, 2 px press travel, stationary hit boxes and opening a game. Typecheck and static export passed. The 4,008-card gameplay run completed separately with 19/19 representative paths per browser (emulated devices, WebKit audio controls simulated).
+
 - Games accent follow-up to `1ba07f1`: sample the opaque violet of the logo's 8 (`#723BF9`) for the active Games disc and library button. Use lighter violet for small text. Tools, Friends and Ideas retain their colors. Typecheck, 12 tab tests, Expo web export, and the WebKit/Chrome mobile checks for both selectors and the three Couple filters passed. Android build 16 (`d66d35fc-7eab-449e-b421-9988dde7d7d2`) started on `1ba07f1` with the revised die and 4,008 cards, before the violet change.
 
 - Tools icon refinement after `b068212`: larger three-pip die, visible separation and two short writing strokes on the card. Verified both tab states and all three Couple filters again in mobile WebKit and Chrome. Android 15 (`6dca34f5-e47b-47ea-bea6-d8566d18cc2e`) was queued at `b068212` with all 4,008 cards and the preceding icon. The previous SDK 58 group was verified on both platforms with the manifest-supplied asset headers, resolving the direct download 403.

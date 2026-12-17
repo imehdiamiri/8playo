@@ -10,6 +10,9 @@ export const GAME_LIBRARY_CSS = `
   gap: 12px;
 }
 [data-testid="games-grid"] > div { min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-testid="library-tile"] { transition: transform 110ms ease-out; }
+}
 @media (min-width: 612px) {
   [data-testid="games-grid"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 }
