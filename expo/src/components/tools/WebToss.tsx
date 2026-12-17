@@ -1,47 +1,72 @@
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
-import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useToolAudio } from '@/src/hooks/useToolAudio';
 import { WebDesign } from '@/src/theme/WebDesign';
 import * as Haptics from '@/src/utils/preferredHaptics';
-import { dieFaces, landing, randomIndex, tossFrames, type TossKind } from '@/src/utils/toss';
+import { dieFaces, projectCoin, projectDie, randomIndex, tossFlight, type TossKind } from '@/src/utils/toss';
 
 const coinFaces = [
   require('@/assets/images/tools/coin-heads.webp'),
   require('@/assets/images/tools/coin-tails.webp'),
 ];
 
-function Coin() {
+function Coin({ face }: { face: number }) {
   return <>
-    {/* Nested discs keep the gold rim visible when the coin turns edge-on. */}
-    {[-2, -1, 0, 1, 2].map(z => (
-      <div key={z} className="coin-edge" style={{ transform: `translateZ(${z * 0.009}em)` }} />
-    ))}
+    <div className="coin-edge" />
+    <div className="coin-band" />
     {coinFaces.map((source, i) => (
-      <div key={i} className="coin-face" style={{ transform: `rotateX(${180 * i}deg) translateZ(0.024em)` }}>
-        <Image style={{ width: '100%', height: '100%' }} source={source} contentFit="contain" />
+      <div key={i} className="coin-face" data-up={face === i + 1}>
+        <Image style={{ width: '100%', height: '100%' }} source={source} contentFit="contain" transition={0} />
       </div>
     ))}
   </>;
 }
 
-function Die() {
-  return <>{dieFaces.map(({x, y, pips}, i) => {
-    const rotation = `rotateX(${x}deg) rotateY(${y}deg)`;
-    return (
-      <Fragment key={i}>
-        {/* A solid inner cube fills the rounded corners when changing faces. */}
-        <div className="die-core" style={{ transform: rotation + ' translateZ(.45em)' }} />
-        <div className="die-face" style={{ transform: rotation + ' translateZ(.5em)' }}>
-          {pips.map(dot => (
-            <span key={dot} style={{ left: 23 + dot % 3 * 27 + '%', top: 23 + Math.floor(dot / 3) * 27 + '%' }} />
-          ))}
-        </div>
-      </Fragment>
-    );
-  })}</>;
+function Die({ face }: { face: number }) {
+  return <>{dieFaces.map(({ pips }, i) => (
+    <div key={i} className="die-face" data-up={face === i + 1}>
+      {pips.map(dot => (
+        <span key={dot} style={{ left: 23 + dot % 3 * 27 + '%', top: 23 + Math.floor(dot / 3) * 27 + '%' }} />
+      ))}
+    </div>
+  ))}</>;
+}
+
+// WebKit can flatten nested preserve-3d layers inside buttons. Project onto
+// ordinary 2D layers instead. Cache all nodes so there are no layout reads in flight.
+function animatePiece(piece: Element, kind: TossKind, from: number, to: number, index: number) {
+  const rotor = piece.querySelector<HTMLElement>('.rotor')!;
+  const floor = piece.querySelector<HTMLElement>('.floor')!;
+  const faces = Array.from(rotor.querySelectorAll<HTMLElement>('[data-up]'));
+  const edge = rotor.querySelector<HTMLElement>('.coin-edge');
+  const band = rotor.querySelector<HTMLElement>('.coin-band');
+  const sample = tossFlight(kind, from, to, index);
+  return (progress: number) => {
+    const { x, y, z, shift, lift } = sample(progress);
+    rotor.style.transform = `translate(${shift}%, ${-lift}%) rotate(${z}deg)`;
+    floor.style.transform = `scale(${1 - lift * 0.006})`;
+    floor.style.opacity = String(0.78 - lift * 0.007);
+    if (edge && band) {
+      const { face, scale, offset, band: thickness } = projectCoin(x);
+      // The far ellipse and the connecting gold strip stay visible edge-on.
+      edge.style.transform = `translateY(${-offset}%) scaleY(${scale})`;
+      band.style.transform = `scaleY(${thickness / 100})`;
+      faces.forEach((el, i) => {
+        el.style.visibility = i + 1 === face ? 'visible' : 'hidden';
+        el.style.transform = `translateY(${offset}%) scaleY(${scale})`;
+      });
+    } else {
+      projectDie(x, y).forEach(([u, v, normal], i) => {
+        const style = faces[i].style;
+        style.visibility = normal[2] > 0.0001 ? 'visible' : 'hidden';
+        if (normal[2] <= 0.0001) return;
+        style.transform = `translate(${normal[0] * 50}%, ${normal[1] * 50}%) matrix(${u[0]},${u[1]},${v[0]},${v[1]},0,0)`;
+      });
+    }
+  };
 }
 
 export default function WebToss({ kind }: { kind: TossKind }) {
@@ -49,7 +74,7 @@ export default function WebToss({ kind }: { kind: TossKind }) {
   const { bottom } = useSafeAreaInsets();
   const audio = useToolAudio(kind);
   const stage = useRef<HTMLButtonElement>(null);
-  const active = useRef<Animation[] | null>(null);
+  const active = useRef<number | null>(null);
   const [rolling, setRolling] = useState(false);
   const [faces, setFaces] = useState([1]);
   const [hasResult, setHasResult] = useState(false);
@@ -58,61 +83,62 @@ export default function WebToss({ kind }: { kind: TossKind }) {
   const busy = coin ? 'Flipping…' : 'Rolling…';
   const action = coin ? (count === 1 ? 'Flip Coin' : 'Flip Coins') : 'Roll';
 
+  const clearFlight = useCallback(() => {
+    if (active.current !== null) cancelAnimationFrame(active.current);
+    active.current = null;
+    stage.current?.querySelectorAll('.rotor, .floor, [data-up], .coin-edge, .coin-band')
+      .forEach(el => el.removeAttribute('style'));
+  }, []);
   useFocusEffect(useCallback(() => () => {
-    active.current?.forEach(animation => animation.cancel());
-    active.current = null;
+    clearFlight();
     setRolling(false);
-  }, []));
+  }, [clearFlight]));
 
-  // Release the last compositor frame only after React commits the matching
-  // static orientation, so there is no flash of the previous outcome.
-  useLayoutEffect(() => {
-    active.current?.forEach(animation => animation.cancel());
-    active.current = null;
-  }, [faces]);
+  // Keep the final projection until React has committed the new resting face.
+  useLayoutEffect(clearFlight, [faces, clearFlight]);
 
   const changeCount = (n: number) => {
-    if (active.current || n === count) return;
+    if (active.current !== null || n === count) return;
     setFaces(previous => Array.from({length:n}, (_, i) => previous[i] ?? 1));
     setHasResult(false);
     audio.cue();
   };
 
-  async function toss() {
-    if (active.current || !stage.current) return;
+  function toss() {
+    if (active.current !== null || !stage.current) return;
     // Select each outcome once, independently of frame rate or reduced motion.
     const next = faces.map(() => randomIndex(coin ? 2 : 6) + 1);
-    const running: Animation[] = [];
-    active.current = running;
+    active.current = 0;
     const duration = coin ? 1800 : 1400;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setRolling(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     audio.begin(reduce ? 1 : duration);
-    try {
-      if (!reduce && typeof stage.current.animate === 'function') {
-        stage.current.querySelectorAll('.piece').forEach((piece, i) => {
-          const { motion, shadow } = tossFrames(kind, faces[i], next[i], i);
-          const delay = i * 35;
-          const options = { duration: duration - delay, delay, fill: 'forwards' as const };
-          running.push(piece.querySelector('.rotor')!.animate(motion, options));
-          running.push(piece.querySelector('.floor')!.animate(shadow, options));
-        });
-        await Promise.all(running.map(a => a.finished));
+    const finish = () => {
+      setFaces(next);
+      if (coin) {
+        const heads = next.filter(value => value === 1).length;
+        setStats(([h, t]) => [h + heads, t + count - heads]);
       }
-    } catch {
-      // An interrupted compositor animation must not leave the controls locked.
+      setHasResult(true);
+      setRolling(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      audio.finish();
+    };
+    if (reduce) return finish();
+    const animations = Array.from(stage.current.querySelectorAll('.piece'),
+      (piece, i) => animatePiece(piece, kind, faces[i], next[i], i));
+    const start = performance.now();
+    function tick(now: number) {
+      const elapsed = Math.max(now - start, 0);
+      if (elapsed >= duration) return finish();
+      animations.forEach((draw, i) => {
+        const delay = 35 * i;
+        draw(Math.max(0, elapsed - delay) / (duration - delay));
+      });
+      active.current = requestAnimationFrame(tick);
     }
-    if (active.current !== running) return; // Left the screen mid-toss.
-    setFaces(next);
-    if (coin) {
-      const heads = next.filter(value => value === 1).length;
-      setStats(([h, t]) => [h + heads, t + count - heads]);
-    }
-    setHasResult(true);
-    setRolling(false);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    audio.finish();
+    active.current = requestAnimationFrame(tick);
   }
 
   const coinResult = hasResult ? faces.map(f => f === 1 ? 'Heads' : 'Tails').join(' · ') : 'Tap to flip';
@@ -142,13 +168,11 @@ export default function WebToss({ kind }: { kind: TossKind }) {
         aria-label={action} onClick={toss}>
         <div className={`pieces ${kind} count-${count}`} aria-hidden="true">
           {faces.map((face,i) => {
-            const { x, y } = landing(kind, face);
             return (
               <div key={i} className="piece">
                 <div className="floor" />
-                <div data-testid={`${kind}-motion-${i}`} data-face={face} className="rotor"
-                  style={{transform:`rotateX(${x}deg) rotateY(${y}deg)`}}>
-                  {coin ? <Coin /> : <Die />}
+                <div data-testid={`${kind}-motion-${i}`} data-face={face} className="rotor">
+                  {coin ? <Coin face={face} /> : <Die face={face} />}
                 </div>
               </div>
             );
@@ -199,21 +223,23 @@ const css = `
 .web-toss .result span + b { font:44px Viral-Black,system-ui; color:${WebDesign.accent} }
 .web-toss .stage { flex:1; min-height:146px; container-type:size;
   background:radial-gradient(ellipse closest-side, #251B3680, transparent) }
-.web-toss .pieces { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.74em;
-  font-size:100px; font-size:min(202px,58cqw,52cqh); padding-top:.25em }
-.web-toss .pieces.dice.count-2 { font-size:min(146px,28cqw,51cqh) }
-.web-toss .pieces.dice:is(.count-3,.count-4) { font-size:min(125px,28cqw,26cqh); width:2.8em }
+.web-toss .pieces { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.82em;
+  font-size:100px; font-size:min(202px,54cqw,40cqh); padding-top:.68em }
+.web-toss .pieces.dice.count-2 { font-size:min(146px,27cqw,40cqh) }
+.web-toss .pieces.dice:is(.count-3,.count-4) { font-size:min(125px,27cqw,23cqh); width:2.9em }
 .web-toss .pieces.coin { font-size:min(245px,66cqw,48cqh); padding-top:.82em; gap:.16em }
 .web-toss .pieces.coin.count-2 { font-size:min(190px,42cqw,48cqh) }
-.web-toss .piece { width:1em; height:1em; position:relative; perspective:6em }
-.web-toss .rotor { position:absolute; inset:0; transform-style:preserve-3d }
+.web-toss .piece { width:1em; height:1em; position:relative }
+.web-toss .rotor { position:absolute; inset:0 }
 .web-toss .floor { position:absolute; width:116%; height:17%; left:-8%; bottom:-10%; border-radius:50%;
   background:radial-gradient(ellipse closest-side,black 20%,transparent); opacity:.78 }
-.web-toss .coin-edge,.web-toss .coin-face { position:absolute; inset:0; border-radius:50%; overflow:hidden }
-.web-toss .coin-edge { inset:2%; background:linear-gradient(105deg,#955317,#FFDF8B,#8F4405,#FFCB4E) }
-.web-toss .coin-face { backface-visibility:hidden }
-.web-toss .die-core { position:absolute; inset:4.9%; background:#DFD4BF; backface-visibility:hidden }
-.web-toss .die-face { position:absolute; inset:0; border-radius:12%; backface-visibility:hidden;
+.web-toss [data-up=false] { visibility:hidden }
+.web-toss .coin-edge,.web-toss .coin-band,.web-toss .coin-face { position:absolute; inset:0;
+  border-radius:50%; overflow:hidden; background:linear-gradient(105deg,#955317,#FFDF8B,#8F4405,#FFCB4E) }
+.web-toss .coin-band { border-radius:3%; transform:scaleY(0);
+  background:repeating-linear-gradient(90deg,#fff3 0 1px,#4c230633 1px 3px),
+    linear-gradient(90deg,#A05913,#FFE294 26%,#C57B14 53%,#FFDD7A 78%,#8F4405) }
+.web-toss .die-face { position:absolute; inset:0; border-radius:10%;
   background:linear-gradient(140deg,#FFF,#DCD6FF);
   box-shadow:inset .012em .018em .024em #FFFDF4, inset -.018em -.024em .04em #9C876999,
     0 0 .01em .004em #C6B79F }
