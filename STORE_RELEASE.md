@@ -1,6 +1,11 @@
 # 8Playo store publication
 
-## December 16, 2026 — current device test versions
+## December 18, 2026 — current device test versions
+
+- Android 1.4.0 (16) is [available for internal testing](https://play.google.com/apps/internaltest/4701728947947322522) to the existing one-person 8Playo Internal QA list. The production draft is saved and was previewed only. Closed testing is unchanged. This AAB includes 19 games, 4,008 cards and the larger die with a card. It predates the violet Games button and borderless raised library at `5ac08c8`. Verify a Play-installed copy against the checklist below before public rollout. Include the new library UI in the next store build.
+- Apple 1.4.0 (19) remains a 16-game TestFlight build and a manual-release draft. Build number 20 was reserved but no IPA was created. The Expo free iOS build limit resets January 1, 2027. Use [the Mac build instructions](MAC_SETUP.md) to continue locally without waiting. Check the next available build number and complete the real iPhone test and recording before App Review.
+
+## December 16, 2026 — earlier device test versions
 
 - iOS 1.4.0 (19) is assigned to 8Playo Internal QA in TestFlight and saved in [the distribution draft](https://appstoreconnect.apple.com/apps/6825284815/distribution/ios/version/inflight). Open online and relaunch for the `a0afe63` fixes. Keep manual release. Complete the physical-device and review evidence checklist below before submitting.
 - Android 1.4.0 (11) is available to the designated internal tester on Google Play. The production track is inactive and closed testing is unchanged. Test the Play installation and include `a0afe63` or later in the next candidate. The embedded build contains the approved UI but predates the two navigation and step-count fixes.
