@@ -1,5 +1,6 @@
 
 import { EXPANSION_CARDS } from '../content/cardExpansion';
+import { CONVERSATION_CARDS } from '../content/conversationCards';
 import { RELATIONSHIP_DISCUSSION_CARDS } from '../content/cardsRelationshipDiscussion';
 
 export enum CardCategory {
@@ -19,6 +20,8 @@ export enum CardSubtype {
   Starters = 'starters',
   Personal = 'personal',
   Discussion = 'discussion',
+  Psychology = 'psychology',
+  Relationships = 'relationships',
   Truth = 'truth',
   Explainguess = 'explainGuess',
   Icebreaker = 'icebreaker',
@@ -137,7 +140,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'act-51', category: CardCategory.Act, subtype: CardSubtype.Dare, text: "Do your best runway walk across the room", isSpicy: false },
   { id: 'act-52', category: CardCategory.Act, subtype: CardSubtype.Dare, text: "Talk in a dramatic voice until your next turn", isSpicy: false },
   { id: 'act-53', category: CardCategory.Act, subtype: CardSubtype.Dare, text: "Pretend to call a penguin and say hello", isSpicy: false },
-  { id: 'act-54', category: CardCategory.Act, subtype: CardSubtype.Dare, text: "Speak with an accent for the next 30 seconds", isSpicy: false },
+  { id: 'act-54', category: CardCategory.Act, subtype: CardSubtype.Dare, text: "Narrate the next 30 seconds like a sports commentator.", isSpicy: false },
   { id: 'act-55', category: CardCategory.Act, subtype: CardSubtype.Dare, text: "Give a five-second cheer for an imaginary team", isSpicy: false },
   { id: 'act-56', category: CardCategory.Act, subtype: CardSubtype.Dare, text: "Act out an emoji of your choice", isSpicy: false },
   { id: 'act-57', category: CardCategory.Act, subtype: CardSubtype.Dare, text: "Do an impression of the player across from you", isSpicy: false },
@@ -348,7 +351,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'challenges-386', category: CardCategory.Challenges, subtype: CardSubtype.Speech, text: "Reply to every question with exactly three words", isSpicy: false },
   { id: 'challenges-387', category: CardCategory.Challenges, subtype: CardSubtype.Speech, text: "Speak only in very long and slow sentences for 1 minute", isSpicy: false },
   { id: 'challenges-388', category: CardCategory.Challenges, subtype: CardSubtype.Speech, text: "Speak only in hashtags for 30 seconds", isSpicy: false },
-  { id: 'challenges-389', category: CardCategory.Challenges, subtype: CardSubtype.Speech, text: "Use a British accent for the next 2 minutes", isSpicy: false },
+  { id: 'challenges-389', category: CardCategory.Challenges, subtype: CardSubtype.Speech, text: "For two minutes, turn every reply into a weather forecast.", isSpicy: false },
   { id: 'challenges-410', category: CardCategory.Challenges, subtype: CardSubtype.Behavior, text: "Do not laugh for 1 minute", isSpicy: false },
   { id: 'challenges-411', category: CardCategory.Challenges, subtype: CardSubtype.Behavior, text: "Use only one hand until your next turn", isSpicy: false },
   { id: 'challenges-412', category: CardCategory.Challenges, subtype: CardSubtype.Behavior, text: "Keep a serious face for 30 seconds while we try to break you", isSpicy: false },
@@ -434,7 +437,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'penalty-528', category: CardCategory.Penalty, subtype: CardSubtype.Penaltyfunny, text: "Do your worst beatbox for 10 seconds", isSpicy: false },
   { id: 'penalty-529', category: CardCategory.Penalty, subtype: CardSubtype.Penaltyfunny, text: "Whisper a sentence and sing the last word", isSpicy: false },
   { id: 'penalty-550', category: CardCategory.Penalty, subtype: CardSubtype.Embarrassing, text: "Choose a silly nickname for yourself if you like", isSpicy: false },
-  { id: 'penalty-551', category: CardCategory.Penalty, subtype: CardSubtype.Embarrassing, text: "Speak with an accent until your next turn", isSpicy: false },
+  { id: 'penalty-551', category: CardCategory.Penalty, subtype: CardSubtype.Embarrassing, text: "Until your next turn, speak like a robot running out of power.", isSpicy: false },
   { id: 'penalty-552', category: CardCategory.Penalty, subtype: CardSubtype.Embarrassing, text: "Give yourself a dramatic wrestler style introduction", isSpicy: false },
   { id: 'penalty-553', category: CardCategory.Penalty, subtype: CardSubtype.Embarrassing, text: "Describe your day with one imaginary emoji", isSpicy: false },
   { id: 'penalty-554', category: CardCategory.Penalty, subtype: CardSubtype.Embarrassing, text: "Describe a profile picture for a cat detective", isSpicy: false },
@@ -954,7 +957,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'added-talk-gen-57', category: CardCategory.Talk, subtype: CardSubtype.Personal, text: "What is your absolute favorite memory with the person sitting to your right?", isSpicy: false },
   { id: 'added-talk-gen-58', category: CardCategory.Talk, subtype: CardSubtype.Personal, text: "When was the last time you laughed so hard that your stomach hurt?", isSpicy: false },
   { id: 'added-talk-gen-59', category: CardCategory.Talk, subtype: CardSubtype.Personal, text: "What is one goal you want to achieve before this year ends?", isSpicy: false },
-  { id: 'added-talk-gen-60', category: CardCategory.Talk, subtype: CardSubtype.Personal, text: "What is your favorite story about how you met one of your closest friends?", isSpicy: false },
+  { id: 'added-talk-gen-60', category: CardCategory.Talk, subtype: CardSubtype.Personal, text: "Which friend did you meet in the most unusual way? What happened?", isSpicy: false },
   { id: 'added-talk-gen-61', category: CardCategory.Talk, subtype: CardSubtype.Personal, text: "What is a talent of yours that you rarely get to show off?", isSpicy: false },
   { id: 'added-talk-gen-62', category: CardCategory.Talk, subtype: CardSubtype.Personal, text: "What is one thing you bought recently that brought you genuine joy?", isSpicy: false },
   { id: 'added-talk-gen-63', category: CardCategory.Talk, subtype: CardSubtype.Personal, text: "What is the most peaceful place you have ever been to?", isSpicy: false },
@@ -1150,4 +1153,4 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'added-mlt-10', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "become the CEO of a multi-billion dollar startup", isSpicy: false },
 ] as any as PartyCard[]);
 
-export const ALL_CARDS: PartyCard[] = [...ORIGINAL_CARDS, ...EXPANSION_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS];
+export const ALL_CARDS: PartyCard[] = [...ORIGINAL_CARDS, ...EXPANSION_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS, ...CONVERSATION_CARDS];

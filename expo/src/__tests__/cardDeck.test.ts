@@ -1,6 +1,14 @@
 import { CardDeckPicker, shuffleCardDeck } from '../utils/cardDeck';
 
 const cards = ['a', 'b', 'c'].map(id => ({ id }));
+test('separates repeated situations and prompts without losing favourites or changing the opener', () => {
+  for (const prefix of ['deck26-mind', 'relationships-20260907']) {
+    const deck = ['1-1', '1-2', '2-1', '2-2'].map(pair => ({ id: prefix + '-' + pair }));
+    const dealt = shuffleCardDeck(deck, '', () => 0.9999);
+    expect(dealt.slice(0, 2)).toEqual([deck[0], deck[3]]);
+    expect(new Set(dealt)).toEqual(new Set(deck));
+  }
+});
 function storage() {
   const values = new Map<string, string>();
   return {

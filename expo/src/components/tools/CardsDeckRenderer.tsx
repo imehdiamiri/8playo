@@ -115,7 +115,11 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
   }, [categoryId, customCards, favoriteIds]);
 
   const availableSubtypes = useMemo(
-    () => Array.from(new Set(categoryCards.map(c => c.subtype))),
+    () => {
+      const topics = new Set(categoryCards.map(c => c.subtype));
+      const featured = [CardSubtype.Psychology, CardSubtype.Relationships];
+      return [...featured.filter(topic => topics.delete(topic)), ...topics];
+    },
     [categoryCards]
   );
 

@@ -14,13 +14,39 @@ interface Storage {
   setItem(key: string, value: string): Promise<unknown>;
 }
 
-/** A fresh fair shuffle, excluding the previous opener when alternatives exist. */
+// Keep whole cards intact, including their translations and favourite IDs.
+// In a topic made from situation/question pairs, spread both halves out.
+function spacePrompts(deck: Identified[]) {
+  const parts = deck.map(card => /^(deck26-[a-z]+|relationships-20260907)-(\d+)-(\d+)$/.exec(card.id));
+  for (let i = 1; i < deck.length; i++) {
+    if (!parts[i]) continue;
+    for (let j = i; j < Math.min(i + 16, deck.length); j++) {
+      const next = parts[j];
+      let similar = false;
+      for (let k = i - 1; next && k >= Math.max(0, i - 3); k--) {
+        const last = parts[k];
+        if (last && last[1] === next[1] && (last[2] === next[2] || last[3] === next[3])) {
+          similar = true;
+          break;
+        }
+      }
+      if (!similar) {
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+        [parts[i], parts[j]] = [parts[j], parts[i]];
+        break;
+      }
+    }
+  }
+}
+
+/** Shuffle, excluding the previous opener when alternatives exist. */
 export function shuffleCardDeck<T extends Identified>(cards: readonly T[], previous = '', random = Math.random): T[] {
   const result = shuffled(cards, random);
   if (result.length > 1 && result[0].id === previous) {
     const index = 1 + Math.floor(random() * (result.length - 1));
     [result[0], result[index]] = [result[index], result[0]];
   }
+  spacePrompts(result);
   return result;
 }
 

@@ -1,45 +1,45 @@
 {
-  "In this specific situation, what compromise could respect both sides?": {
-    "fa": "در همین موقعیت، چه راه‌حلی می‌تواند خواسته‌ها و نیازهای هر دو طرف را در نظر بگیرد؟",
-    "tr": "Bu özel durumda, hangi uzlaşma iki tarafın da istek ve ihtiyaçlarına saygı gösterebilir?",
-    "de": "Welcher Kompromiss könnte in genau dieser Situation die Wünsche und Bedürfnisse beider Seiten berücksichtigen?",
-    "fr": "Dans cette situation précise, quel compromis pourrait respecter les attentes et les besoins des deux parties ?",
-    "ar": "في هذا الموقف تحديداً، ما الحل الوسط الذي يمكن أن يراعي رغبات الطرفين واحتياجاتهما؟"
+  "What would a fair compromise look like here?": {
+    "fa": "چه راه‌حلی به نظرت برای هر دو طرف منصفانه‌ست؟",
+    "tr": "Sence ikisi için de adil bir orta yol ne olur?",
+    "de": "Wie sähe hier ein fairer Kompromiss aus?",
+    "fr": "Quel compromis serait juste pour les deux ?",
+    "ar": "ما الحل الوسط العادل للطرفين هنا؟"
   },
-  "Which expectation or behavior here is fair, and which one goes too far?": {
-    "fa": "در این موقعیت، کدام انتظار یا رفتار منصفانه است و کدام‌یک از حد می‌گذرد؟",
-    "tr": "Bu durumda hangi beklenti veya davranış adil, hangisi sınırı aşıyor?",
-    "de": "Welche Erwartung oder welches Verhalten ist hier fair, und was geht zu weit?",
-    "fr": "Dans cette situation, quelle attente ou quel comportement est juste, et lequel va trop loin ?",
-    "ar": "في هذا الموقف، أي توقّع أو تصرّف يُعدّ منصفاً، وأيّهما يتجاوز الحد؟"
+  "Where would you draw the line, and why?": {
+    "fa": "تو کجا مرز می‌ذاری و چرا؟",
+    "tr": "Sen nerede sınır çizerdin, neden?",
+    "de": "Wo würdest du die Grenze ziehen und warum?",
+    "fr": "Où poserais-tu la limite et pourquoi ?",
+    "ar": "أين تضع حدودك هنا، ولماذا؟"
   },
-  "What should each person say clearly before either of them makes a decision?": {
-    "fa": "هر طرف باید پیش از تصمیم‌گیری، چه چیزی را روشن و بدون ابهام بیان کند؟",
-    "tr": "Bir karar verilmeden önce her iki taraf da neyi açık ve net biçimde söylemeli?",
-    "de": "Was sollte jede beteiligte Person klar aussprechen, bevor eine Entscheidung fällt?",
-    "fr": "Que devrait exprimer clairement chaque personne avant qu’une décision soit prise ?",
-    "ar": "ما الذي ينبغي لكل طرف أن يوضّحه بصراحة قبل اتخاذ أي قرار؟"
+  "What is the one thing each person needs to hear?": {
+    "fa": "هر کدوم از طرف مقابل چه حرفی باید بشنوه؟",
+    "tr": "İkisinin de karşı taraftan duymaya ihtiyacı olan şey ne?",
+    "de": "Was müssen beide jeweils vom anderen hören?",
+    "fr": "Quelle phrase chacun a-t-il besoin d’entendre de l’autre ?",
+    "ar": "ما الشيء الذي يحتاج كل منهما إلى سماعه من الآخر؟"
   },
-  "What boundary or shared rule could prevent this problem from happening again?": {
-    "fa": "توافق بر سر چه مرز یا قانون مشترکی می‌تواند از تکرار این مشکل جلوگیری کند؟",
-    "tr": "Hangi sınır veya ortak kural üzerinde anlaşmak bu sorunun tekrarlanmasını önleyebilir?",
-    "de": "Welche Grenze oder gemeinsame Regel könnte verhindern, dass dieses Problem erneut entsteht?",
-    "fr": "Quelle limite ou règle commune pourrait empêcher que ce problème se reproduise ?",
-    "ar": "ما الحد أو القاعدة المشتركة التي يمكن أن تمنع تكرار هذه المشكلة؟"
+  "What could they agree to try for just one week?": {
+    "fa": "برای یک هفته چه قراری می‌تونن با هم بذارن و امتحانش کنن؟",
+    "tr": "Sadece bir haftalığına neyi birlikte denemeye karar verebilirler?",
+    "de": "Was könnten die beiden für eine Woche vereinbaren und ausprobieren?",
+    "fr": "Que pourraient-ils décider d’essayer pendant une semaine ?",
+    "ar": "ما الذي يمكن أن يتفقا على تجربته لأسبوع واحد؟"
   },
-  "What would you need to know before deciding whose response is more reasonable?": {
-    "fa": "پیش از اینکه بگویی واکنش کدام طرف منطقی‌تر است، به دانستن چه اطلاعاتی نیاز داری؟",
-    "tr": "Hangi tarafın tepkisinin daha makul olduğuna karar vermeden önce neyi bilmen gerekir?",
-    "de": "Was müsstest du wissen, bevor du entscheidest, wessen Reaktion nachvollziehbarer ist?",
-    "fr": "Que faudrait-il savoir avant de décider quelle réaction est la plus raisonnable ?",
-    "ar": "ما الذي تحتاج إلى معرفته قبل أن تقرر أيّ رد فعل هو الأكثر منطقية؟"
+  "Whose side did you take first? How would you defend the other side now?": {
+    "fa": "اول طرف کی رو گرفتی؟ حالا از اون یکی چطور دفاع می‌کنی؟",
+    "tr": "Önce kimin tarafını tuttun? Şimdi diğer tarafı nasıl savunursun?",
+    "de": "Auf wessen Seite warst du zuerst? Wie würdest du die andere Seite verteidigen?",
+    "fr": "De quel côté étais-tu au départ ? Comment défendrais-tu l’autre point de vue ?",
+    "ar": "إلى جانب من وقفت أولًا؟ كيف تدافع عن الطرف الآخر الآن؟"
   },
-  "If nothing changes, can this conflict still be resolved, or will staying connected hurt the people involved? Why?": {
-    "fa": "اگر هیچ‌چیز تغییر نکند، آیا این اختلاف هنوز قابل‌حل است یا ادامهٔ این ارتباط به افراد درگیر آسیب می‌زند؟ چرا؟",
-    "tr": "Hiçbir şey değişmezse bu çatışma yine de çözülebilir mi, yoksa ilişkinin sürmesi taraflara zarar mı verir? Neden?",
-    "de": "Wenn sich nichts ändert: Lässt sich dieser Konflikt noch lösen, oder schadet der weitere Kontakt den Beteiligten? Warum?",
-    "fr": "Si rien ne change, ce conflit peut-il encore être résolu, ou le maintien de ce lien fera-t-il du mal aux personnes concernées ? Pourquoi ?",
-    "ar": "إذا لم يتغيّر شيء، فهل ما زال من الممكن حل هذا الخلاف، أم أن استمرار العلاقة سيؤذي الأشخاص المعنيين؟ ولماذا؟"
+  "What might happen in six months if they never talk about this?": {
+    "fa": "اگه درباره‌ش حرف نزنن، شش ماه دیگه چه اتفاقی می‌افته؟",
+    "tr": "Bunu hiç konuşmazlarsa altı ay sonra ne olabilir?",
+    "de": "Was könnte in sechs Monaten passieren, wenn sie nie darüber reden?",
+    "fr": "Que risque-t-il de se passer dans six mois s’ils n’en parlent jamais ?",
+    "ar": "ماذا قد يحدث بعد ستة أشهر إذا لم يتحدثا عن هذا أبدًا؟"
   },
   "A bad haircut": {
     "fa": "مدل موی افتضاح"
@@ -545,8 +545,12 @@
     "fr": "Fais semblant de téléphoner à un pingouin et dis-lui bonjour.",
     "ar": "تظاهر بأنك تتصل ببطريق وألقِ عليه التحية."
   },
-  "Speak with an accent for the next 30 seconds": {
-    "fa": "۳۰ ثانیه با یک لهجه حرف بزن."
+  "Narrate the next 30 seconds like a sports commentator.": {
+    "fa": "تا ۳۰ ثانیه هر اتفاقی می‌افته مثل گزارشگر مسابقه تعریف کن.",
+    "tr": "Önümüzdeki 30 saniyeyi spor spikeri gibi anlat.",
+    "de": "Kommentiere die nächsten 30 Sekunden wie bei einer Sportübertragung.",
+    "fr": "Commente les 30 prochaines secondes comme un match de sport.",
+    "ar": "علّق على ما يحدث في الثلاثين ثانية القادمة كأنك معلّق رياضي."
   },
   "Give a five-second cheer for an imaginary team": {
     "fa": "پنج ثانیه یک تیم خیالی را تشویق کن.",
@@ -1204,8 +1208,12 @@
   "Speak only in hashtags for 30 seconds": {
     "fa": "۳۰ ثانیه فقط با هشتگ حرف بزن."
   },
-  "Use a British accent for the next 2 minutes": {
-    "fa": "دو دقیقه با لهجهٔ بریتانیایی حرف بزن."
+  "For two minutes, turn every reply into a weather forecast.": {
+    "fa": "تا دو دقیقه هر جوابی می‌دی به شکل پیش‌بینی هوا بگو.",
+    "tr": "İki dakika boyunca her cevabını hava tahmini gibi ver.",
+    "de": "Formuliere zwei Minuten lang jede Antwort wie eine Wettervorhersage.",
+    "fr": "Pendant deux minutes, donne chaque réponse comme un bulletin météo.",
+    "ar": "لدقيقتين، قدّم كل إجابة على شكل نشرة جوية."
   },
   "Do not laugh for 1 minute": {
     "fa": "یک دقیقه نخند."
@@ -1463,8 +1471,12 @@
     "fr": "Si tu veux, choisis-toi un surnom amusant.",
     "ar": "اختر لنفسك لقبًا طريفًا إن أردت."
   },
-  "Speak with an accent until your next turn": {
-    "fa": "تا نوبت بعدی‌ات با یک لهجه حرف بزن."
+  "Until your next turn, speak like a robot running out of power.": {
+    "fa": "تا نوبت بعدی مثل رباتی حرف بزن که شارژش داره تموم می‌شه.",
+    "tr": "Sıran tekrar gelene kadar pili biten bir robot gibi konuş.",
+    "de": "Sprich bis zu deinem nächsten Zug wie ein Roboter mit fast leerem Akku.",
+    "fr": "Jusqu’à ton prochain tour, parle comme un robot à court de batterie.",
+    "ar": "حتى دورك التالي، تكلّم كأنك روبوت توشك بطاريته على النفاد."
   },
   "Give yourself a dramatic wrestler style introduction": {
     "fa": "مثل یک کشتی‌گیر حرفه‌ای، خودت را با اغراق و هیجان معرفی کن."
@@ -3005,8 +3017,12 @@
   "What is one goal you want to achieve before this year ends?": {
     "fa": "می‌خواهی قبل از پایان امسال به کدام هدف برسی؟"
   },
-  "What is your favorite story about how you met one of your closest friends?": {
-    "fa": "داستانِ آشنایی با کدام دوست صمیمی‌ات را بیشتر از همه دوست داری؟ تعریفش کن."
+  "Which friend did you meet in the most unusual way? What happened?": {
+    "fa": "با کدوم دوستت عجیب‌تر از همه آشنا شدی؟ ماجرا چی بود؟",
+    "tr": "Hangi arkadaşınla en sıra dışı şekilde tanıştın? Ne oldu?",
+    "de": "Welchen Freund hast du auf die ungewöhnlichste Art kennengelernt? Wie kam es dazu?",
+    "fr": "Quelle est ta rencontre la plus insolite avec un ami ? Que s’est-il passé ?",
+    "ar": "مَن مِن أصدقائك تعرّفت عليه بأغرب طريقة؟ ماذا حدث؟"
   },
   "What is a talent of yours that you rarely get to show off?": {
     "fa": "کدام استعدادت را به‌ندرت فرصت می‌کنی نشان بدهی؟"
@@ -5535,8 +5551,12 @@
   "Which thing do you prefer learning by trying rather than reading?": {
     "fa": "ترجیح می‌دهی چه چیزی را با امتحان کردن یاد بگیری نه با خواندن؟"
   },
-  "What is an example of someone making you feel included?": {
-    "fa": "یک نمونه بگو که کسی باعث شده حس کنی عضوی از جمع هستی."
+  "When did someone make you feel part of a group? What did they do?": {
+    "fa": "کی حس کردی واقعاً جزئی از جمعی؟ چه کسی چه کاری برات کرد؟",
+    "tr": "Ne zaman biri sana grubun bir parçası olduğunu hissettirdi? Ne yaptı?",
+    "de": "Wann hat dir jemand das Gefühl gegeben, dazuzugehören? Was hat die Person getan?",
+    "fr": "Quand quelqu’un t’a-t-il fait sentir que tu faisais partie du groupe ? Qu’a-t-il fait ?",
+    "ar": "متى أشعرك أحد بأنك جزء من المجموعة؟ ماذا فعل؟"
   },
   "Which personal project would you enjoy finishing just for yourself?": {
     "fa": "از تمام کردنِ کدام پروژهٔ شخصی، فقط برای دل خودت، لذت می‌بری؟"
@@ -5859,8 +5879,12 @@
   "Which everyday object would you be reluctant to lend?": {
     "fa": "قرض دادنِ کدام وسیلهٔ روزمره برایت سخت است؟"
   },
-  "What is something you tried because you thought how hard can it be?": {
-    "fa": "چه کاری را با این فکر امتحان کردی که «مگر چقدر می‌تواند سخت باشد؟»"
+  "What looked easy until you tried it yourself?": {
+    "fa": "چی به نظرت آسون می‌اومد تا وقتی که خودت امتحانش کردی؟",
+    "tr": "Kendin deneyene kadar sana kolay görünen şey neydi?",
+    "de": "Was sah einfach aus, bis du es selbst ausprobiert hast?",
+    "fr": "Qu’est-ce qui te semblait facile avant de l’essayer toi-même ?",
+    "ar": "ما الذي بدا لك سهلًا حتى جرّبته بنفسك؟"
   },
   "Which small success from today deserves a cheerful announcement?": {
     "fa": "کدام موفقیتِ کوچکِ امروزت سزاوارِ اعلامی شاد است؟"
