@@ -89,11 +89,11 @@ function WebColorMixer({ color, round, dragging, children, submit }: {
 }) {
   const [area, setArea] = useState({ width: 390, height: 600 });
   const landscape = area.width >= 560 && area.height < 420;
-  const compact = area.height < 530;
+  const compact = area.height < 570;
   // Keep full-width drag tracks even on the smallest portrait screens.
-  const reserved = compact ? 348 : 402;
-  const swatch = Math.max(78, Math.min(210, area.height - reserved));
-  const controls = <View style={[web.controls, compact && { gap: 6, paddingVertical: 8 }]}>
+  const reserved = compact ? 352 : 420;
+  const swatch = Math.max(78, Math.min(240, area.height - reserved));
+  const controls = <View style={[web.controls, compact && { gap: 6, paddingVertical: 0 }]}>
     {children}
   </View>;
   const action = <GameActionButton testID="color-match-submit-button" onPress={submit} />;
@@ -106,7 +106,7 @@ function WebColorMixer({ color, round, dragging, children, submit }: {
         <View style={{ flex: 1, gap: WebDesign.actionGap }}>{preview}{action}</View>
         <View style={{ flex: 1.6 }}>{controls}</View>
       </> : <>
-        {round && !compact && <Text style={web.mixLabel}>Mix from memory · Round {round}</Text>}
+          {!compact && <Text style={web.mixLabel}>MIX FROM MEMORY{round ? '  ·  ' + round : ''}</Text>}
         {preview}
         {controls}
         <View style={{ marginTop: WebDesign.actionGap - 12 }}>{action}</View>
@@ -555,9 +555,9 @@ export function ColorMatchSession({ session }: Props) {
 const web = StyleSheet.create({
   mixerFrame: { flexGrow: 1, justifyContent: 'center', padding: 16 },
   mixer: { width: '100%', maxWidth: 460, alignSelf: 'center', gap: 12 },
-  mixLabel: { color: '#B9ACF9', fontFamily: 'Viral-Bold', fontSize: 16, textAlign: 'center' },
+  mixLabel: { color: '#9CD3FF', fontFamily: 'Viral-Bold', fontSize: 14, letterSpacing: 1.6, textAlign: 'center' },
   mixSwatch: { borderRadius: 22, borderColor: '#FFFFFF36', borderWidth: 1 },
-  controls: { ...WebDesign.panel, backgroundColor: '#1B2030', paddingHorizontal: 12, paddingVertical: 16, gap: 12 },
+  controls: { paddingVertical: 0, gap: 12 },
   result: { padding: 0, gap: 8 },
   meter: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   meterText: { position: 'absolute', top: '16%', bottom: 0, justifyContent: 'center', alignItems: 'center', gap: 2 },

@@ -32,7 +32,7 @@ function WebTarget({ preview, number }: { preview: boolean; number: number }) {
   return (
     <View testID="tap-prompt" style={st.prompt} accessibilityLiveRegion="polite">
       {preview ? <Text style={st.memoLabel}>Memorize the numbers</Text> : <>
-        <Text style={st.promptLabel}>Next</Text>
+        <Text style={st.promptLabel}>Find number</Text>
         <View style={st.target}>
           <Text testID="tap-next-number" style={st.targetNumber}>{number}</Text>
         </View>
@@ -900,9 +900,9 @@ const st = StyleSheet.create({
   hideNumbers: { ...WebDesign.action, borderColor: '#9A79FA', borderWidth: 1, width: '90%', maxWidth: 400,
     alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginTop: 12, paddingVertical: 12 },
   hideText: { color: '#FFF', fontSize: 17, textAlign: 'center', fontFamily: 'Viral-Black' },
-  promptLabel: { color: '#F4F7FC', fontFamily: 'Viral-Bold', fontSize: 18 },
-  target: { minWidth: 48, height: 40, paddingHorizontal: 8, borderRadius: 12, backgroundColor: WebDesign.primary, justifyContent: 'center' },
-  targetNumber: { ...WebDesign.numbers, color: '#FFF', fontSize: 26, fontFamily: 'Viral-Black', textAlign: 'center' },
+  promptLabel: { color: '#D9D1F6', fontFamily: 'Viral-Bold', fontSize: 18 },
+  target: { minWidth: 54, height: 56, justifyContent: 'center' },
+  targetNumber: { ...WebDesign.numbers, color: '#C0A4FF', fontSize: 44, fontFamily: 'Viral-Black', textAlign: 'center' },
   sideStats: { position: 'absolute', left: 16, top: 8, width: 112, paddingHorizontal: 0, flexDirection: 'column', height: 208 },
   webGiveUp: { minHeight: WebDesign.touchSize, marginTop: 12, marginHorizontal: 0, width: '90%', maxWidth: 400 },
   sideGiveUp: { position: 'absolute', right: 16, width: 112, top: '40%', marginTop: 0 },

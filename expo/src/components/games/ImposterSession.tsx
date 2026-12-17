@@ -6,7 +6,7 @@ import { isWeb } from '@/src/utils/platform';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { getImposterOutcome } from '@/src/utils/imposterOutcome';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import * as Haptics from '@/src/utils/safeHaptics';
@@ -30,8 +30,8 @@ function getPlayerColor(index: number) {
   return COLORS[index % COLORS.length];
 }
 
-function PrivateRole({ name, next, word, category, onPass }: {
-  name: string; next?: string; word: string; category: string; onPass: () => void;
+function PrivateRole({ name, position, next, word, category, onPass }: {
+  position: string; name: string; next?: string; word: string; category: string; onPass: () => void;
 }) {
   const [holding, setHolding] = useState(false);
   const [seen, setSeen] = useState(false);
@@ -46,20 +46,29 @@ function PrivateRole({ name, next, word, category, onPass }: {
       document.removeEventListener('visibilitychange', hide);
     };
   }, []);
-  return <View style={styles.privacy}>
-    <ScrollView style={styles.rolePanel} contentContainerStyle={styles.privateBody}>
+  const { height, width } = useWindowDimensions();
+  const compact = height < 660;
+  const side = height < 460 && width >= 520;
+  return <View style={[styles.privacy, compact && { paddingVertical: 6, gap: 8 },
+    side && { flexDirection: 'row', maxWidth: 820 }]}>
+    <ScrollView style={styles.rolePanel} contentContainerStyle={[styles.privateBody, compact && { padding: 8, gap: 6 }]}>
       {holding ? <>
         <Text style={styles.privateTag}>{word ? 'SECRET WORD' : 'YOUR ROLE'}</Text>
         <Text style={styles.privateTitle} testID="imposter-role" accessibilityLiveRegion="polite">{word || 'Imposter'}</Text>
         <Text style={styles.privateHint}>{word ? 'Give one clue without saying it.' : 'Blend in. Listen for clues.'}</Text>
       </> : <>
-        <Text style={styles.privateTag}>For {name} only</Text>
-        <IconSymbol name="eye.fill" size={60} color="#FFAD9A" />
-        <Text style={styles.privateTitle}>Find out your role</Text>
-        <Text style={styles.privateHint}>Make sure no one else is looking.</Text>
+          <Text style={styles.privateTag}>PRIVATE CARD · {position}</Text>
+          <View style={{ padding: compact ? 7 : 18, borderRadius: 48, backgroundColor: '#432F39' }}>
+            <svg aria-hidden="true" width={compact ? 28 : 44} height={compact ? 28 : 44} viewBox="0 0 24 24" fill="none" stroke="#FFAD9A" strokeWidth="2">
+              <rect x="4" y="10" width="16" height="12" rx="4"/><path d="M7 10V7a5 5 0 0110 0v3M12 14v4"/>
+            </svg>
+          </View>
+          <Text style={styles.privateTitle}>{name}</Text>
+          {!side && <Text style={styles.privateHint}>Keep this private. Release to hide.</Text>}
       </>}
       <ImposterWordTranslation word={holding ? word : ''} category={category} concealed={!holding} />
     </ScrollView>
+    <View style={[{ gap: 10 }, side && { width: '34%', justifyContent: 'center' }]}>
     <button type="button" data-testid="imposter-hold-to-reveal"
       style={{ background: '#FFAD9A', minHeight: 56, borderRadius: 17, border: 0, color: '#251B21',
         fontFamily: 'Viral-Bold', fontSize: 18, userSelect: 'none', WebkitUserSelect: 'none',
@@ -83,6 +92,7 @@ function PrivateRole({ name, next, word, category, onPass }: {
       style={[styles.privatePass, (!seen || holding) && { opacity: 0.55 }]} onPress={onPass}>
       <Text style={styles.primaryBtnText}>{next ? 'Hide & pass to ' + next : 'Hide & finish'}</Text>
     </Pressable>
+    </View>
   </View>;
 }
 
@@ -301,6 +311,7 @@ export function ImposterSession({ session }: Props) {
             />
           ) : isWeb ? (
             <PrivateRole key={currentPlayer.id} name={currentPlayer.displayName}
+            position={`${activePlayerIndex + 1} / ${roundPlayers.length}`}
               next={roundPlayers[activePlayerIndex + 1]?.displayName}
               word={currentPlayer.id === imposterId ? '' : secretWord}
               category={category} onPass={handleGotIt} />

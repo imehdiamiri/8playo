@@ -79,7 +79,8 @@ const output = '.expo/web-studios';
       await capture('sound-'+w);
       const play = await fits('sound-match-play-guess-button',w,h);
       const submit = await fits('sound-match-submit-button',w,h);
-      assert(play.width > 220 && play.bottom < (await rect(track)).top);
+      assert(play.width >= 100 && play.width === play.height && play.bottom < (await rect(track)).top);
+      assert(Math.abs(play.left + play.width / 2 - w / 2) < 2, 'Centered pitch control');
       assert(submit.top >= (await rect('sound-match-freq-up-button')).bottom + 20);
       assert.doesNotMatch(await text('sound-match-studio'), /\d+\s?Hz|frequency/i);
     }
@@ -125,7 +126,8 @@ const output = '.expo/web-studios';
       await capture('mic-'+w);
       const a = await fits('reverse-singing-p1-play-reverse',w,h);
       const b = await fits('reverse-singing-p2-record',w,h);
-      assert(a.bottom < b.top && a.left === b.left && a.width === b.width && a.width >= Math.min(w-34,460));
+      assert(a.bottom < b.top && a.left === b.left && a.width === b.width && a.width >= Math.min(w-64,430));
+      assert(a.height >= 74 && b.height >= 74);
       await fits('reverse-singing-p1-play-slow',w,h);
     }
     await resize(390,844);

@@ -50,6 +50,8 @@ function AnswerCard({ answers, players, prompt, guesses, statement, assign, subm
         <Text style={styles.paperTag}>{statement ? 'STATEMENT' : 'ANSWER'} {index + 1} / {count}</Text>
         <Text accessibilityLiveRegion="polite" testID="pass-guess-active-answer"
           style={[styles.paperAnswer, answer.text.length > 35 && { fontSize: 24, lineHeight: 29 }]}>{answer.text}</Text>
+        </View>
+        <View style={{ gap: 12, padding: 10, backgroundColor: '#191D30', borderRadius: 20 }}>
         <Text style={styles.paperHint}>Who wrote this?</Text>
         <View style={styles.authors}>
           {players.map(p => {
@@ -66,7 +68,7 @@ function AnswerCard({ answers, players, prompt, guesses, statement, assign, subm
                   : answers.findIndex(a => a.id !== answer.id && !guesses[a.id]);
                 if (next >= 0) setIndex(next);
               }}>
-              <Text style={styles.authorName}>{selected ? '✓ ' : ''}{p.displayName}</Text>
+              <Text style={[styles.authorName, selected && { color: '#251E34' }]}>{selected ? '✓ ' : ''}{p.displayName}</Text>
               {!selected && previous >= 0 && <Text style={styles.previousChoice}>Swap · #{previous + 1}</Text>}
             </Pressable>;
           })}
@@ -78,7 +80,7 @@ function AnswerCard({ answers, players, prompt, guesses, statement, assign, subm
         onPress={() => setIndex((index + count - 1) % count)}>
         <Text style={styles.primaryBtnText}>Previous</Text>
       </Pressable>
-      <Pressable testID="pass-guess-next" accessibilityRole="button" style={styles.stepButton}
+      <Pressable testID="pass-guess-next" accessibilityRole="button" style={[styles.stepButton, { backgroundColor: WebDesign.primary }]}
         onPress={() => setIndex((index + 1) % count)}>
         <Text style={styles.primaryBtnText}>Next</Text>
       </Pressable>
@@ -743,16 +745,16 @@ const styles = StyleSheet.create({
   webRound: { flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingVertical: 16, gap: 14 },
   answerStage: { flexGrow: 1, gap: 16 },
   webPrompt: { fontSize: 23, lineHeight: 27, fontFamily: 'Viral-Bold', color: '#fff', textAlign: 'center' },
-  paper: { flexGrow: 1, padding: 16, borderRadius: 26, backgroundColor: '#F8F7FF', justifyContent: 'center', gap: 15 },
+  paper: { minHeight: 148, padding: 16, borderRadius: 26, backgroundColor: '#F8F7FF', justifyContent: 'center', gap: 15 },
   paperTag: { textAlign: 'center', color: '#5339AB', letterSpacing: 1.5, fontWeight: '700', fontSize: 13 },
   paperAnswer: { textAlign: 'center', color: '#1C1B30', fontFamily: 'Viral-Black', fontSize: 34, lineHeight: 39 },
-  paperHint: { color: '#515572', fontSize: 15, textAlign: 'center' },
+  paperHint: { color: '#E1E3FF', fontSize: 15, textAlign: 'center' },
   authors: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   author: { flexBasis: '46%', flexGrow: 1, minWidth: 0, minHeight: 54, padding: 9, borderRadius: 16,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEECF8', borderWidth: 1, borderColor: '#D8D9EA' },
-  authorName: { fontFamily: 'Viral-Bold', textAlign: 'center', fontSize: 17, color: '#251E34' },
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#2B324C', borderWidth: 1, borderColor: '#454C65' },
+  authorName: { fontFamily: 'Viral-Bold', textAlign: 'center', fontSize: 17, color: '#F5F3FF' },
   authorSelected: { backgroundColor: '#FFD381', borderColor: '#BC8327' },
-  previousChoice: { color: '#5B5084', fontSize: 12 },
+  previousChoice: { color: '#CBC5FF', fontSize: 12 },
   stepRow: { flexDirection: 'row', gap: 10 },
   stepButton: { flex: 1, backgroundColor: '#282F45', borderRadius: 17, minHeight: 52, alignItems: 'center',
     justifyContent: 'center', ...WebDesign.rowOutline },

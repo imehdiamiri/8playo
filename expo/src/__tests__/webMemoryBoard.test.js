@@ -31,7 +31,10 @@ test('Grid hides every face initially and keeps all 18 matched symbols distinct 
   expect(screen.root.findAllByType('button').every(b => b.props.disabled)).toBe(true);
   await mount(WebMemoryGrid, { ...props, pairs: 18, moves: 24, tiles: tiles.map(t => ({ ...t, isMatched: true })) });
   expect(tile('memory-grid-move-count').props.children).toBe(24);
-  const paths = screen.root.findAllByType('path').map(p => p.props.d);
+  const paths = screen.root.findByProps({className: 'mb-board'}).findAllByType('path').map(p => p.props.d);
+  const history = screen.root.findByProps({className: 'mb-found'}).findAllByType('path');
+  expect(history).toHaveLength(6);
+  expect(history.every(symbol => paths.includes(symbol.props.d))).toBe(true);
   expect(paths).toHaveLength(36);
   expect(paths.every(Boolean)).toBe(true);
   expect(new Set(paths).size).toBe(18);
@@ -47,6 +50,8 @@ test('Path draws only consecutive links, marks all neighbors and resets the visi
   const links = () => screen.root.findAllByType('span').filter(n => n.props.className?.startsWith('mb-link'));
   expect(links().map(l => l.props.className)).toEqual(['mb-link mb-bottom', 'mb-link mb-left', 'mb-link mb-top']);
   expect(tile('path-tile-4-0').props.disabled).toBe(true);
+  expect(screen.root.findByProps({className: 'mb-head'}).children).toEqual(['3']);
+  expect(tile('path-tile-4-2').children).toHaveLength(0);
   expect(tile('path-tile-4-2').props.className).toBe('mb-neighbor');
   expect(tile('path-tile-0-4').props.className).toBe('mb-special');
   tile('path-tile-4-2').props.onClick();

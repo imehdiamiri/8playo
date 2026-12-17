@@ -1,6 +1,6 @@
 # 8Playo design guide
 
-**Web baseline · v1.2 · 2026-12-16**
+**Web baseline · v1.3 · 2026-12-17**
 
 Use this guide when adding a game, deck, tool or shared screen. The web library
 and its artwork are the visual reference. Apply the S4–S18 decisions below.
@@ -14,11 +14,14 @@ three verb-led steps, and show one primary action. Only games that can start
 solo offer the Solo / With friends switch. Starting solo skips the setup form.
 Keep the last two library entries Pass & Guess and Ten Tangle.
 
-Use the A gameplay layouts for the three one-phone party games and the
-fourteen existing games selected on December 16. Pass & Guess uses B, with
-one answer at a time and visible name choices. Keep the existing Reverse
-Singing studio. Shared dialogs, alerts and general account screens await
-separate decisions.
+Use the December 17 Game UI selections on web. Draw & Rush retains its
+current canvas and toolbar. The other 18 games use the new gameplay designs.
+Keep the two Reverse Singing takes in separate panels during mimic recording.
+Center the Sound Match dial above the pitch controls. Keep the Color Match
+sample large and the submit action clear of the bottom track.
+Separate author choices from the Pass & Guess answer. In Ten Tangle support
+both dragging and adjacent arrow swaps, starting in roster order.
+Shared dialogs, alerts and general account screens await separate decisions.
 
 - Keep a secret out of the document and accessibility tree until a deliberate
   hold. Hide on release, cancellation or focus loss. Keep all five language

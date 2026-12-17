@@ -43,10 +43,11 @@ interface BoardProps {
   tries?: number;
   game: 'grid' | 'path';
   hint: string;
+  history?: ReactNode;
   children: ReactNode;
 }
 
-function Board({ cols, rows, player, time, value, total, secondary, tries, game, hint, children }: BoardProps) {
+function Board({ cols, rows, player, time, value, total, secondary, tries, game, hint, history, children }: BoardProps) {
   const grid = game === 'grid';
   return <div className={'memory-play memory-' + game}>
     <style>{boardStyles}</style>
@@ -57,19 +58,18 @@ function Board({ cols, rows, player, time, value, total, secondary, tries, game,
             <span aria-hidden="true">{Array.from(player)[0]}</span>
             <strong data-testid="game-active-player-name">{player}</strong>
           </div>}
-          <b>{grid ? 'Match pairs' : 'Find the path'}</b>
+        <b><span data-testid={grid ? 'memory-grid-move-count' : 'path-mistakes'}>{secondary}</span> {grid ? 'moves' : 'mistakes'}</b>
           <time aria-label={'Elapsed time ' + time}>{time}</time>
         </div>
         <div className="mb-scores" aria-live="polite" aria-atomic="true">
-          <div><b>{value} / {total}</b>{grid ? 'Pairs' : 'Step'}</div>
-          <div><b data-testid={grid ? 'memory-grid-move-count' : 'path-mistakes'}>{secondary}</b>
-            {grid ? 'Moves' : 'Mistakes'}
-          </div>
+          <strong>{grid ? 'Find a pair' : 'Find the star'}</strong>
+          <b>{value} / {total}</b>
         </div>
-        {!grid && <div className="mb-progress" role="progressbar" aria-label="Steps found"
+        <div className="mb-progress" role="progressbar" aria-label={grid ? 'Pairs found' : 'Steps found'}
           aria-valuenow={value} aria-valuemin={0} aria-valuemax={total}>
-          <div style={{ width: total ? (100 * value / total) + '%' : '0%' }}/>
-        </div>}
+          {Array.from({length: total}, (_, i) => <div key={i} style={{opacity: i < value ? 1 : 0.18}}/>)}
+        </div>
+        {history}
         <p role="status">{tries != null ? `${tries} ${tries === 1 ? 'try' : 'tries'} left · ` : ''}{hint}</p>
       </div>
       <div className="mb-board" role="group" aria-label={grid ? 'Match pairs' : 'Find the path'}>{children}</div>
@@ -81,7 +81,12 @@ export function WebMemoryGrid({ tiles, cols, rows, player, time, pairs, moves, r
   tiles: DeterministicMemoryTile[]; cols: number; rows: number; player?: string; time: string;
   pairs: number; moves: number; resolving: boolean; onFlip: (index: number) => void;
 }) {
+  const found = [...new Set(tiles.filter(tile => tile.isMatched).map(tile => tile.symbol.split('.')[0]))];
   return <Board game="grid" cols={cols} rows={rows} player={player} time={time}
+    history={<div className="mb-found" aria-label="Matched pairs">
+      {found.slice(-6).map(symbol => <SymbolMark key={symbol} name={symbol}/>)}
+      {found.length > 6 ? <span>+{found.length - 6}</span> : !found.length && 'No pairs yet'}
+    </div>}
     value={pairs} total={Math.floor(tiles.length / 2)} secondary={moves}
     hint={resolving ? 'No match. Remember these two!' : 'Flip two tiles to find a pair.'}>
     {tiles.map((tile, index) => {
@@ -124,7 +129,8 @@ export function WebMemoryPath({ size, trail, goal, total, mistakes, tries, faile
         disabled={hit || locked} className={face + (highlight === step ? ' mb-highlight' : '')}
         onClick={() => onTap(row, col)}>
         {join && <span aria-hidden="true" className={'mb-link mb-' + join}/>}
-        {(miss || hit || end) && <SymbolMark name={miss ? 'miss' : hit ? 'tick' : 'star'}/>}
+        {miss || end ? <SymbolMark name={miss ? 'miss' : 'star'}/> : hit &&
+          <span className={step === trail.length - 1 ? 'mb-head' : ''}>{step || '●'}</span>}
       </button>;
     })}
   </Board>;
@@ -141,7 +147,7 @@ const boardStyles = `
 .memory-play.memory-path { --tone:#87e4be; background:radial-gradient(ellipse at 50% 28%,#87e4be1a,transparent 68%),#0b0e16 }
 .memory-play * { box-sizing:border-box }
 .memory-play .mb-shell {
-  --board-w:min(342px,100cqw - 32px); --board-h:calc(100cqh - 210px);
+  --board-w:min(342px,100cqw - 32px); --board-h:calc(100cqh - 224px);
   --cell:min((var(--board-w) - var(--gap) * (var(--cols) - 1)) / var(--cols),
              (var(--board-h) - var(--gap) * (var(--rows) - 1)) / var(--rows));
   position:relative; display:flex; align-items:center; justify-content:center; gap:13px;
@@ -158,14 +164,15 @@ const boardStyles = `
 .memory-play .mb-line b { flex:none; font:15px Viral-Bold,sans-serif; color:var(--tone); margin-left:auto }
 .memory-play .mb-line b:first-child { margin:0 auto 0 0 }
 .memory-play time { color:#cbd3e9; font-size:13px; white-space:nowrap }
-.memory-play .mb-scores { display:flex; gap:8px; width:100% }
-.memory-play .mb-scores>div {
-  flex:1; display:grid; text-align:center; padding:10px 4px; gap:2px; border-radius:17px;
-  background:#1b2030; border:1px solid #363e58; color:#b9c5da; font-size:13px; font-weight:600;
-}
-.memory-play .mb-scores b { font:23px/1.1 Viral-Bold,sans-serif; color:var(--tone) }
-.memory-play .mb-progress { width:100%; height:7px; background:#373d58; border-radius:8px }
-.memory-play .mb-progress div { height:100%; border-radius:inherit; background:var(--tone) }
+.memory-play .mb-scores { display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; font:24px Viral-Black,sans-serif }
+.memory-play .mb-scores b { font:16px Viral-Bold,sans-serif; color:var(--tone); background:#242b41; border-radius:20px; padding:6px 12px; white-space:nowrap }
+.memory-play .mb-progress { display:flex; gap:3px; width:100%; height:6px }
+.memory-play .mb-progress div { flex:1; border-radius:6px; background:var(--tone) }
+.memory-play .mb-found { display:flex; align-items:center; justify-content:center; height:24px; gap:8px; color:var(--tone); font-weight:600 }
+.memory-play .mb-found svg { width:22px; height:22px }
+.memory-grid .mb-board button.mb-hit { background:#202e43; color:#96bcda; border-color:#304765 }
+.memory-path .mb-hit { font:clamp(13px, var(--cell) * .39,24px) Viral-Black,sans-serif }
+.memory-path .mb-head { display:grid; place-items:center; width:80%; aspect-ratio:1; border-radius:50%; border:2px solid currentColor }
 .memory-play .mb-board {
   display:grid; grid-template-columns:repeat(var(--cols),var(--cell));
   grid-auto-rows:var(--cell); gap:var(--gap);
@@ -193,14 +200,13 @@ const boardStyles = `
 .memory-play p { margin:0; color:#c6c9dc; text-align:center; order:2 }
 @media (prefers-reduced-motion:no-preference) {
   .memory-play .mb-board .mb-special svg { animation:mb-flip .17s ease-out }
-  .memory-play .mb-progress div { transition:width .15s ease-out }
+  .memory-play .mb-progress div { transition:opacity .15s ease-out }
   @keyframes mb-flip { from { transform:rotateY(80deg) } to { transform:rotateY(0deg) } }
 }
 @container memory (max-height:540px) {
   .memory-play .mb-shell { --board-h:calc(100cqh - 180px); padding:40px 0 6px; gap:8px }
   .memory-play .mb-line { top:6px }
-  .memory-play .mb-scores>div { padding:5px 4px; border-radius:13px }
-  .memory-play .mb-scores b { font-size:19px }
+.memory-play .mb-scores { font-size:20px }
   .memory-play p { font-size:13px }
 }
 @container memory (max-height:430px) and (min-width:480px) {
@@ -208,7 +214,8 @@ const boardStyles = `
     --board-w:min(342px,100cqw - 238px); --board-h:calc(100cqh - 16px);
     flex-direction:row; gap:20px; padding:0; width:100%;
   }
-  .memory-play .mb-meta { width:192px; display:flex; flex-direction:column; gap:10px }
+  .memory-play .mb-meta { width:192px; display:flex; flex-direction:column; gap:6px }
+.memory-play .mb-scores {font-size:16px} .memory-play .mb-found svg { width:17px }
   .memory-play .mb-line { position:static; flex-wrap:wrap; gap:6px }
   .memory-play .mb-player { width:100% }
   .memory-play .mb-board { --gap:4px }

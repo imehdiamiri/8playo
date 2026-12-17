@@ -576,16 +576,21 @@ export function ReactionTimeSession({ session }: Props) {
 // ─── helpers ───
 function WebSignal({ ready, onTap, attempts }: { ready: boolean; onTap: () => void; attempts?: Attempt[] }) {
   const { height } = useWindowDimensions();
-  const diameter = Math.min(180, Math.max(84, height - 300));
-  const cue = ready ? '#72EFB3' : '#FF7986';
+  const small = height < 480;
+  const cue = ready ? '#72EFB3' : '#FF8798';
   return (
     <Pressable testID="reaction-time-press" accessibilityRole="button" style={st.webField}
       onPressIn={onTap} onPress={onTap}>
-      <View style={st.webSignal} pointerEvents="none">
-        <View style={[st.webLight, { backgroundColor: cue, width: diameter, height: diameter, shadowColor: cue }]}>
-          <IconSymbol name={ready ? 'bolt.fill' : 'timer'} size={diameter * 0.43} color="#181322" />
-        </View>
-        <Text accessibilityLiveRegion="assertive" style={st.title}>{ready ? 'TAP!' : 'Wait for green'}</Text>
+      <View style={[st.webSignal, { backgroundColor: cue, gap: small ? 4 : 16 }]} pointerEvents="none">
+        {ready ? <IconSymbol name="bolt.fill" size={small ? 44 : 90} color="#151326" />
+          : <View aria-hidden style={{ flexDirection: 'row', gap: small ? 8 : 14 }}>
+              {[0, 1].map(i => <View key={i} style={{ backgroundColor: '#301323', borderRadius: 6,
+                width: small ? 12 : 20, height: small ? 38 : 72 }}/>)}
+            </View>}
+        <Text accessibilityLiveRegion="assertive" style={{ color: '#181322', fontSize: small ? 22 : 30, fontFamily: 'Viral-Black' }}>
+          {ready ? 'TAP!' : 'Wait for green'}
+        </Text>
+        {!small && <Text style={{ color: '#181322', fontWeight: '600' }}>{ready ? 'Tap anywhere' : 'Wait for the lightning bolt'}</Text>}
       </View>
       {attempts && <WebAttempts attempts={attempts} />}
     </Pressable>
@@ -660,12 +665,11 @@ function AttemptDots({ attempts, total }: { attempts: Attempt[]; total: number }
 
 const st = StyleSheet.create({
   webField: { flex: 1, alignItems: 'center', paddingHorizontal: 16, backgroundColor: GameDesign.background },
-  webSignal: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
-  webLight: { borderRadius: 100, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.22, shadowRadius: 28 },
+  webSignal: { flex: 1, width: '100%', maxWidth: 460, marginTop: 12, marginBottom: 8, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   feedback: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16, gap: 8, maxWidth: GameDesign.contentWidth, width: '100%', alignSelf: 'center' },
   webTime: { ...WebDesign.numbers, fontSize: 44, fontFamily: 'Viral-Black', textAlign: 'center' },
   feedbackTip: { fontSize: 16, color: GameDesign.text, textAlign: 'center' },
-  webAttempts: { flexDirection: 'row', gap: 8, width: '100%', maxWidth: 460, marginVertical: 16 },
+  webAttempts: { flexDirection: 'row', gap: 8, width: '100%', maxWidth: 460, marginBottom: 10 },
   webAttempt: { flex: 1, paddingVertical: 12, paddingHorizontal: 4, gap: 4, borderRadius: 16, ...WebDesign.rowOutline, backgroundColor: GameDesign.surface },
   attemptLabel: { ...WebDesign.numbers, color: GameDesign.muted, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   webAttemptValue: { ...WebDesign.numbers, fontSize: 16, fontWeight: '700', textAlign: 'center' },
