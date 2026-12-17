@@ -2,8 +2,8 @@
 
 ## December 18, 2026 — current device test versions
 
-- Android 1.4.0 (16) is [available for internal testing](https://play.google.com/apps/internaltest/4701728947947322522) to the existing one-person 8Playo Internal QA list. The production draft is saved and was previewed only. Closed testing is unchanged. This AAB includes 19 games, 4,008 cards and the larger die with a card. It predates the violet Games button and borderless raised library at `5ac08c8`. Verify a Play-installed copy against the checklist below before public rollout. Include the new library UI in the next store build.
-- Apple 1.4.0 (19) remains a 16-game TestFlight build and a manual-release draft. Build number 20 was reserved but no IPA was created. The Expo free iOS build limit resets January 1, 2027. Use [the Mac build instructions](MAC_SETUP.md) to continue locally without waiting. Check the next available build number and complete the real iPhone test and recording before App Review.
+- Android 1.4.0 (17) is [available for internal testing](https://play.google.com/apps/internaltest/4701728947947322522). The [production change](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) also uses 17 only. Play showed “Changes not yet submitted for review” with quick checks running. Managed publishing is off. Confirm the Play-installed device checklist below before sending the full rollout for review. Do not recreate the release.
+- Apple 1.4.0 (19) remains a 16-game TestFlight build and a manual-release draft. Build number 20 was reserved but no IPA was created. The owner elected to wait for free Expo iOS quota on January 1, 2027. No paid upgrade. Match the Android 17 app source at `2497ebc` (same Expo tree as web `5ac08c8`), unless superseded by the owner. Check the next available build number and complete the real iPhone test and recording before App Review.
 
 ## December 16, 2026 — earlier device test versions
 
