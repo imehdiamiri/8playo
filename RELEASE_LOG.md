@@ -1,5 +1,7 @@
 # Release log
 
+- Tools icon refinement after `b068212`: larger three-pip die, visible separation and two short writing strokes on the card. Verified both tab states and all three Couple filters again in mobile WebKit and Chrome. Android 15 (`6dca34f5-e47b-47ea-bea6-d8566d18cc2e`) was queued at `b068212` with all 4,008 cards and the preceding icon. The previous SDK 58 group was verified on both platforms with the manifest-supplied asset headers, resolving the direct download 403.
+
 ### December 18, 2026 — 4,008 cards and Tools tab
 
 - Branch `codex/couple-4008`, checkpoint `checkpoint/couple-ae8d299`. Added 76 individually written Couple cards, each in English plus five offline languages. Couple now has 96 questions, 96 dynamics and 95 playful prompts. All other counts are unchanged. Replace the wrench in the shared tab bar with a die and a tilted playing card. Updated Mac and Cloud handoff instructions.

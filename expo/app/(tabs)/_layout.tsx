@@ -63,10 +63,10 @@ function TabIcon({ focused, item }: { focused: boolean; item: TabItem }) {
         </>}
         {item.name === 'tools' && <>
           {/* The gap in the tilted card leaves the die legible on both backgrounds. */}
-          <Path d="M7.8 6.9 8.6 3.6Q9 1.6 11 2.1L20.5 4.5Q22.5 5 22 7L19.3 18Q18.8 20 16.8 19.5L15 19" />
-          <Path d="m16.1 6.3 1.45 2.8-2.6 1.8-1.45-2.8Z" fill={stroke} stroke="none" />
-          <Path d="M5 9.1h6.8q2.8 0 2.8 2.8v6.8q0 2.8-2.8 2.8H5q-2.8 0-2.8-2.8v-6.8q0-2.8 2.8-2.8Z" />
-          <Path d="M5.6 18.1h.01m2.79-2.8h.01m2.79-2.8h.01" strokeWidth={2.25} />
+          <Path d="M8.4 5.3 9 2.9Q9.45 1 11.4 1.45L21 3.65Q23.2 4.15 22.7 6.35L20.35 16.6Q19.9 18.6 18 18.15" />
+          <Path d="m12.5 4.9 6.7 1.55m-3 2.1 2.4.55" strokeWidth={1.45} />
+          <Path d="M4.3 8.5h8q3 0 3 3v8q0 3-3 3h-8q-3 0-3-3v-8q0-3 3-3Z" />
+          <Path d="M5 18.8h.01m3.29-3.3h.01m3.29-3.3h.01" strokeWidth={2.45} />
         </>}
         {item.name === 'friends' && <>
           <Circle cx={9} cy={7.5} r={3.8} />
