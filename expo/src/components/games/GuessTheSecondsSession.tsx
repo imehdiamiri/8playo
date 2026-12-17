@@ -387,28 +387,18 @@ export function GuessTheSecondsSession({ session }: Props) {
             <Text style={[styles.webStartText, counting && { color: 'white' }]}>{counting ? 'Stop' : 'Start'}</Text>
           </Pressable>
         </View>
-      ) : <LiquidGlass radius={24} style={styles.card}>
+      ) : !isFinished && <LiquidGlass radius={24} style={styles.card}>
         <View style={[styles.headerRow, { gap: 8, justifyContent: 'space-between' }]}>
           <Text style={styles.roundText}>
-            {isFinished ? 'All rounds complete' : `Round ${currentRoundNumber} / ${roundsPerPlayer}`}
+            {`Round ${currentRoundNumber} / ${roundsPerPlayer}`}
           </Text>
-          {currentPlayer && !isFinished && sync.turnPhase === 'reveal' && (
+          {currentPlayer && sync.turnPhase === 'reveal' && (
             <SecondaryPlayerLabel name={currentPlayer.displayName}><PhaseTransition phaseKey={currentPlayer.id} type="scale" style={{ minWidth: 0, flexShrink: 1 }}>
               <View style={styles.nowPlayingBadge}>
                 <Text numberOfLines={1} style={[styles.nowPlayingText, { fontSize: 18, color: WebDesign.success }]}>{currentPlayer.displayName}</Text>
               </View>
             </PhaseTransition></SecondaryPlayerLabel>
           )}
-          {(sync.turnPhase !== 'reveal') && <>
-          <View style={{flex: 1}}/>
-          <Text style={[styles.statusLabel, {
-            color: sync.turnPhase === 'running' ? Colors.blue
-              : isFinished ? Colors.green
-              : 'rgba(255,255,255,0.5)'
-          }]}>
-            {isFinished ? 'Finished' : sync.turnPhase === 'running' ? 'Running' : 'Ready'}
-          </Text>
-          </>}
         </View>
         {turnHint && <Text style={styles.waitingHint}>{turnHint}</Text>}
       </LiquidGlass>}
@@ -489,7 +479,6 @@ export function GuessTheSecondsSession({ session }: Props) {
       {/* Final Ranking Card */}
       {isFinished && (
         <PhaseTransition phaseKey="finished" type="fade">
-        <LiquidGlass radius={24} style={styles.card}>
           <ResultsScoreboard
             title="Final Results"
             subtitle="Most turns completed, then lowest total difference."
@@ -499,14 +488,14 @@ export function GuessTheSecondsSession({ session }: Props) {
               rankKey: [rank.turns, rank.total],
               isSkipped: rank.isSkipped,
               primary: rank.isSkipped ? 'Skipped' : `${rank.total.toFixed(2)}s diff`,
-              secondary: rank.isSkipped ? 'Did not play' : `${rank.turns}/${roundsPerPlayer} turns · Avg ${rank.avg.toFixed(2)}s`,
+              secondary: rank.isSkipped ? 'Did not play' : `${rank.turns}/${roundsPerPlayer} ${roundsPerPlayer === 1 ? 'turn' : 'turns'} · Avg ${rank.avg.toFixed(2)}s`,
             }))}
           />
 
           <Pressable
             style={[
               styles.primaryButton,
-              { backgroundColor: Colors.green, marginTop: 16 },
+              { backgroundColor: WebDesign.primary, marginTop: 16 },
               isMultiplayer && !isHost && { opacity: 0.5 },
             ]}
             onPress={playAgain}
@@ -515,7 +504,6 @@ export function GuessTheSecondsSession({ session }: Props) {
             <IconSymbol name="arrow.counterclockwise" size={20} color="white" />
             <Text style={styles.primaryButtonText}>Play Again</Text>
           </Pressable>
-        </LiquidGlass>
         </PhaseTransition>
       )}
 

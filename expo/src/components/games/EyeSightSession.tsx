@@ -317,7 +317,7 @@ export function EyeSightSession({ session }: Props) {
         <Text style={st.eyebrow}>ROUND {round}</Text>
         <Text style={[st.sub, { color: '#68E8A8', fontSize: 22, fontWeight: '800' }]}>{player?.displayName}</Text>
         <Text style={st.title}>{isCorrect ? 'Correct!' : 'Turn complete'}</Text>
-        <Text style={st.sub}>{attempts.length} attempts · {correctCount} correct · {attempts.length - correctCount} wrong</Text>
+        <Text style={st.sub}>{attempts.length} {attempts.length === 1 ? 'attempt' : 'attempts'} · {correctCount} correct · {attempts.length - correctCount} wrong</Text>
         <View style={st.comparisonCard}>
           <Text style={st.comparisonLabel}>Original number</Text>
           <Text testID="eyesight-original" adjustsFontSizeToFit numberOfLines={1} style={st.originalNumber}>{target}</Text>
@@ -357,7 +357,7 @@ export function EyeSightSession({ session }: Props) {
       <GamePlayerCompleteView
         prevPlayerName={player?.displayName}
         nextPlayerName={isLast ? '' : (players[playerIdx + 1]?.displayName ?? 'Next Player')}
-        prevResultLine={`Best round: ${rec?.bestRound ?? 0} · Top digits: ${rec?.bestDigits ?? 0}`}
+        prevResultLine={rec?.bestRound ? `Best round: ${rec.bestRound} · Top digits: ${rec.bestDigits}` : 'No rounds cleared'}
         onReady={goToNextPlayer}
         accentColor={ACCENT}
       />
@@ -381,8 +381,11 @@ export function EyeSightSession({ session }: Props) {
       name: row.name,
       rankKey: [row.record.bestRound, row.record.bestDigits],
       isSkipped: row.isSkipped,
-      primary: row.isSkipped ? 'Skipped' : `Round ${row.record.bestRound}`,
-      secondary: row.isSkipped ? 'Skipped turn' : `${row.record.attempts.length} attempts · ${row.record.bestDigits} digits`,
+      primary: row.isSkipped ? 'Skipped' : row.record.bestRound ? `Round ${row.record.bestRound}` : 'No rounds cleared',
+        secondary: row.isSkipped ? 'Skipped turn' : [
+          row.record.attempts.length === 1 ? '1 attempt' : row.record.attempts.length + ' attempts',
+          row.record.bestDigits ? row.record.bestDigits + ' digits' : '',
+        ].filter(Boolean).join(' · '),
     }));
 
   return (

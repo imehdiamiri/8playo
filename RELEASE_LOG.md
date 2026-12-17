@@ -1,5 +1,10 @@
 # Release log
 
+### December 18, 2026 — Compact results and store preparation
+
+- The browser screenshots from `4fb5543` exposed redundant final status panels, a misleading "Round 0" and oversized shared podiums. Retested the smaller layouts at 390×745 and 412×820. Typecheck, 97 targeted tests and static export passed again.
+- Android production build 12 (`c498992f-4f66-4723-88a6-9d3f3fab6e78`) started from `4fb5543` before this results adjustment. The iOS free quota blocked creation of 20 after reservation. No binary 20 was produced. Production iOS channel and runtime `1.4.0-free.1` verified. No package, app config or native plugin changes since the 19 archive.
+
 ### December 17, 2026 — 19-game mobile candidates and browser regression pass
 
 - Branch `codex/mobile-qa-dec17`, checkpoint `checkpoint/mobile-qa-ce5cbbe`. Bring Mind Sync, Wrong Answers Only and Secret Mission to the native local catalog. Share the guide for local-only games, timing feedback, visual cues, ranking, audio controls and private cards. Keep native playback, room capabilities and the free release configuration.
