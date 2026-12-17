@@ -1,5 +1,17 @@
 # Release log
 
+- Library depth follow-up to `220b2fb`: borderless game faces press into a narrower 3 px base. The selected Games / Ideas button uses the same relief. Preserve hero and category outlines. Focused Chrome and WebKit checks verified 19 borderless tiles, Games to Ideas and back, 2 px press travel, stationary hit boxes and opening a game. Typecheck and static export passed. The 4,008-card gameplay run completed separately with 19/19 representative paths per browser (emulated devices, WebKit audio controls simulated).
+
+- Games accent follow-up to `1ba07f1`: sample the opaque violet of the logo's 8 (`#723BF9`) for the active Games disc and library button. Use lighter violet for small text. Tools, Friends and Ideas retain their colors. Typecheck, 12 tab tests, Expo web export, and the WebKit/Chrome mobile checks for both selectors and the three Couple filters passed. Android build 16 (`d66d35fc-7eab-449e-b421-9988dde7d7d2`) started on `1ba07f1` with the revised die and 4,008 cards, before the violet change.
+
+- Tools icon refinement after `b068212`: larger three-pip die, visible separation and two short writing strokes on the card. Verified both tab states and all three Couple filters again in mobile WebKit and Chrome. Android 15 (`6dca34f5-e47b-47ea-bea6-d8566d18cc2e`) was queued at `b068212` with all 4,008 cards and the preceding icon. The previous SDK 58 group was verified on both platforms with the manifest-supplied asset headers, resolving the direct download 403.
+
+### December 18, 2026 — 4,008 cards and Tools tab
+
+- Branch `codex/couple-4008`, checkpoint `checkpoint/couple-ae8d299`. Added 76 individually written Couple cards, each in English plus five offline languages. Couple now has 96 questions, 96 dynamics and 95 playful prompts. All other counts are unchanged. Replace the wrench in the shared tab bar with a die and a tilted playing card. Updated Mac and Cloud handoff instructions.
+- Typecheck, 53 tests in seven suites and Expo static web export passed. Opened Tools from the home tab in WebKit and Chrome mobile profiles and checked total 4,008, all three Couple filters, Persian translation and advancing to card two.
+- Previous #13 merged as `ae8d299`. GitHub Actions 50162238013 deployed https://8playo.com and the entry hash, card markers and 27 paths passed. A second exported-web run with 3,932 cards passed all 19 representative journeys on both browser profiles with simulated identities and the two WebKit audio fixtures. Expo Go SDK 58 confirmed group `bf805363-d579-4209-a374-db495c2370f4` (iOS `01a285ef-bc69-7f45-bc2f-6365a6ad7950`, Android `01a285ef-bc69-7bd5-83ad-bef6372fc069`). Manifests matched. Direct asset requests from the local verifier returned HTTP 403. Android 14 (`9e9880c9-ab97-4ea1-8052-6d72b15c9f36`) targets that previous revision. Apple still has build 19 in Prepare for Submission. No public store release confirmed.
+
 ### December 18, 2026 — Discussion and small-screen follow-up
 
 - Added 44 standalone questions with five offline translations to the 1,000-card expansion at `a1806f0`. Discussion now has 1,000, Talk has 2,453 and the catalog contains 3,932 distinct cards, 25 subtypes and 19,660 offline translations.

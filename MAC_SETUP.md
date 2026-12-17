@@ -11,6 +11,8 @@ git log -3 --oneline
 
 For an existing checkout, run `git remote set-url origin https://github.com/imehdiamiri/8playo.git` in that checkout.
 
+If the repository is already present, inspect status and fetch main first. Check open PRs for a newer pending handoff before editing. Preserve uncommitted work. Do not assume a local Windows chat or browser session is available on this machine.
+
 Open this repository root in Codex, not only its `expo` subfolder. Read
 AGENTS.md, RELEASE_LOG.md, RELEASE_READINESS.md and CONTENT_RIGHTS_REVIEW.md.
 Git transfers source, assets, lockfiles and checked-in release history. It does
@@ -49,21 +51,39 @@ explicitly target `--project partyplay-8` because `.firebaserc` is local.
 
 ## iOS continuation
 
-SDK 58 native version/runtime is 1.4.0 and needs new compatible binaries.
-Google Mobile Ads cannot be tested in Expo Go. Expo Go uses `expo-go-sdk58`,
-runtime `exposdk:58.0.0`, with APP_VARIANT=expo-go. Old 1.3.0 binaries and the
-historical expo-go-sdk57 track remain separate; do not cross-publish updates.
+As of December 18 the free store candidate targets SDK 58, app 1.4.0,
+iOS runtime 1.4.0-free.1, existing bundle ID com.partybot. Keep ads and
+purchases disabled on iOS. RevenueCat is not required for this free release.
+The 19-game catalog has 4,008 cards including 287 Couple cards. The Tools
+tab uses the die and playing card. Do not submit 16-game build 19 as this version.
 
-Inspect current EAS build/channel state before creating a build. Existing
-profiles in expo/eas.json include ios-simulator, preview and testflight. For
-the physical iPhone/TestFlight route, verify `com.partybot`, the actual Apple
-team membership, App Store Connect record and signing first. The last audit
-found these incomplete. Production RevenueCat credentials/providers also
-remain a release gate; do not bypass the production config guard.
+Check the latest RELEASE_LOG.md, STORE_RELEASE.md and EAS state before building.
+Build 19 was processed by Apple. EAS reserved number 20 but rejected the
+cloud build for exhausted monthly iOS quota. Check remote numbering before
+creating another build. Use the existing production profile and signing
+credentials. If quota is still exhausted, run a local EAS build on the Mac.
+Install Xcode and its components, CocoaPods and fastlane first. Recover the
+production public variables from the EAS production environment. Do not build
+a production archive from preview overrides. Keep the output outside Git.
 
-Use one-off builds/releases, following AGENTS.md. No persistent Metro server is
-authorized by this workflow. Whitney audio is excluded from iOS. Spicy records
-were removed from source; the ordinary catalog remains 2,888 cards.
+```sh
+# From expo/ after confirming a clean checkout and the existing app and team
+npx eas-cli whoami
+npx eas-cli build:list --platform ios --limit 5
+npx eas-cli build:version:get --platform ios --profile production
+npx eas-cli env:pull --environment production --path .env.local
+npm run typecheck
+npx eas-cli build --platform ios --profile production --local --output "$HOME/8Playo.ipa"
+# Only after verifying the archive and upload credentials, send it to TestFlight
+npx eas-cli submit --platform ios --profile testflight --path "$HOME/8Playo.ipa"
+```
+
+Check the remote version before and after a local build. Ensure the
+archive has an unused build number. Do not rotate signing keys or create
+a new app. The expected App Store Connect app is 6825284815 under DIGIGET LTD.
+Keep the manual release setting. Follow the physical iPhone test and recording
+requirements in STORE_RELEASE.md before App Review. Expo Go uses the separate
+expo-go-sdk58 branch and is only a preview. Use a new binary for new games.
 
 ## Switching machines safely
 
@@ -72,8 +92,8 @@ when the checkout is clean. If it cannot fast-forward, preserve local work and
 inspect the divergence; never reset hard or force-push.
 
 After a finished batch: run relevant checks, update RELEASE_LOG.md, review
-`git diff --cached`, commit and `git push origin main` (or the agreed working
-branch). Push only reviewed recovery/release tags. On the other machine pull
+`git diff --cached`, commit and push the reviewed `codex/` branch for a PR into main.
+Check CI before merging. Push only reviewed recovery/release tags. On the other machine pull
 again before editing. Git synchronization does not deploy Firebase or EAS;
 their verified publication receipts belong in RELEASE_LOG.md.
 

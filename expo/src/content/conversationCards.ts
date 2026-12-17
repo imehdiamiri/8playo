@@ -1,6 +1,7 @@
 import type { PartyCard } from '../models/CardModels';
 import packs from './conversationPacks.json';
 import discussion from './discussionPrompts.json';
+import couple from './couplePrompts.json';
 
 // Append-only rows. The first ten are situations and the next ten are compatible
 // follow-ups. Their one-based positions are part of saved/favourite card IDs.
@@ -19,6 +20,17 @@ export const DISCUSSION_CARDS: PartyCard[] = discussion.map(([text, fa, tr, de, 
     subtype: 'discussion' as PartyCard['subtype'], isSpicy: false,
   };
 });
+
+export const COUPLE_CARDS: PartyCard[] = Object.entries(couple).flatMap(([subtype, rows]) =>
+  rows.map(([text, fa, tr, de, fr, ar], index) => {
+    const id = `deck26-couple-${subtype}-${index + 1}`;
+    conversationTranslations[id] = { fa, tr, de, fr, ar };
+    return {
+      id, text, category: 'couple' as PartyCard['category'],
+      subtype: subtype as PartyCard['subtype'], isSpicy: false,
+    };
+  })
+);
 
 for (const pack of packs) {
   const category = pack.id === 'mime' ? 'act' : pack.id === 'pitch' ? 'challenges' : 'talk';

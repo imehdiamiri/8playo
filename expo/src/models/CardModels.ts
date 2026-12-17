@@ -1,6 +1,6 @@
 
 import { EXPANSION_CARDS } from '../content/cardExpansion';
-import { CONVERSATION_CARDS, DISCUSSION_CARDS } from '../content/conversationCards';
+import { CONVERSATION_CARDS, DISCUSSION_CARDS, COUPLE_CARDS } from '../content/conversationCards';
 import { RELATIONSHIP_DISCUSSION_CARDS } from '../content/cardsRelationshipDiscussion';
 
 export enum CardCategory {
@@ -1155,5 +1155,5 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
 
 export const ALL_CARDS: PartyCard[] = [
   ...ORIGINAL_CARDS, ...EXPANSION_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS,
-  ...CONVERSATION_CARDS, ...DISCUSSION_CARDS,
+  ...CONVERSATION_CARDS, ...DISCUSSION_CARDS, ...COUPLE_CARDS,
 ];

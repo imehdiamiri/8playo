@@ -19,13 +19,19 @@ async function checkEdges(page, selector, { square = false, scrollable = false }
     return {
       id: element.dataset.testid, left, right, width, height,
       border: style.borderWidth, color: style.borderColor, style: style.borderStyle,
+      beveled: !!element.querySelector('[data-testid="library-bevel"]'),
     };
   }));
   assert(boxes.length, 'No elements for ' + selector);
   for (const box of boxes) {
-    assert.equal(box.border, '1px', box.id + ' has a one-pixel outline');
-    assert.equal(box.style, 'solid', box.id);
-    assert(!['transparent', 'rgba(0, 0, 0, 0)'].includes(box.color), box.id);
+    if (box.id === 'library-tile') {
+      assert.equal(box.border, '0px', 'Game tiles have no outline');
+      assert(box.beveled, 'The shaded edge separates the face from its base');
+    } else {
+      assert.equal(box.border, '1px', box.id + ' has a one-pixel outline');
+      assert.equal(box.style, 'solid', box.id);
+      assert(!['transparent', 'rgba(0, 0, 0, 0)'].includes(box.color), box.id);
+    }
     assert(box.width >= 44 && box.height >= 44, box.id + ' minimum target');
     if (!scrollable) assert(box.left >= -1 && box.right <= page.viewport().width + 1, box.id + ' bounds');
     if (square) assert(Math.abs(box.height - box.width) < 1, box.id + ' square');

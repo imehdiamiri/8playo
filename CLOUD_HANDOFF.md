@@ -5,11 +5,16 @@ The repository is the common source for desktop and Cloud work. Local previews,
 credentials, ignored files and chat history do not travel with a Git checkout.
 Check the latest instructions and `RELEASE_LOG.md` before acting on this snapshot.
 
-## Decisions as of December 16, 2026
+## Decisions as of December 18, 2026
 
-- The active release is web only at https://8playo.com. Keep the app free and
-  Stars sales off. Hold iOS, Android, Expo Go, OTA and store updates until the
-  owner requests them again. Keep the registered app IDs.
+- The owner requested the web and mobile release. Keep it free, with no
+  Stars sales. Retain the registered app IDs. See RELEASE_LOG.md for the
+  latest exact receipts and MAC_SETUP.md for the local iOS build route.
+  Check for an in-flight Android build or Play draft before creating another.
+  Do not send the old 16-game iOS binary for review as the 19-game release.
+- The current catalog has 4,008 English cards and five offline translations
+  per card, 25 subtypes including Talk / Discussion (1,000), Psychology (200)
+  and Relationships (200), and 287 in Couple. Keep stable card IDs.
 - Follow `DESIGN_GUIDE.md`. The 19 games use Guide A, 17 use gameplay A,
   Pass & Guess uses B and Reverse Singing keeps its studio. The shared dialog
   mockups are pending selection. Reuse the approved recurring cast and the same
@@ -49,6 +54,10 @@ export EXPO_REVIEW_DIR=.expo/party-check
 npx expo export --platform web --output-dir "$EXPO_REVIEW_DIR"
 node scripts/verify-party-games.cjs
 # With playwright-core resolvable and its matching browsers installed
+node scripts/verify-conversation-cards.cjs webkit
+node scripts/verify-conversation-cards.cjs chromium
+node scripts/verify-game-journeys.cjs chromium
+node scripts/verify-game-journeys.cjs webkit
 node scripts/verify-party-games.cjs webkit 320 568
 node scripts/verify-party-games.cjs webkit 568 320
 PARTY_WAIT_FOR_TIMER=1 node scripts/verify-party-games.cjs webkit 390 664

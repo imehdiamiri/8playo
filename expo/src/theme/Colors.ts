@@ -10,6 +10,7 @@ export const Colors = {
   white: '#FFFFFF',
 
   // ─── Brand & accents ───
+  logoViolet: '#723BF9', // Dominant opaque violet of the 8 in 8playo-logo.png.
   blue: '#0A84FF',
   indigo: '#5E5CE6',
   purple: '#BF5AF2',
@@ -47,6 +48,9 @@ export const Colors = {
   glassEdge: 'rgba(255, 255, 255, 0.22)',
   glassEdgeSoft: 'rgba(255, 255, 255, 0.08)',
 };
+
+// Match the raised Games button in the library and the main tab bar.
+export const gamesGradient = ['#885AFF', Colors.logoViolet, '#5926D4'] as const;
 
 /**
  * Liquid glass tokens used by the LiquidGlass component and other surfaces.

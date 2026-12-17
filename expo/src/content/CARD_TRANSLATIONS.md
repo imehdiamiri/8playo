@@ -1,12 +1,13 @@
 # Offline card translations
 
 `translationBank.ts` bundles Persian (fa), Turkish (tr), German (de), French
-(fr), and Arabic (ar) for all 3,932 built-in cards, keyed by stable card ID.
+(fr), and Arabic (ar) for all 4,008 built-in cards, keyed by stable card ID.
 The first 2,888 come from `cardTranslations.json`. The next 1,000 pair
 ten situations with ten prompts in each of ten themed packs. Each row in
 `conversationPacks.json` uses en/fa/tr/de/fr/ar order. Never reorder the rows.
-The final 44 standalone questions in `discussionPrompts.json` use the same language order.
-Talk adds 844 including Psychology and Relationships, Act and Challenges add 100 each.
+The 44 standalone questions in `discussionPrompts.json` and 76 in
+`couplePrompts.json` use the same language order. Talk adds 844 including
+Psychology and Relationships, Act and Challenges add 100 each, and Couple adds 76.
 The deck looks ahead up to 16 cards to space similar prompts when possible.
 English remains visible. Selecting a language performs a synchronous local lookup.
 No translation endpoint, API key, paid service, network request, or model is used

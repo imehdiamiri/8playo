@@ -28,7 +28,7 @@ test('the 1,000 new cards have complete matching rows and distinct text in every
 });
 test('every built-in card has exactly five non-empty offline translations', () => {
   expect(Object.keys(bank).sort()).toEqual(ALL_CARDS.map(c => c.id).sort());
-  expect(ALL_CARDS).toHaveLength(3932);
+  expect(ALL_CARDS).toHaveLength(4008);
   for (const card of ALL_CARDS) {
     expect(Object.keys(bank[card.id]).sort()).toEqual(languages);
     for (const lang of languages) {

@@ -15,11 +15,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Colors } from '@/src/theme/Colors';
+import { Colors, gamesGradient } from '@/src/theme/Colors';
 import { AudioManager } from '@/src/services/AudioManager';
 
 const TAB_ITEMS = [
-  { name: 'index', label: 'Games', colors: ['#3B9DFF', Colors.blue, '#0C63CC'], labelColor: '#45A2FF' },
+  { name: 'index', label: 'Games', colors: gamesGradient, labelColor: '#BBA4FF' },
   { name: 'tools', label: 'Tools', colors: ['#85DDD9', Colors.mint, '#509EA8'], labelColor: '#8BDEDB' },
   { name: 'friends', label: 'Friends', colors: ['#FF5F7F', Colors.pink, '#C12A55'], labelColor: '#FF6785' },
 ] as const;
@@ -61,7 +61,13 @@ function TabIcon({ focused, item }: { focused: boolean; item: TabItem }) {
           <Path d="M7.3 5.5h9.4c2.6 0 3.6 2 4.1 4.5l1.2 6.4c.6 3.2-2.1 4.8-4.3 2.6l-2.8-3H9l-2.8 3c-2.2 2.2-4.9.6-4.3-2.6L3.1 10c.5-2.5 1.6-4.5 4.2-4.5Z" />
           <Path d="M6.3 10.8h4m-2-2v4m7.3-.9h.1m2-2.3h.1" strokeWidth={2} />
         </>}
-        {item.name === 'tools' && <Path d="M4 2.7 2.5 4.2l2.1 3.5 1.6.3 8.3 8.3-.3 1.7 3.6 3.5a2.6 2.6 0 0 0 3.7-3.7L18 14.2l-1.7.3L8 6.2l-.3-1.6-3.7-2Zm6 11-6.7 6.7a2.2 2.2 0 0 1 0-3.1L8 12.6m4.3-4.2 1-1A4.8 4.8 0 0 1 19 2.5l-3.1 3.2.5 2.1 2.1.5 3-3.1a4.7 4.7 0 0 1-5.1 5.6l-1.2 1.3" />}
+        {item.name === 'tools' && <>
+          {/* The gap in the tilted card leaves the die legible on both backgrounds. */}
+          <Path d="M8.4 5.3 9 2.9Q9.45 1 11.4 1.45L21 3.65Q23.2 4.15 22.7 6.35L20.35 16.6Q19.9 18.6 18 18.15" />
+          <Path d="m12.5 4.9 6.7 1.55m-3 2.1 2.4.55" strokeWidth={1.45} />
+          <Path d="M4.3 8.5h8q3 0 3 3v8q0 3-3 3h-8q-3 0-3-3v-8q0-3 3-3Z" />
+          <Path d="M5 18.8h.01m3.29-3.3h.01m3.29-3.3h.01" strokeWidth={2.45} />
+        </>}
         {item.name === 'friends' && <>
           <Circle cx={9} cy={7.5} r={3.8} />
           <Path d="M2.2 20.7v-1.3c0-3.4 2.9-5.4 6.8-5.4s6.8 2 6.8 5.4v1.3M15.4 4a3.8 3.8 0 0 1 0 7.2m2 3.2c2.7.7 4.4 2.1 4.4 5v1.3" />

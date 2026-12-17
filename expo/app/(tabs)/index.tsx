@@ -3,7 +3,8 @@ import { BrandWordmark } from '@/src/components/BrandWordmark';
 import { SCREEN_LAYOUT, screenLayout } from '@/src/theme/ScreenLayout';
 import { tabContentBottom } from '@/src/utils/mobileLayout';
 import { useEffect, useState, useRef } from 'react';
-import { StyleSheet, View, Text, Image, ScrollView, TouchableOpacity, Platform, LayoutChangeEvent, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, Text, ScrollView, Pressable, TouchableOpacity, Platform, LayoutChangeEvent, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppBackgroundView } from '@/src/components/AppBackgroundView';
 import { LiquidGlass } from '@/src/components/LiquidGlass';
-import { Colors } from '@/src/theme/Colors';
+import { Colors, gamesGradient } from '@/src/theme/Colors';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuthStore } from '@/src/store/useAuthStore';
 import { getPlayerCountText, GamesDefinitions, GameMode, GameModeDetails } from '@/src/models/AppModels';
@@ -19,6 +20,11 @@ import { GameCardView } from '@/components/ui/GameCardView';
 import { AudioManager } from '@/src/services/AudioManager';
 import { GameLibraryWebStyles } from '@/src/components/GameLibraryWebStyles';
 import { OtherFunListView } from '@/src/components/games/OtherFunListView';
+
+const libraryTabs = [
+  { name: 'Games', icon: 'gamecontroller.fill', colors: gamesGradient, base: '#4219A8' },
+  { name: 'Ideas', icon: 'shippingbox.fill', colors: ['#318BFD', '#116CDF', '#064DAB'], base: '#073B81' },
+] as const;
 
 export default function GamesScreen() {
   const router = useRouter();
@@ -90,24 +96,26 @@ export default function GamesScreen() {
         <View style={styles.libraryTabsContainer}>
           <View style={styles.libraryTabsWrapperOuter}>
             <View style={styles.libraryTabsInner}>
-              <TouchableOpacity
-                testID="tab-library-games"
-                accessibilityRole="button"
-                style={[styles.libraryTab, selectedLibraryTab === 'Games' ? styles.libraryTabActive : null]}
-                onPress={() => setSelectedLibraryTab('Games')}
-              >
-                <IconSymbol name="gamecontroller.fill" size={14} color={selectedLibraryTab === 'Games' ? "white" : "rgba(255,255,255,0.6)"} weight="bold" />
-                <Text style={selectedLibraryTab === 'Games' ? styles.libraryTabTextActive : styles.libraryTabText}>Games</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                testID="tab-library-ideas"
-                accessibilityRole="button"
-                style={[styles.libraryTab, selectedLibraryTab === 'Ideas' ? styles.libraryTabActive : null]}
-                onPress={() => setSelectedLibraryTab('Ideas')}
-              >
-                <IconSymbol name="shippingbox.fill" size={14} color={selectedLibraryTab === 'Ideas' ? "white" : "rgba(255,255,255,0.6)"} weight="bold" />
-                <Text style={selectedLibraryTab === 'Ideas' ? styles.libraryTabTextActive : styles.libraryTabText}>Ideas</Text>
-              </TouchableOpacity>
+              {libraryTabs.map(({ name, icon, colors, base }) => {
+                const active = selectedLibraryTab === name;
+                return (
+                  <Pressable key={name} testID={`tab-library-${name.toLowerCase()}`}
+                    accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ selected: active }}
+                    style={styles.libraryTab} onPress={() => setSelectedLibraryTab(name)}>
+                    {({ pressed }) => (
+                      <>
+                        {active && <View pointerEvents="none" style={[styles.selectorBase, { backgroundColor: base }]} />}
+                        <View pointerEvents="none" style={[styles.selectorFace, pressed && styles.selectorPressed]}>
+                          {active && <LinearGradient colors={colors} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }}
+                            style={styles.selectorFill} />}
+                          <IconSymbol name={icon} size={active ? 18 : 16} color={active ? '#FFF' : '#ABAFC4'} weight="bold" />
+                          <Text style={[styles.libraryTabText, active && styles.libraryTabTextActive]}>{name}</Text>
+                        </View>
+                      </>
+                    )}
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         </View>
@@ -166,8 +174,8 @@ export default function GamesScreen() {
             >
               {filteredGames.map((game) => (
                 <View key={game.id.id} style={Platform.OS === 'web' ? undefined : { width: columnWidth }} testID={`game-card-${game.id.id}`}>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
+                  <Pressable
+                    style={styles.gameButton}
                     accessibilityLabel={`Open ${game.id.name}, ${getPlayerCountText(game.id.minPlayers, game.id.maxPlayers)}`}
                     onPress={() => {
                       if (Platform.OS === 'web') void AudioManager.play('buttonTap', .6);
@@ -176,8 +184,8 @@ export default function GamesScreen() {
                     testID={`game-card-touch-${game.id.id}`}
                     accessibilityRole="button"
                   >
-                    <GameCardView game={game} />
-                  </TouchableOpacity>
+                    {({ pressed }) => <GameCardView game={game} pressed={pressed} />}
+                  </Pressable>
                 </View>
               ))}
             </View>
@@ -255,11 +263,10 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   libraryTabsWrapperOuter: {
-    backgroundColor: '#171923',
-    borderWidth: 1,
-    borderColor: '#303542',
-    borderRadius: 26,
-    padding: 4,
+    backgroundColor: '#20212C',
+    boxShadow: 'inset 0px 2px 4px rgba(0,0,0,0.42), 0px 4px 10px rgba(0,0,0,0.25)',
+    borderRadius: 27,
+    padding: 5,
     maxWidth: 260,
     width: '100%',
   },
@@ -269,26 +276,33 @@ const styles = StyleSheet.create({
   libraryTab: {
     minHeight: 44,
     flex: 1,
+    borderRadius: 22,
+  },
+  selectorBase: {
+    ...StyleSheet.absoluteFill, borderRadius: 22,
+    boxShadow: '0px 3px 5px rgba(0,0,0,0.4)',
+  },
+  selectorFace: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: 10,
-    borderRadius: 20,
+    marginBottom: 3,
   },
-  libraryTabActive: {
-    backgroundColor: '#0A84FF',
+  selectorPressed: { transform: [{ translateY: 2 }] },
+  selectorFill: {
+    ...StyleSheet.absoluteFill, borderRadius: 22,
+    boxShadow: 'inset 0px 2px 3px rgba(255,255,255,0.28), inset 0px -2px 3px rgba(22,10,64,0.2)',
   },
   libraryTabText: {
-    color: 'rgba(255,255,255,0.6)',
-    fontSize: 12,
+    color: '#ABAFC4',
+    fontSize: 13,
     fontWeight: '600',
   },
   libraryTabTextActive: {
     color: 'white',
-    fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   modeFilterContainer: {
     flexDirection: 'row',
@@ -324,6 +338,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     width: '100%',
+  },
+  gameButton: {
+    borderRadius: 18,
+    boxShadow: '0px 6px 8px -2px rgba(0,0,0,0.58)',
   },
   ideasContainer: {
     paddingVertical: 10,
