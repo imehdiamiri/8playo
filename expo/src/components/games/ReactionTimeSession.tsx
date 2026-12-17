@@ -6,7 +6,6 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, wit
 import { Colors } from '@/src/theme/Colors';
 import { GameDesign } from '@/src/theme/GameDesign';
 import { WebDesign } from '@/src/theme/WebDesign';
-import { isWeb } from '@/src/utils/platform';
 import { GameSession } from '@/src/store/useGameStore';
 import { GameMode } from '@/src/models/AppModels';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -297,32 +296,8 @@ export function ReactionTimeSession({ session }: Props) {
         );
       }
 
-      if (isWeb && (multiSubPhase === 'waiting' || multiSubPhase === 'init' || multiSubPhase === 'go')) {
+      if ((multiSubPhase === 'waiting' || multiSubPhase === 'init' || multiSubPhase === 'go')) {
         return <WebSignal ready={multiSubPhase === 'go'} onTap={handleMultiScreenPress} />;
-      }
-      // Waiting (Red)
-      if (multiSubPhase === 'waiting' || multiSubPhase === 'init') {
-        return (
-          <Pressable style={[st.fullPress, { backgroundColor: Colors.red }]} onPressIn={handleMultiScreenPress} onPress={handleMultiScreenPress}>
-            <Animated.View style={[st.fullCenter, pulseStyle]} pointerEvents="none">
-              <Text style={st.waitText}>Tap the screen when it turns green</Text>
-            </Animated.View>
-            <View style={st.attemptBadge}>
-              <Text style={st.attemptBadgeTx}>Multiplayer · 1 Attempt</Text>
-            </View>
-          </Pressable>
-        );
-      }
-
-      // Go (Green)
-      if (multiSubPhase === 'go') {
-        return (
-          <Pressable style={[st.fullPress, { backgroundColor: Colors.green }]} onPressIn={handleMultiScreenPress} onPress={handleMultiScreenPress}>
-            <View style={st.fullCenter}>
-              <Text style={st.megaText}>TAP!</Text>
-            </View>
-          </Pressable>
-        );
       }
     }
 
@@ -426,36 +401,10 @@ export function ReactionTimeSession({ session }: Props) {
     );
   }
 
-  if (isWeb && (phase === 'waiting' || phase === 'go')) {
+  if ((phase === 'waiting' || phase === 'go')) {
     return <WebSignal ready={phase === 'go'} onTap={handleScreenPress} attempts={currentRecord.attempts} />;
   }
-  // ─── WAITING (RED) ───
-  if (phase === 'waiting') {
-    return (
-      <Pressable testID="reaction-time-press" style={[st.fullPress, { backgroundColor: Colors.red }]} onPressIn={handleScreenPress} onPress={handleScreenPress}>
-        <Animated.View style={[st.fullCenter, pulseStyle]} pointerEvents="none">
-          <Text style={st.waitText}>Tap the screen when it turns green</Text>
-        </Animated.View>
-        <View style={st.attemptBadge}>
-          <Text style={st.attemptBadgeTx}>Attempt {attemptIdx + 1} / {ATTEMPTS_PER_PLAYER}</Text>
-        </View>
-
-      </Pressable>
-    );
-  }
-
-  // ─── GO (GREEN) ───
-  if (phase === 'go') {
-    return (
-      <Pressable testID="reaction-time-press" style={[st.fullPress, { backgroundColor: Colors.green }]} onPressIn={handleScreenPress} onPress={handleScreenPress}>
-        <View style={st.fullCenter}>
-          <Text style={st.megaText}>TAP!</Text>
-        </View>
-      </Pressable>
-    );
-  }
-
-  if (isWeb && (phase === 'tapped' || phase === 'foul')) {
+  if ((phase === 'tapped' || phase === 'foul')) {
     const foul = phase === 'foul';
     return (
       <ScrollView style={{ backgroundColor: GameDesign.background }} contentContainerStyle={st.feedback}>
@@ -471,48 +420,6 @@ export function ReactionTimeSession({ session }: Props) {
           <Text style={[GAME_UI.buttonText, { color: 'white' }]}>{attemptsDone >= ATTEMPTS_PER_PLAYER ? 'See Result' : 'Next Attempt'}</Text>
         </Pressable>
       </ScrollView>
-    );
-  }
-
-  // ─── TAPPED ───
-  if (phase === 'tapped') {
-    return (
-      <PhaseTransition phaseKey={phase} style={st.container}>
-        <View style={st.center}>
-          <View style={[st.iconBox, { backgroundColor: 'rgba(52,199,89,0.15)' }]}>
-            <IconSymbol name="checkmark.circle.fill" size={64} color={Colors.green} />
-          </View>
-          <Text style={st.title}>{lastMs} ms</Text>
-          <Text style={st.sub}>{describeTime(lastMs ?? 0)}</Text>
-          <AttemptDots attempts={currentRecord.attempts} total={ATTEMPTS_PER_PLAYER} />
-          <Pressable testID="reaction-time-continue-button" style={[st.startBtn, { backgroundColor: '#007AFF' }]} onPress={continueAfterAttempt}>
-            <Text style={st.startBtnTx}>
-              {attemptsDone >= ATTEMPTS_PER_PLAYER ? 'See Result' : 'Next Attempt'}
-            </Text>
-          </Pressable>
-        </View>
-      </PhaseTransition>
-    );
-  }
-
-  // ─── FOUL ───
-  if (phase === 'foul') {
-    return (
-      <PhaseTransition phaseKey={phase} style={st.container}>
-        <View style={st.center}>
-          <View style={[st.iconBox, { backgroundColor: 'rgba(255,59,48,0.18)' }]}>
-            <IconSymbol name="xmark.octagon.fill" size={64} color={Colors.red} />
-          </View>
-          <Text style={st.title}>Too Early!</Text>
-          <Text style={st.sub}>You tapped while still red — that attempt is a foul.</Text>
-          <AttemptDots attempts={currentRecord.attempts} total={ATTEMPTS_PER_PLAYER} />
-          <Pressable testID="reaction-time-continue-button" style={[st.startBtn, { backgroundColor: Colors.orange }]} onPress={continueAfterAttempt}>
-            <Text style={st.startBtnTx}>
-              {attemptsDone >= ATTEMPTS_PER_PLAYER ? 'See Result' : 'Try Again'}
-            </Text>
-          </Pressable>
-        </View>
-      </PhaseTransition>
     );
   }
 

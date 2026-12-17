@@ -74,13 +74,18 @@ export function ResultsScoreboard({
       <Text style={styles.title}>{title}</Text>
       {!!subtitle && !!top && <Text style={styles.subtitle}>{subtitle}</Text>}
     </View>}
-    {top ? <View testID="results-winner" style={[styles.winner, compact && { padding: 10, gap: 6 }]}>
+    {top ? <View testID="results-winner" style={[styles.winner, (compact || leaders.length > 1) && { padding: 12, gap: 8 }]}>
       <Text style={styles.eyebrow}>{outcome.toUpperCase()}</Text>
-      {leaders.map(entry => <View key={entry.id} style={[{ alignItems: 'center', gap: 6 }, compact && styles.line]}>
-        {!solo && <Text style={[styles.winnerName, compact && styles.smallName, entry.nameColor ? { color: entry.nameColor } : null]}>{entry.name}</Text>}
-        <Text style={[styles.score, compact && { fontSize: 22 }]}>{entry.primary}</Text>
-        {!!entry.secondary && <Text style={styles.subtitle}>{entry.secondary}</Text>}
-      </View>)}
+      {leaders.map(entry => {
+        const line = compact || leaders.length > 1;
+        return <View key={entry.id} style={{ width: '100%', alignItems: 'center', gap: 4 }}>
+          <View style={[{ alignItems: 'center', gap: 6 }, line && styles.line]}>
+            {!solo && <Text style={[styles.winnerName, line && styles.smallName, entry.nameColor ? { color: entry.nameColor } : null]}>{entry.name}</Text>}
+            <Text style={[styles.score, line && { fontSize: 22, flexShrink: 1 }]}>{entry.primary}</Text>
+          </View>
+          {!!entry.secondary && <Text style={styles.subtitle}>{entry.secondary}</Text>}
+        </View>;
+      })}
     </View> : <Text style={styles.subtitle}>No completed scores recorded this round.</Text>}
     {others.map(group => group.entries.map(entry => <View key={entry.id} style={styles.row}>
       <Text style={styles.rank}>{String(group.rank).padStart(2, '0')}</Text>
@@ -97,7 +102,7 @@ export function ResultsScoreboard({
         <Text style={styles.detail}>{entry.secondary || 'Skipped turn'}</Text>
       </View><Text style={styles.skipped}>{entry.unrankedReason || 'Skipped'}</Text>
     </View>)}
-    {(!compact || onPlayAgain || shareGameName) && <View style={styles.actions}>
+    {!!(onPlayAgain || shareGameName) && <View style={styles.actions}>
       {!!onPlayAgain && <TouchableOpacity accessibilityRole="button" style={styles.primaryButton} onPress={onPlayAgain}>
         <IconSymbol name={playAgainIcon as any} size={20} color={isWeb ? '#FFFFFF' : '#10151E'} />
         <Text style={styles.buttonText}>{playAgainTitle}</Text>

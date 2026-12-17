@@ -77,7 +77,7 @@ export default function GameSetupScreen() {
   
   const gameKey = id ? Object.keys(Games).find(key => Games[key].id === id) : null;
   const game = gameKey ? Games[gameKey] : null;
-  const minPlayers = Math.max(game?.minPlayers ?? 1, isWeb && group === '1' ? 2 : 1);
+  const minPlayers = Math.max(game?.minPlayers ?? 1, group === '1' ? 2 : 1);
 
   // Default player names: Player 1 = the user's onboarding name; everyone else from global last session.
   const getDefaultPlayerNames = (count: number): string[] => {
@@ -103,7 +103,7 @@ export default function GameSetupScreen() {
   const [eyeDifficulty, setEyeDifficulty] = useState('medium');
 
   // Games that have rounds (not grid/special games)
-  const party = isWeb && id && Object.hasOwn(PARTY_OPTIONS, id) ? PARTY_OPTIONS[id] : undefined;
+  const party = id && Object.hasOwn(PARTY_OPTIONS, id) ? PARTY_OPTIONS[id] : undefined;
   const [partySelection, setPartySelection] = useState<{ id: string; value: number }>();
   const savedOption = party ? lastGameConfigs[id]?.[party.key] : undefined;
   const selectedOption = partySelection?.id === id ? partySelection.value : savedOption;
@@ -160,15 +160,11 @@ export default function GameSetupScreen() {
     if (!saved) return;
     if (id === 'eye_sight' && DIFFICULTIES.some(d => d.id === saved.difficulty)) setEyeDifficulty(saved.difficulty);
     if (id === 'memory_grid' && saved.gridSize) setMgGridSize(saved.gridSize);
-    if (id === 'memory_path' && isWeb) {
+    if (id === 'memory_path') {
       const difficulty = MP_DIFFICULTIES.find(d => d.id === saved.gridSize)?.id ?? 'easy';
       setMpDifficulty(difficulty);
       setMpGameMode(saved.gameMode === 'turnBased' ? 'turnBased' : 'timeRace');
       setMpSteps(pathLengthFor(difficulty, saved.pathLength));
-    } else if (id === 'memory_path') {
-      if (saved.gameMode) setMpGameMode(saved.gameMode);
-      if (saved.gridSize) setMpDifficulty(saved.gridSize);
-      if (saved.pathLength) setMpSteps(saved.pathLength);
     }
     if (id === 'tap_in_order') {
       if (saved.gridSize) setTioGridSize(saved.gridSize);
@@ -191,10 +187,6 @@ export default function GameSetupScreen() {
     if (!opts.includes(tioTileCount)) setTioTileCount(opts[1] || opts[0]);
   }, [tioGridSize]);
 
-  // Web changes the size and length together, preserving a restored custom length.
-  useEffect(() => {
-    if (!isWeb) setMpSteps(pathLengthFor(mpDifficulty));
-  }, [mpDifficulty]);
 
   if (!game) {
     return (
@@ -319,7 +311,7 @@ export default function GameSetupScreen() {
   const mpDiffObj = MP_DIFFICULTIES.find(d => d.id === mpDifficulty)!;
   const mpMinSteps = Math.max(3, (mpDiffObj?.gridSize || 5) - 1);
   const mpMaxSteps = Math.floor((mpDiffObj?.gridSize || 5) ** 2 / 2);
-  const webPath = isWeb && id === 'memory_path';
+  const webPath = id === 'memory_path';
 
   return (
     <View style={st.container}>
@@ -508,13 +500,13 @@ export default function GameSetupScreen() {
                     }}
                       accessibilityRole="button" accessibilityState={{ selected: sel }}
                       accessibilityLabel={`${diff.gridSize} by ${diff.gridSize}`}
-                      style={[st.optionChip, st.memoryChoice, sel && (isWeb ? st.selectedPath : { borderColor: diff.color + '80', backgroundColor: diff.color + '33' })]}>
+                      style={[st.optionChip, st.memoryChoice, sel && (webPath ? st.selectedPath : { borderColor: diff.color + '80', backgroundColor: diff.color + '33' })]}>
                       <Text style={[st.optionChipTitle, sel && { color: '#fff' }]}>{diff.gridSize}×{diff.gridSize}</Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
-              {isWeb && <View style={st.pathControls}>
+              {webPath && <View style={st.pathControls}>
                 <View>
                   <Text style={[st.cardTitle, { color: '#F4F7FC' }]}>Path length</Text>
                   <Text style={st.pathHint}>Steps to remember</Text>
@@ -535,26 +527,6 @@ export default function GameSetupScreen() {
               </View>}
             </View>
 
-            {!isWeb && <View style={st.card}>
-              <View style={st.cardHeader}>
-                <IconSymbol name="map.fill" size={16} color="#00C7BE" />
-                <Text style={[st.cardTitle, { color: '#00C7BE' }]}>Path Length</Text>
-              </View>
-              <View style={st.stepperRow}>
-                <TouchableOpacity style={st.stepperCircle} disabled={mpSteps <= mpMinSteps}
-                  onPress={() => setMpSteps(s => Math.max(mpMinSteps, s - 1))}>
-                  <IconSymbol name="minus" size={14} color={mpSteps <= mpMinSteps ? 'rgba(255,255,255,0.2)' : '#fff'} />
-                </TouchableOpacity>
-                <View style={{ alignItems: 'center', flex: 1 }}>
-                  <Text style={st.stepperValue}>{stepsToFind}</Text>
-                  <Text style={st.stepperLabel}>steps</Text>
-                </View>
-                <TouchableOpacity style={st.stepperCircle} disabled={mpSteps >= mpMaxSteps}
-                  onPress={() => setMpSteps(s => Math.min(mpMaxSteps, s + 1))}>
-                  <IconSymbol name="plus" size={14} color={mpSteps >= mpMaxSteps ? 'rgba(255,255,255,0.2)' : '#fff'} />
-                </TouchableOpacity>
-              </View>
-            </View>}
           </>
         )}
 

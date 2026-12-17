@@ -6,7 +6,6 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from '
 import { Colors, Typography } from '@/src/theme/Colors';
 import { GameDesign } from '@/src/theme/GameDesign';
 import { WebDesign } from '@/src/theme/WebDesign';
-import { isWeb } from '@/src/utils/platform';
 import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Delete, Check } from 'lucide-react-native';
@@ -184,7 +183,7 @@ export function EyeSightSession({ session }: Props) {
   }, [difficulty, flashOpacity, flashScale]);
 
   const submitAnswer = useCallback(() => {
-    if (phase !== 'input' || input.length !== target.length || (isWeb && input.includes(' '))) return;
+    if (phase !== 'input' || input.length !== target.length || input.includes(' ')) return;
     setRecords(prev => prev.map((rec, index) => index === playerIdx
       ? { ...rec, attempts: [...rec.attempts, { round, target, answer: input, correct: input === target }] }
       : rec));
@@ -306,48 +305,7 @@ export function EyeSightSession({ session }: Props) {
   }
 
   if (phase === 'input') {
-    if (isWeb) {
-      return <WebAnswerInput round={round} digits={digits} value={input} onChange={setInput} onSubmit={submitAnswer} />;
-    }
-    const slots: string[] = [];
-    for (let i = 0; i < config.digits; i++) slots.push(input[i] ?? '');
-    return (
-      <PhaseTransition phaseKey={phase} style={st.container}>
-        <View style={st.inputTop}>
-          <Text style={st.eyebrow}>ROUND {round} · {config.digits} DIGITS</Text>
-          <Text style={st.title}>What did you see?</Text>
-
-          <View style={st.slotRow}>
-            {slots.map((ch, i) => {
-              const filled = ch.length > 0;
-              return (
-                <View
-                  key={i}
-                  style={[
-                    st.slot,
-                    {
-                      width: Math.max(18, Math.min(56, (Math.min(screenWidth, 540) - 40 - (config.digits - 1) * 4) / config.digits)),
-                      borderColor: filled ? ACCENT : 'rgba(255,255,255,0.18)',
-                      backgroundColor: filled ? ACCENT + '1A' : 'rgba(255,255,255,0.04)',
-                    },
-                  ]}
-                >
-                  <Text style={[st.slotTx, { fontSize: inputFontSize }]}>{ch || '·'}</Text>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-
-        <NumberPad
-          onDigit={handlePadPress}
-          onDelete={handlePadDelete}
-          onSubmit={submitAnswer}
-          canSubmit={input.length === config.digits}
-        />
-
-      </PhaseTransition>
-    );
+    return <WebAnswerInput round={round} digits={digits} value={input} onChange={setInput} onSubmit={submitAnswer} />;
   }
 
   if (phase === 'correct' || phase === 'wrong') {
@@ -359,7 +317,7 @@ export function EyeSightSession({ session }: Props) {
         <Text style={st.eyebrow}>ROUND {round}</Text>
         <Text style={[st.sub, { color: '#68E8A8', fontSize: 22, fontWeight: '800' }]}>{player?.displayName}</Text>
         <Text style={st.title}>{isCorrect ? 'Correct!' : 'Turn complete'}</Text>
-        <Text style={st.sub}>{attempts.length} attempts · {correctCount} correct · {attempts.length - correctCount} wrong</Text>
+        <Text style={st.sub}>{attempts.length} {attempts.length === 1 ? 'attempt' : 'attempts'} · {correctCount} correct · {attempts.length - correctCount} wrong</Text>
         <View style={st.comparisonCard}>
           <Text style={st.comparisonLabel}>Original number</Text>
           <Text testID="eyesight-original" adjustsFontSizeToFit numberOfLines={1} style={st.originalNumber}>{target}</Text>
@@ -399,7 +357,7 @@ export function EyeSightSession({ session }: Props) {
       <GamePlayerCompleteView
         prevPlayerName={player?.displayName}
         nextPlayerName={isLast ? '' : (players[playerIdx + 1]?.displayName ?? 'Next Player')}
-        prevResultLine={`Best round: ${rec?.bestRound ?? 0} · Top digits: ${rec?.bestDigits ?? 0}`}
+        prevResultLine={rec?.bestRound ? `Best round: ${rec.bestRound} · Top digits: ${rec.bestDigits}` : 'No rounds cleared'}
         onReady={goToNextPlayer}
         accentColor={ACCENT}
       />
@@ -423,8 +381,11 @@ export function EyeSightSession({ session }: Props) {
       name: row.name,
       rankKey: [row.record.bestRound, row.record.bestDigits],
       isSkipped: row.isSkipped,
-      primary: row.isSkipped ? 'Skipped' : `Round ${row.record.bestRound}`,
-      secondary: row.isSkipped ? 'Skipped turn' : `${row.record.attempts.length} attempts · ${row.record.bestDigits} digits`,
+      primary: row.isSkipped ? 'Skipped' : row.record.bestRound ? `Round ${row.record.bestRound}` : 'No rounds cleared',
+        secondary: row.isSkipped ? 'Skipped turn' : [
+          row.record.attempts.length === 1 ? '1 attempt' : row.record.attempts.length + ' attempts',
+          row.record.bestDigits ? row.record.bestDigits + ' digits' : '',
+        ].filter(Boolean).join(' · '),
     }));
 
   return (

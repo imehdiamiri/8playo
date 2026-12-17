@@ -8,7 +8,7 @@ const { openReviewLibrary } = require('./open-review-library.cjs');
 const [engine, width = '390', height = '664'] = process.argv.slice(2);
 if (engine) assert(['webkit', 'chromium'].includes(engine));
 const mobile = engine && require('playwright-core');
-const phone = mobile && { ...mobile.devices['iPhone 13'], deviceScaleFactor: 1,
+const phone = mobile && { ...mobile.devices[engine === 'chromium' ? 'Pixel 5' : 'iPhone 13'], deviceScaleFactor: 1,
   viewport: { width: Number(width), height: Number(height) } };
 const output = engine ? `.expo/party-games-${engine}-${width}x${height}` : '.expo/party-games';
 const byId = id => '[data-testid="' + id + '"]';
@@ -16,7 +16,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const names = ['Maya', 'Theo', 'Iris'];
 
 (async () => {
-  const browser = await (mobile ? mobile[engine] : require('puppeteer')).launch({ headless: true });
+  const browser = await (mobile ? mobile[engine] : require('puppeteer')).launch({ headless: true, ...(engine === 'chromium' && { channel: 'chrome' }) });
   try {
     const { page, errors, click } = await openReviewLibrary(browser, phone);
     fs.mkdirSync(output, { recursive: true });

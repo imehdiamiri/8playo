@@ -35,7 +35,7 @@ export default function GameDetailScreen() {
 
   // Only the native hero set needs runtime measurements.
   useEffect(() => {
-    if (isWeb || !game) return;
+    if (isWeb || !game || !game.supportedModes.includes(GameMode.multiDevice)) return;
 
     if (game.heroImageLocal) {
       // For local assets, use resolveAssetSource if available
@@ -110,7 +110,7 @@ export default function GameDetailScreen() {
     }
   };
 
-  if (isWeb) {
+  if (isWeb || !game.supportedModes.includes(GameMode.multiDevice)) {
     return <View style={styles.container}>
       <AppBackgroundView />
       <WebGameGuide key={game.id} definition={gameDef} onSolo={playSolo}
