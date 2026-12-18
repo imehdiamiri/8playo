@@ -2,6 +2,9 @@
 
 ### December 18, 2026 — Finger Count
 
+- [PR 15](https://github.com/imehdiamiri/8playo/pull/15) `10f552f` merged as `7c2f5d5`. [Main CI 50262430719](https://github.com/imehdiamiri/8playo/actions/runs/50262430719) passed and deployed Firebase Hosting. Verified receipt commit, entry SHA-256, game and ring markers, [live game](https://8playo.com/game/finger_count) and [guide](https://8playo.com/games/finger-count).
+- Inspected SDK 58 channel and recent builds. APP_VARIANT=expo-go `eas update --platform all --branch expo-go-sdk58 --environment preview` confirmed [preview group 590e092e-5822-425a-a6ed-961413f565a4](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/590e092e-5822-425a-a6ed-961413f565a4), iOS `01a2886b-81a8-773d-8120-fbe1a0477a76`, Android `01a2886b-81a8-7c03-a8f7-72d4d8ea62a4`, runtime exposdk:58.0.0. No standalone OTA or store changes.
+
 - Checkpoint `bd9fb87`, branch `codex/finger-count`. Added the 20th game with matching library/hero art, guide and local setup for 2–10 players. Each player calls once per round. Touch rings follow the contacts, GO lasts 500 ms, the count locks and the group judges the call. No microphone, network service or new native dependency.
 - Passed Expo typecheck, 58 tests across fingerCount, partySession, homeGridHydration and gameLogic, Expo web export and static guide generation. Offline `verify-finger-count.cjs chromium 5` and `webkit 10` passed through scoring, replay and exit. Chromium exercised touch injection and drag, partial lifts and WebKit use synthetic touch events. Physical simultaneous touch capacity varies by device. No device or store release in this change. Android 17 remains a separate submission, iOS build held.
 
