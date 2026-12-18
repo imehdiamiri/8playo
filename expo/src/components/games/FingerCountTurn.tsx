@@ -1,4 +1,4 @@
-import React, { useEffect, useReducer, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import {
   AccessibilityInfo, Animated, AppState, Easing, StyleSheet, Text, View,
   type GestureResponderEvent, type ViewStyle,
@@ -13,6 +13,7 @@ import { emptyTurn, updateTurn, type FingerEvent, type FingerTurn } from './fing
 const palette = ['#76F5DF', '#FFC76B', '#FF87BD', '#80C9FF', '#BEA4FF',
   '#BBF780', '#FF996E', '#81A6FF', '#FFEB92', '#FF778C'];
 const now = () => performance.now();
+const beats = ['fingerOne', 'fingerTwo', 'fingerThree'] as const;
 
 type Props = {
   name: string; players: number; progress: string; score: string; children: React.ReactNode;
@@ -45,9 +46,18 @@ export function FingerCountTurn({ name, players, progress, score, children }: Pr
     return () => clearTimeout(timer);
   }, [deadline, seconds, phase]);
 
-  useEffect(() => {
-    if (phase === 'countdown') AudioManager.play('countdown', 0.55);
-    if (phase === 'go') AudioManager.play('countdownFinal', 0.75);
+  // Use the accepted contact count so a move, duplicate or lift never retriggers a pop.
+  const previousCount = useRef(0);
+  useLayoutEffect(() => {
+    if ((waiting || phase === 'countdown') && contacts.length > previousCount.current && contacts.length <= players) {
+      void AudioManager.play('fingerDown', 0.62);
+    }
+    previousCount.current = contacts.length;
+  }, [contacts.length, phase, players, waiting]);
+
+  useLayoutEffect(() => {
+    if (phase === 'countdown') void AudioManager.play(beats[seconds - 1], 0.86);
+    if (phase === 'go') void AudioManager.play('fingerGo', 0.78);
   }, [phase, seconds]);
 
   useEffect(() => {

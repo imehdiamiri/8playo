@@ -4,6 +4,8 @@ export const GAME_SOUND_FILES = {
   countdownFinal: 'countdown_final', success: 'success', fail: 'fail',
   bottleSpin: 'bottle_spin', buttonTap: 'button_tap', phaseChange: 'phase_change',
   scoreUp: 'score_up', gameOver: 'game_over', wheelSpin: 'wheel_spin', wheelWin: 'wheel_win',
+  fingerDown: 'finger_down', fingerThree: 'finger_three', fingerTwo: 'finger_two',
+  fingerOne: 'finger_one', fingerGo: 'finger_go',
 } as const;
 export type GameSoundId = keyof typeof GAME_SOUND_FILES | 'takeSaved' | 'cardSlide' | 'drumHit';
 export const GAME_SAMPLE_RATE = 22050;
@@ -38,6 +40,10 @@ const patterns: Record<GameSoundId, [number[], number, number]> = {
   match: [[0, 7], .055, .176], scoreUp: [[7, 12], .042, .125],
   wrong: [[-3, -7], .069, .126], fail: [[0, -5, -7], .082, .18],
   countdown: [[5], 0, .093], countdownFinal: [[12], 0, .187],
+  // Finger Count climbs C–E–G, then lands on a bright octave with a fifth.
+  fingerDown: [[-8], 0, .084], fingerThree: [[1], 0, .112],
+  fingerTwo: [[5], 0, .112], fingerOne: [[8], 0, .112],
+  fingerGo: [[13, 8], .016, .192],
   success: [[0, 4, 7], .074, .225], wheelWin: [[0, 7, 12, 16], .066, .24],
   phaseChange: [[-5, 0], .063, .145], gameOver: [[7, 4, 0], .078, .216],
   bottleSpin: [[0, 7], .084, .238], wheelSpin: [[0], 0, .074],
@@ -46,13 +52,16 @@ const patterns: Record<GameSoundId, [number[], number, number]> = {
 };
 
 export function synthesizeGameCue(id: GameSoundId, scene = ''): Float32Array {
-  const [material, root] = GAME_VOICES[scene] ?? ['felt', 466.16];
+  // The native WAV generator has no active scene. Use the same tuning as web.
+  const finger = id.startsWith('finger');
+  const [material, root] = GAME_VOICES[finger ? 'finger_count' : scene] ?? ['felt', 466.16];
   const [notes, step, tail] = patterns[id];
   const length = Math.ceil(((notes.length - 1) * step + tail) * GAME_SAMPLE_RATE);
   const samples = new Float32Array(length);
-  const dry = id === 'buttonTap' || id === 'countdown' || id === 'wheelSpin';
+  const dry = id === 'buttonTap' || id === 'countdown' || id === 'wheelSpin'
+    || (finger && id !== 'fingerGo');
   const paper = id === 'cardSlide' || id === 'tileFlip';
-  const modes = materials[paper ? 'wood' : material];
+  const modes = materials[id === 'fingerGo' ? 'glass' : paper ? 'wood' : material];
   const tau = Math.PI * 2;
   for (const [index, note] of notes.entries()) {
     const start = Math.round(index * step * GAME_SAMPLE_RATE);
@@ -61,6 +70,12 @@ export function synthesizeGameCue(id: GameSoundId, scene = ''): Float32Array {
     for (let i = start; i < length; i++) {
       const t = (i - start) / GAME_SAMPLE_RATE;
       const attack = Math.min(1, t / (dry ? .0015 : .003));
+      if (id === 'fingerDown') {
+        // Soft bubble with a quick downward glide, below the first countdown note.
+        const pop = tau * (hz * t + .86 * (1 - Math.exp(-t / .012)));
+        samples[i] = attack * Math.exp(-t / .023) * (Math.sin(pop) + .18 * Math.sin(2 * pop));
+        continue;
+      }
       if (id === 'drumHit') {
         // The head drops rapidly into a resonant body. The short rim transient
         // keeps the hit audible on phone speakers without raising the bass.

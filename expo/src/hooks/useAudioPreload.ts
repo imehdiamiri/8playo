@@ -19,6 +19,11 @@ export function useAudioPreload() {
       await AudioManager.preload('wrong', require('@/assets/sounds/wrong.wav'));
       await AudioManager.preload('countdown', require('@/assets/sounds/countdown.wav'));
       await AudioManager.preload('countdownFinal', require('@/assets/sounds/countdown_final.wav'));
+      await AudioManager.preload('fingerDown', require('@/assets/sounds/finger_down.wav'));
+      await AudioManager.preload('fingerThree', require('@/assets/sounds/finger_three.wav'));
+      await AudioManager.preload('fingerTwo', require('@/assets/sounds/finger_two.wav'));
+      await AudioManager.preload('fingerOne', require('@/assets/sounds/finger_one.wav'));
+      await AudioManager.preload('fingerGo', require('@/assets/sounds/finger_go.wav'));
       await AudioManager.preload('success', require('@/assets/sounds/success.wav'));
       await AudioManager.preload('fail', require('@/assets/sounds/fail.wav'));
       await AudioManager.preload('bottleSpin', require('@/assets/sounds/bottle_spin.wav'));

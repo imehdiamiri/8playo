@@ -1,4 +1,4 @@
-// Reproducible original effects; run only when ToolSoundDesign changes.
+// Reproducible game effects. Pass a cue prefix to regenerate just that family.
 const fs = require('fs');
 const path = require('path');
 const ts = require('typescript');
@@ -16,11 +16,13 @@ function loadTs(relative) {
 const { pcm16ToWav } = loadTs('../src/utils/pcmWav.ts');
 const outputDir = path.join(__dirname, '../assets/sounds/tools');
 const { GAME_SOUND_FILES, GAME_SAMPLE_RATE, synthesizeGameCue } = loadTs('../src/services/GameSoundDesign.ts');
-for (const [id, filename] of Object.entries(GAME_SOUND_FILES)) {
+const selected = Object.entries(GAME_SOUND_FILES).filter(([id]) => id.startsWith(process.argv[2] ?? ''));
+if (!selected.length) throw new Error('No cues match the requested prefix');
+for (const [id, filename] of selected) {
   const samples = synthesizeGameCue(id);
   const pcm = new Uint8Array(samples.length * 2);
   const view = new DataView(pcm.buffer);
   samples.forEach((sample, index) => view.setInt16(index * 2, Math.round(sample * 32767), true));
   fs.writeFileSync(path.join(outputDir, '..', filename + '.wav'), pcm16ToWav([pcm], GAME_SAMPLE_RATE, 1));
 }
-console.log('Generated 14 original game event effects.');
+console.log('Generated ' + selected.length + ' original game event effects.');
