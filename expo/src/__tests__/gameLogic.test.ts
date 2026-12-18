@@ -501,9 +501,9 @@ describe('Game Catalogue Integrity & Route Architecture', () => {
     }
   });
 
-  test('all 19 games support singleDevice mode for offline / local-first play', () => {
+  test('all 20 games support singleDevice mode for offline / local-first play', () => {
     const gameList = Object.values(Games);
-    expect(gameList.length).toBe(19);
+    expect(gameList.length).toBe(20);
 
     for (const game of gameList) {
       expect(game.supportedModes).toContain('singleDevice');
@@ -526,15 +526,15 @@ describe('Platform Boundary & Local-First Mode', () => {
     expect(typeof isAndroid).toBe('boolean');
   });
 
-  test('GameLibrary and GamesDefinitions contain all 19 predefined games with valid hero images', () => {
-    expect(GameLibrary.length).toBe(19);
-    expect(GamesDefinitions.length).toBe(19);
+  test('GameLibrary and GamesDefinitions contain all 20 predefined games with valid hero images', () => {
+    expect(GameLibrary.length).toBe(20);
+    expect(GamesDefinitions.length).toBe(20);
 
     const libIds = GameLibrary.map(g => g.id).sort();
     const defIds = GamesDefinitions.map(d => d.id.id).sort();
     expect(libIds).toEqual(defIds);
 
-    // Verify all 19 games have a resolved heroImageLocal reference
+    // Verify all 20 games have a resolved heroImageLocal reference
     for (const game of GameLibrary) {
       expect(game.heroImageLocal).toBeDefined();
       expect(game.heroImageLocal).not.toBeNull();

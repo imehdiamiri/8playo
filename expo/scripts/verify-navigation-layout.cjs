@@ -102,10 +102,10 @@ const { openReviewLibrary } = require('./open-review-library.cjs');
       assert(Math.abs(align.logo.left-align.grid.left)<1.1,'logo aligned to grid at '+width);
       assert(Math.abs(align.profile.right-align.grid.right)<1.1,'profile aligned to grid at '+width);
       assert(align.profile.height>=44,'profile target');
-      assert.equal(await page.$$eval('[data-testid="library-card-cover"]',es=>es.length),19,'all covers at '+width);
+      assert.equal(await page.$$eval('[data-testid="library-card-cover"]',es=>es.length),20,'all covers at '+width);
       assert.equal(align.logo.height,32,'keep the original logo height');
-      assert(await page.$$eval('[data-testid="library-cover-title"]',es=>es.length===19 && es.every(e=>e.scrollHeight<=e.clientHeight+1)),'library titles fit two lines at '+width);
-      assert(await page.$$eval('[data-testid="library-bevel"]',es=>es.length===19 && es.every(e=>getComputedStyle(e).boxShadow.includes('inset'))),'raised card edges at '+width);
+      assert(await page.$$eval('[data-testid="library-cover-title"]',es=>es.length===20 && es.every(e=>e.scrollHeight<=e.clientHeight+1)),'library titles fit two lines at '+width);
+      assert(await page.$$eval('[data-testid="library-bevel"]',es=>es.length===20 && es.every(e=>getComputedStyle(e).boxShadow.includes('inset'))),'raised card edges at '+width);
       await page.screenshot({path:'.expo/review-library-'+width+'.png'});
       // All setup routes at phone and desktop widths; representative ones elsewhere.
       const ids=[320,390,1440].includes(width)?games:['drum_challenge','color_match','sound_match'];

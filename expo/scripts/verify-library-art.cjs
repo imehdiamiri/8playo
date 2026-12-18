@@ -76,14 +76,14 @@ async function verifyWidth(page, click, width, height) {
   };
 
   await visit('/', 'games-grid');
-  await loadedArt(page, covers, 19);
+  await loadedArt(page, covers, 20);
   const tiles = await checkEdges(page, byId('library-tile'), { square: true });
-  assert.equal(tiles.length, 19);
+  assert.equal(tiles.length, 20);
   const games = await page.$$eval('[data-testid^="game-card-touch-"]', buttons => buttons.map(el => ({
     id: el.dataset.testid.slice('game-card-touch-'.length),
     src: el.querySelector('[data-testid="library-card-cover"] img').src,
   })));
-  assert.equal(new Set(games.map(game => game.src)).size, 19);
+  assert.equal(new Set(games.map(game => game.src)).size, 20);
   await capture('home');
   for (const { id, src } of games) {
     assert(new URL(src).pathname.includes('/images/covers/' + id.replaceAll('_', '-') + '.'), id + ' cover');
@@ -155,7 +155,7 @@ async function verifyWidth(page, click, width, height) {
       await page.waitForFunction(() => document.querySelector('[data-testid="cards-topic-strip"]').scrollLeft > 0);
     }
   }
-  console.log(`${width}x${height}: 19 matching heroes, 7 category rows, topic outlines and geometry PASS`);
+  console.log(`${width}x${height}: 20 matching heroes, 7 category rows, topic outlines and geometry PASS`);
 }
 
 (async () => {

@@ -27,6 +27,7 @@ export const GAME_VOICES: Record<string, Voice> = {
   sound_match: ['string', 440], memory_path: ['wood', 349.23],
   tap_in_order: ['mallet', 392], color_trap: ['felt', 554.37],
   draw_rush: ['wood', 493.88], spin_bottle: ['glass', 587.33],
+  finger_count: ['mallet', 493.88],
   mind_sync: ['glass', 440], wrong_answers_only: ['wood', 392], secret_mission: ['felt', 349.23],
   pass_guess: ['string', 392], ten_tangle: ['mallet', 329.63],
 };

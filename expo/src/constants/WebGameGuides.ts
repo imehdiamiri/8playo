@@ -74,6 +74,11 @@ export const webGameGuides: Record<string, Guide> = {
     ['Choose', 'Pick Truth or Dare.'],
     ['Take the turn', 'Answer, do the dare or pass.'],
   ],
+  finger_count: [
+    ['Hold', 'Everyone puts one finger on the screen.'],
+    ['On GO', 'The caller guesses out loud how many will stay. Everyone can lift or hold.'],
+    ['Check', 'After half a second, mark the guess. Each correct call earns 1 point.'],
+  ],
   mind_sync: [
     ['Pair up', 'Two players read the same prompt.'],
     ['Speak together', 'Say one answer each on GO. No hints!'],

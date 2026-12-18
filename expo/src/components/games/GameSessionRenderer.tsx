@@ -29,6 +29,7 @@ interface Props {
 
 export function GameSessionRenderer({ session, game }: Props) {
   switch (game.id) {
+    case 'finger_count':
     case 'mind_sync':
     case 'wrong_answers_only':
     case 'secret_mission':

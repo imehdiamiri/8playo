@@ -11,6 +11,7 @@ import { SCREEN_LAYOUT, screenLayout } from '@/src/theme/ScreenLayout';
 import { shuffled } from '@/src/utils/shuffle';
 import { useActionConfirmation } from '../ActionConfirmation';
 import { ResultsScoreboard } from './ResultsScoreboard';
+import { FingerCountTurn } from './FingerCountTurn';
 import { missions, syncPairs, syncTopics, wrongQuestions } from './partyGameContent';
 
 type Props = { session: GameSession; replay: () => void };
@@ -19,7 +20,8 @@ const accents = { sync: '#7FE6D5', wrong: '#FFC981', secret: '#B7A4FF' };
 
 export function PartySession({ session }: { session: GameSession }) {
   const [run, setRun] = useState(0);
-  const Game = session.game.id === 'mind_sync' ? MindSync
+  const Game = session.game.id === 'finger_count' ? FingerCount
+    : session.game.id === 'mind_sync' ? MindSync
     : session.game.id === 'wrong_answers_only' ? WrongAnswers : SecretMission;
   return <Game key={session.id + ':' + run} session={session} replay={() => setRun(n => n + 1)} />;
 }
@@ -160,6 +162,38 @@ function Final({ children, replay }: { children: ReactNode; replay: () => void }
     </ScrollView>
     <View style={horizontal ? s.sideActions : s.actions}><Button id="party-replay" label="Play again" onPress={replay}/></View>
   </View>;
+}
+
+function FingerCount({ session, replay }: Props) {
+  const { height } = useWindowDimensions();
+  const rounds = session.gameConfig?.partyRounds ?? 3;
+  const count = session.players.length;
+  const [{ turn, scores }, setMatch] = useState(() => ({ turn: 0, scores: session.players.map(() => 0) }));
+  const caller = turn % count;
+  if (turn >= rounds * count) {
+    const entries = session.players.map((p, i) => ({
+      id: p.id, name: p.displayName, primary: points(scores[i]), rankKey: [scores[i]],
+    })).sort((a, b) => b.rankKey[0] - a.rankKey[0]);
+    return <Final replay={replay}>
+      <ResultsScoreboard compact={height < 720} title="Finger Count"
+        subtitle={rounds === 1 ? '1 call each' : rounds + ' calls each'} entries={entries}/>
+    </Final>;
+  }
+  function judge(correct: boolean) {
+    setMatch(prev => prev.turn !== turn ? prev : {
+      turn: turn + 1,
+      scores: prev.scores.map((score, i) => i === caller && correct ? score + 1 : score),
+    });
+    AudioManager.play(correct ? 'scoreUp' : 'cardSlide', 0.5);
+  }
+  return <FingerCountTurn key={turn} players={count} name={session.players[caller].displayName}
+    progress={`Round ${1 + Math.floor(turn / count)}/${rounds}   ·   Turn ${caller + 1}/${count}`}
+    score={points(scores[caller])}>
+    <View style={s.actions}>
+      <Button id="finger-wrong" label="Wrong" secondary onPress={() => judge(false)}/>
+      <Button id="finger-correct" label="Correct +1" icon="check" onPress={() => judge(true)}/>
+    </View>
+  </FingerCountTurn>;
 }
 
 function MindSync({ session, replay }: Props) {

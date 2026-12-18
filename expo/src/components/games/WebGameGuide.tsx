@@ -38,7 +38,7 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
   const artWidth = Math.max(landscape && heightLeft < 190 ? 122 : 144, Math.floor(maxArtHeight * ratio));
   // Keep the clue visible when the player label would cover most of a small image.
   const caption = Math.min(artWidth, width - 32) < 280 &&
-    ['mind_sync', 'wrong_answers_only', 'secret_mission'].includes(game.id);
+    ['finger_count', 'mind_sync', 'wrong_answers_only', 'secret_mission'].includes(game.id);
   const tight = landscape ? heightLeft < 190 : caption && heightLeft < 355;
   const widthLimit = split ? 880 : 460;
   const steps = webGameGuides[game.id];

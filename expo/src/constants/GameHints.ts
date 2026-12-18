@@ -3,6 +3,10 @@ import { Colors } from '@/src/theme/Colors';
  * Short action steps for every game. The separator creates numbered guide rows.
  */
 export const GAME_HINTS: Record<string, { icon: string; title: string; tip: string; accent: string }> = {
+  finger_count: {
+    icon: 'hand.point.up.left.fill', title: 'Finger Count', accent: '#BCA7FF',
+    tip: 'Everyone, including the caller, holds one finger on the screen through 3, 2, 1. | On GO, the caller says how many fingers will stay. Everyone has half a second to lift or hold. | Compare the count with the spoken guess. Mark Correct for 1 point or Wrong for 0. Take turns in order.',
+  },
   mind_sync: {
     icon: 'bubble.left.and.bubble.right.fill', title: 'Mind Sync', accent: '#BCA7FF',
     tip: 'The two players on screen read the same prompt. | Say one answer each out loud on GO. No hints! | Mark a match for one team point. Take turns in new pairs.',

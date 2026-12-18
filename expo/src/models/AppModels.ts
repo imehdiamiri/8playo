@@ -48,6 +48,12 @@ const localParty = {
   supportedModes: [GameMode.singleDevice], roundDuration: 0, heroImageURL: null,
 };
 const webPartyGames: Record<string, GameType> = {
+  fingerCount: {
+    heroImageLocal: require('@/assets/images/covers/finger-count.webp'),
+    ...localParty, id: 'finger_count', name: 'Finger Count', minPlayers: 2, maxPlayers: 10,
+    symbolName: 'hand.point.up.left.fill',
+    shortDescription: 'On GO, call out how many fingers will stay on the screen. Can you read your friends?',
+  },
   mindSync: {
     heroImageLocal: require('@/assets/images/covers/mind-sync.webp'),
     ...localParty, id: 'mind_sync', name: 'Mind Sync', minPlayers: 2, maxPlayers: 12,
@@ -383,6 +389,7 @@ const baseGamesDefinitions: GameDefinition[] = [
   { id: Games.colorTrap, accentName: 'red', cover: require('@/assets/images/covers/color-trap.webp') },
   { id: Games.drawRush, accentName: 'blue', cover: require('@/assets/images/covers/draw-rush.webp') },
   { id: Games.spinBottle, accentName: 'purple', cover: require('@/assets/images/covers/spin-bottle.webp') },
+  { id: Games.fingerCount, accentName: 'purple', cover: require('@/assets/images/covers/finger-count.webp') },
   { id: Games.mindSync, accentName: 'purple', cover: require('@/assets/images/covers/mind-sync.webp') },
   { id: Games.wrongAnswersOnly, accentName: 'orange', cover: require('@/assets/images/covers/wrong-answers-only.webp') },
   { id: Games.secretMission, accentName: 'teal', cover: require('@/assets/images/covers/secret-mission.webp') },
