@@ -2,6 +2,8 @@
 
 ### December 18, 2026 — Finger Count sound cues
 
+- [PR 16](https://github.com/imehdiamiri/8playo/pull/16) `55fc09c` merged as `81cee6a`. [Main CI 50269319306](https://github.com/imehdiamiri/8playo/actions/runs/50269319306) deployed [web](https://8playo.com/game/finger_count). Verified the release receipt, bundle SHA-256 and all five cue IDs. After checking existing builds and channel, APP_VARIANT=expo-go `eas update --platform all --branch expo-go-sdk58 --environment preview` confirmed [SDK 58 group 525f9735-5775-4367-9150-92ad2745369c](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/525f9735-5775-4367-9150-92ad2745369c), iOS `01a28890-c869-74b5-8010-3a5201fab72b`, Android `01a28890-c869-7078-808f-d52c2a010be9`. No standalone OTA.
+
 - Checkpoint `10f3126`. Added original touch, three rising countdown beats and a distinct short GO chord. Web and native share the same synthesis and settings. No microphone, timing or scoring changes. `node expo/scripts/generate-tool-sounds.cjs finger` produced only the five new native assets.
 - Passed Expo typecheck, 29 focused gameSoundDesign/fingerCount tests and Expo web export. Offline `verify-finger-count.cjs chromium 2` verified the Web Audio starts (separate touches, grouped contacts, no movement or lift cues, rising beats and GO). Used a silent audio sink so the headless clock advances. Windows WebKit passed gameplay checks but lacks Web Audio. No physical phone verification or store submission.
 
