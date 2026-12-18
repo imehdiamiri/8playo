@@ -9,7 +9,18 @@ const phone = {...pw.devices[chrome?'Pixel 5':'iPhone 13'], viewport:chrome?{wid
 (async()=>{
  const browser=await pw[engine].launch({headless:true,...(chrome && {executablePath:await require('puppeteer').executablePath({headless:'shell'})})});
  try {
-  const {page,errors,click}=await openReviewLibrary(browser,phone);
+  // Advance the real Web Audio graph on headless Chrome even on a machine
+  // without a speaker. Windows Playwright WebKit may have no Web Audio API.
+  const fixture = { async newPage(options) {
+    const page = await browser.newPage(options);
+    if (chrome) await page.addInitScript(() => {
+      window.AudioContext = class extends AudioContext {
+        constructor(options) { super({ ...options, sinkId: { type: 'none' } }); }
+      };
+    });
+    return page;
+  }};
+  const {page,errors,click}=await openReviewLibrary(fixture,phone);
   page.setDefaultTimeout(7000);
   const shot = id=>page.screenshot({path:'.expo/fingers-'+engine+'-'+id+'.png'});
   const ui = id=>page.getByTestId(id);
@@ -33,6 +44,19 @@ const phone = {...pw.devices[chrome?'Pixel 5':'iPhone 13'], viewport:chrome?{wid
    for(let i=0;i<n;i++)await inputs.nth(i).fill(names[i]);
    await click('party-option-1');await click('setup-start-button');
    await ui('finger-surface').waitFor();await wait(400);
+   await page.evaluate(()=>{
+     window.fingerCues=[];
+     if (!window.AudioBufferSourceNode) return;
+     const play=AudioBufferSourceNode.prototype.start;
+     AudioBufferSourceNode.prototype.start=function(...args){
+       const pcm=this.buffer.getChannelData(0);
+       window.fingerCues.push({
+         ms:Math.round(1000*this.buffer.duration),
+         crossings:pcm.reduce((n,x,i)=>n+Number(x>0 && pcm[i-1]<=0),0),
+       });
+       return play.apply(this,args);
+     };
+   });
    const box=await ui('finger-surface').boundingBox();
    const client=chrome?await page.context().newCDPSession(page):null;
    let points=[];
@@ -62,6 +86,9 @@ const phone = {...pw.devices[chrome?'Pixel 5':'iPhone 13'], viewport:chrome?{wid
    for(let i=0;i<n;i++){
     await check('0/'+n);assert.equal(await ui('finger-name').innerText(),names[i]);
     if(!i){await set(n);await check('3');await set(0);await check('0/'+n);}
+    await wait(110);
+    await page.evaluate(()=>{window.fingerCues=[];});
+    if(!i){await set(1);await check('1/'+n);await wait(110);}
     await set(n);await check('3');
     if(!i){
       assert.equal(await ui('finger-ring').count(),n);
@@ -83,6 +110,14 @@ const phone = {...pw.devices[chrome?'Pixel 5':'iPhone 13'], viewport:chrome?{wid
       await set(0);
     }
     await ui('finger-correct').waitFor();
+    const cues=await page.evaluate(()=>window.fingerCues);
+    if(chrome || await page.evaluate(()=>!!window.AudioBufferSourceNode)){
+      assert.deepEqual(cues.map(c=>c.ms),[...(!i?[84]:[]),84,112,112,112,208],
+        'touch, three countdown beats and GO only');
+      const [three,two,one]=cues.slice(-4);
+      assert(three.crossings<two.crossings && two.crossings<one.crossings,'countdown rises in pitch');
+      console.log('Web Audio PASS', cues.map(c=>c.ms));
+    } else if (!i) console.log('No Web Audio API in this engine: touch and scoring checks only');
     if(!i||i===3)await shot('result');
     await click(i===0?'finger-correct':'finger-wrong');
     console.log(i+1,'of',n,'OK');

@@ -1,5 +1,10 @@
 # Release log
 
+### December 18, 2026 — Finger Count sound cues
+
+- Checkpoint `10f3126`. Added original touch, three rising countdown beats and a distinct short GO chord. Web and native share the same synthesis and settings. No microphone, timing or scoring changes. `node expo/scripts/generate-tool-sounds.cjs finger` produced only the five new native assets.
+- Passed Expo typecheck, 29 focused gameSoundDesign/fingerCount tests and Expo web export. Offline `verify-finger-count.cjs chromium 2` verified the Web Audio starts (separate touches, grouped contacts, no movement or lift cues, rising beats and GO). Used a silent audio sink so the headless clock advances. Windows WebKit passed gameplay checks but lacks Web Audio. No physical phone verification or store submission.
+
 ### December 18, 2026 — Finger Count
 
 - [PR 15](https://github.com/imehdiamiri/8playo/pull/15) `10f552f` merged as `7c2f5d5`. [Main CI 50262430719](https://github.com/imehdiamiri/8playo/actions/runs/50262430719) passed and deployed Firebase Hosting. Verified receipt commit, entry SHA-256, game and ring markers, [live game](https://8playo.com/game/finger_count) and [guide](https://8playo.com/games/finger-count).
