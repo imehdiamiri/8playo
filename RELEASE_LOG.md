@@ -1,5 +1,10 @@
 # Release log
 
+### December 18, 2026 — Finger Count
+
+- Checkpoint `bd9fb87`, branch `codex/finger-count`. Added the 20th game with matching library/hero art, guide and local setup for 2–10 players. Each player calls once per round. Touch rings follow the contacts, GO lasts 500 ms, the count locks and the group judges the call. No microphone, network service or new native dependency.
+- Passed Expo typecheck, 58 tests across fingerCount, partySession, homeGridHydration and gameLogic, Expo web export and static guide generation. Offline `verify-finger-count.cjs chromium 5` and `webkit 10` passed through scoring, replay and exit. Chromium exercised touch injection and drag, partial lifts and WebKit use synthetic touch events. Physical simultaneous touch capacity varies by device. No device or store release in this change. Android 17 remains a separate submission, iOS build held.
+
 ### December 18, 2026 — Android 17 and iOS hold
 
 - Final status after staging at `9dd0da1`: the owner confirmed Play-installed device checks and requested production review. Submitted the single full rollout of 17 (1.4.0). [Play Console](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) confirmed “1 change sent for review” and “Changes in review”. Managed publishing is off. Public approval is pending.

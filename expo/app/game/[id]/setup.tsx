@@ -52,6 +52,7 @@ function pathLengthFor(difficulty: string, saved?: number) {
 
 const TIO_GRID_SIZES = [4, 5, 6, 7];
 const PARTY_OPTIONS: Record<string, { key: string; title: string; unit: string; options: number[]; initial: number }> = {
+  finger_count: { key: 'partyRounds', title: 'Rounds', unit: 'rounds', options: [1, 3, 5], initial: 3 },
   mind_sync: { key: 'partyRounds', title: 'Rounds', unit: 'rounds', options: [3, 5, 7], initial: 3 },
   wrong_answers_only: { key: 'partySeconds', title: 'Time per player', unit: 'sec', options: [15, 30, 45], initial: 30 },
   secret_mission: { key: 'partyMinutes', title: 'Mission timer', unit: 'min', options: [3, 5, 10], initial: 5 },
@@ -104,6 +105,7 @@ export default function GameSetupScreen() {
 
   // Games that have rounds (not grid/special games)
   const party = id && Object.hasOwn(PARTY_OPTIONS, id) ? PARTY_OPTIONS[id] : undefined;
+  const touchLimit = isWeb && typeof navigator !== 'undefined' ? navigator.maxTouchPoints : undefined;
   const [partySelection, setPartySelection] = useState<{ id: string; value: number }>();
   const savedOption = party ? lastGameConfigs[id]?.[party.key] : undefined;
   const selectedOption = partySelection?.id === id ? partySelection.value : savedOption;
@@ -275,7 +277,7 @@ export default function GameSetupScreen() {
 
   // ─── Subtitle for start button ───
   const getSubtitle = () => {
-    if (party) return `${playerCount} players · ${partyValue} ${party.unit}`;
+    if (party) return `${playerCount} players · ${partyValue} ${partyValue === 1 ? 'round' : party.unit}`;
     switch (id) {
       case 'memory_grid': {
         const gs = GRID_SIZES.find(g => g.id === mgGridSize);
@@ -352,6 +354,12 @@ export default function GameSetupScreen() {
           onShufflePlayers={handleShufflePlayers}
         />
         
+        {id === 'finger_count' && <Text style={st.pathHint}>
+          {touchLimit === 0 ? 'Use the number keys or a multi-touch screen.'
+            : touchLimit && playerCount > touchLimit
+              ? `This browser reports a limit of ${touchLimit} touches. Use a larger multi-touch device or fewer players.`
+              : `Everyone needs one finger on the screen. Check that your device supports ${playerCount} simultaneous touches.`}
+        </Text>}
         {party && (
           <View style={st.card}>
             <Text style={[st.cardTitle, { color: WebDesign.accent }]}>{party.title}</Text>

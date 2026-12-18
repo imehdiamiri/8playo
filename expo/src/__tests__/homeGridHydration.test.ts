@@ -42,7 +42,7 @@ test('the 16 original native heroes have a generated asset and a recorded prompt
 });
 
 test('every home tile has its own illustrated WebP cover', () => {
-  expect(GamesDefinitions).toHaveLength(19);
+  expect(GamesDefinitions).toHaveLength(20);
   expect(GamesDefinitions.slice(-2).map(item => item.id.id)).toEqual(['pass_guess', 'ten_tangle']);
 
   // Jest maps each imported image to 1, so also check the literal Metro asset paths.
