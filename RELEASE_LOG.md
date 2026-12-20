@@ -1,5 +1,13 @@
 # Release log
 
+### December 20, 2026 — Mobile refresh from 00caf99
+
+- `eas build --platform android --profile production --non-interactive --no-wait` finished [18](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/b7d6f003-8fe7-4130-bf6b-f85584a9c80c). 93,437,987 bytes, SHA-256 `be45a7979fe7649e9b9124fd473a7615cac44aece26d2cc03c92d42e7058bb1b`. jarsigner verified, keytool certificate matches 17, ZIP and embedded feature markers passed. Play confirmed [internal 18](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/tracks/4701728947947322522/releases/4/details) available. Production 17 at 100%. No public rollout of 18.
+
+- Source `00caf998607f1057ac1164be4e26a1608ff6b431`, same app as web PR #24. EAS marked the checkout dirty due to an unrelated untracked CSV outside Expo. No tracked app changes. No native config, plugin or dependency change since iOS 19.
+- `eas update --platform ios --branch production --environment production` delivered [group a081e3f9](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/a081e3f9-a5f5-47f2-bc8d-6bd4cf9e1005), iOS `01a2940f-fa16-7ad1-b0ce-931af727dcc7`, runtime 1.4.0-free.1. TestFlight 19 remains assigned to Internal QA. Prepare for Submission, no new IPA or App Review submission.
+- APP_VARIANT=expo-go `eas update --platform all --branch expo-go-sdk58 --environment preview` published [group a50af238](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/a50af238-e0ef-4d81-af31-86da9bdb1e0a), Android `01a29412-8e19-7af0-9062-45de14c17066`, iOS `01a29412-8e19-7429-b6fd-8f62429d2568`. Verified all three manifest IDs and launch asset SHA-256 hashes using EAS manifest request headers. Device checks pending.
+
 ### December 20, 2026 — Unified card controls
 
 - Checkpoint `41715cb`, branch `codex/unified-card-rails`. Reuse Talk A topics and centered shuffle for all seven decks. Hide unnecessary swipe hints and empty topic lists.

@@ -1,6 +1,11 @@
 # 8Playo store publication
 
-## December 18, 2026 — current device test versions
+## December 20, 2026 — current device test versions
+
+- Google Play confirmed production 17 (1.4.0) at 100% rollout. [Internal 18](https://play.google.com/apps/internaltest/4701728947947322522) is available for device checks before promotion. No standalone Android OTA.
+- [TestFlight 19](https://appstoreconnect.apple.com/teams/30f14e2c-c26e-4a6c-86ea-725fec262de7/apps/6825284815/testflight/ios/68a98dd0-d0a1-4583-9bb4-df4a30e83dc3) has an updated online experience via iOS OTA group a081e3f9. Open online and relaunch. The embedded binary still has 16 games. The 1.4.0 draft remains Prepare for Submission. Use 00caf99 or later for the next IPA when free quota resets on January 1, 2027. Retest on iPhone and record evidence before review.
+
+## December 18, 2026 — previous device test versions
 
 - Android 1.4.0 (17) is [available for internal testing](https://play.google.com/apps/internaltest/4701728947947322522). The owner confirmed the device checks and requested submission. The [production change](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) is in review. Play confirmed “1 change sent for review” for “17 (1.4.0) Start full rollout”. Managed publishing is off. Public availability is pending Google approval. Do not resubmit while under review.
 - Apple 1.4.0 (19) remains a 16-game TestFlight build and a manual-release draft. Build number 20 was reserved but no IPA was created. The owner elected to wait for free Expo iOS quota on January 1, 2027. No paid upgrade. Match the Android 17 app source at `2497ebc` (same Expo tree as web `5ac08c8`), unless superseded by the owner. Check the next available build number and complete the real iPhone test and recording before App Review.
