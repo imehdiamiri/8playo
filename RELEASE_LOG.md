@@ -3,7 +3,8 @@
 ### December 20, 2026 — English prompts and aligned translations
 
 - Checkpoint `e92fecb`, branch `codex/card-questions`. Updated 1,329 English prompts (697 Discussion, 458 Most Likely To, 152 other Talk, 19 Challenges and 3 Couple). Added shared multilingual question keys for situation-specific prompts and revised all 112 scene translations in Turkish, German, French and Arabic.
-- Offline assembly completed without unused corrections. Compared all 4,008 IDs and positions with the prior deck. Expo typecheck and 28 targeted tests across cardTranslations, cardNavigation, cardDeck and cardSwipe passed. Web and SDK 58 preview receipts pending. No store builds.
+- Offline assembly completed without unused corrections. Compared all 4,008 IDs and positions with the prior deck. Expo typecheck and 28 targeted tests passed. Fixed the initial CI contentExpansion mismatch by applying the question helper to both source decks. All 466 tests passed on [PR 18](https://github.com/imehdiamiri/8playo/pull/18) `15df1ae`.
+- [Main CI 50620587747](https://github.com/imehdiamiri/8playo/actions/runs/50620587747) published `3763a9e` to [web](https://8playo.com). Confirmed release receipt, SHA-256, English prompts and sampled translations. Checked channel and builds before APP_VARIANT=expo-go eas update --platform all --branch expo-go-sdk58 --environment preview. [SDK 58 group f727f540-af3a-446d-8572-ced97ee99dee](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/f727f540-af3a-446d-8572-ced97ee99dee), Android `01a29349-6c62-79c5-8db8-95909eed5f05`, iOS `01a29349-6c62-77a2-be07-e4ba1fcfca06`. No physical device test, standalone OTA or store release.
 
 ### December 20, 2026 — Persian card clarity
 
