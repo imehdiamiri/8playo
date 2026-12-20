@@ -1,5 +1,10 @@
 # Release log
 
+### December 20, 2026 — Release receipts for PRs #19–21
+
+- Main `07983df`: Actions 50626444823 passed and deployed Hosting. Confirmed https://8playo.com/ci-release.json revision, entry SHA-256 and feature markers for recording-wave, deckFlick, recent history, discussion, header controls and blue Games.
+- EAS Update `expo-go-sdk58` (preview only, exposdk:58.0.0), group `f9c80ddf-fbe1-4ec9-94b5-d015c8129586`. Android `01a2937a-7a67-7a37-94c3-6862a88dd024`, iOS `01a2937a-7a67-79d3-b8a3-1bb0123b1b27`. EAS marked the tree dirty; only the unrelated untracked root CSV was present. No native production update or store build. Real-device audio and Safari remain unverified.
+
 ### December 20, 2026 — Reverse Singing waveform
 
 - Checkpoint `940f51d` (PR #20, Actions 50625303739). Confirmed https://8playo.com release receipt, bundle digest, Games blue, discussion, controls and swipe cue.
