@@ -1,5 +1,10 @@
 # Release log
 
+### December 20, 2026 — English prompts and aligned translations
+
+- Checkpoint `e92fecb`, branch `codex/card-questions`. Updated 1,329 English prompts (697 Discussion, 458 Most Likely To, 152 other Talk, 19 Challenges and 3 Couple). Added shared multilingual question keys for situation-specific prompts and revised all 112 scene translations in Turkish, German, French and Arabic.
+- Offline assembly completed without unused corrections. Compared all 4,008 IDs and positions with the prior deck. Expo typecheck and 28 targeted tests across cardTranslations, cardNavigation, cardDeck and cardSwipe passed. Web and SDK 58 preview receipts pending. No store builds.
+
 ### December 20, 2026 — Persian card clarity
 
 - Checkpoint `1e8a573`, branch `codex/clear-persian-cards`. Edited Persian text on 2,038 cards, including 905 Discussion and all 458 Most Likely To cards. Paired each of 112 relationship situations with a specific practical question and kept the offline assembler in sync.

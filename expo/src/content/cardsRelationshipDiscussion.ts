@@ -117,21 +117,158 @@ Someone thinks being right in an argument matters more than feeling understood.
 A couple realizes their idea of romance came mostly from films and social media.
 `.trim().split('\n');
 
-export const DISCUSSION_LENSES = [
-  'What would a fair compromise look like here?',
-  'Where would you draw the line, and why?',
-  'What is the one thing each person needs to hear?',
-  'What could they agree to try for just one week?',
-  'Whose side did you take first? How would you defend the other side now?',
-  'What might happen in six months if they never talk about this?',
+// One practical question per situation, in the same append-only order.
+export const PRACTICAL_QUESTIONS = `
+This week — How can they stay in touch without pressure?
+This week — How can they discuss spending without comparing salaries?
+This week — How could they try this split of duties?
+This week — How could a date ask about the bill beforehand?
+This week — How could they split expenses differently?
+This week — What could help after a fight instead of a gift?
+This week — How can they check in without tracking each other?
+This week — What rule should they set for using each other’s phones?
+This week — What contact with an ex feels okay to both?
+This week — How could she separate work from personal contact?
+This week — How can they voice fears without choosing each other’s friends?
+This week — How could the person being approached set a clear limit?
+This week — What rule for chatting online would work for both?
+This week — What should they do with their dating profiles?
+This week — What question could reveal what each wants?
+This week — What could they agree on without a label?
+This week — What joint decision could clarify what commitment means?
+This week — How should they introduce each other at the next party?
+This week — How could they bring up one hidden problem?
+This week — What rule could they try for posting photos together?
+This week — How could the person who posted make amends?
+This week — How could they keep arguments out of the group chat?
+This week — Which details should stay private?
+This week — What way of settling disputes would both accept?
+This week — How could they check what they heard without recording?
+This week — How could they discuss doubts instead of testing loyalty?
+This week — What should they agree on before replying to the invitation?
+This week — How could they discuss that invitation before the party?
+This week — How can they argue without bringing up an ex?
+This week — What keepsakes from earlier relationships could they agree to keep?
+This week — Which questions about the past can either person decline to answer?
+This week — What present behavior could help them judge trust?
+This week — What would you say if you heard that double standard again?
+This week — How could a partner respond to tears during a fight?
+This week — What could her boyfriend say if his friends repeat that?
+This week — How can someone express jealousy without imposing rules?
+This week — How could they check whether that impression was right?
+This week — How can they voice worries while respecting clothing choices?
+This week — How should they split the planning?
+This week — How could he take the lead on a date they plan together?
+This week — How could they tell if both put in equal effort?
+This week — Which task could each handle without reminders?
+This week — How should they divide childcare?
+This week — How could they share the job of remembering family events?
+This week — How should work hours affect the chore split?
+This week — How could they see how much housework each does?
+This week — What information would help compare both career options?
+This week — What option could they explore that considers both their wishes?
+This week — How can they discuss the promotion without keeping score?
+This week — What question could help each explain their choice about children?
+This week — How could they show commitment through actions?
+This week — How could they budget for both the wedding and savings?
+This week — How should the couple tell the family their decision?
+This week — What financial worry should they clarify with the parents?
+This week — Which tradition could they try together to understand each other better?
+This week — What could their partner do to help them feel at ease during a visit?
+This week — How could they agree to respond to family criticism?
+This week — How should they set a limit on financial help to relatives?
+This week — What rule should apply to lending shared money?
+This week — How could they bring up their debts?
+This week — What method could they try for paying shared bills?
+This week — Which expenses are worth tracking and which could they skip?
+This week — Which decision should they make together regardless of who pays?
+This week — What rent options could give them the freedom to decide?
+This week — Which financial clause could reveal both concerns?
+This week — How could they discuss money needs without labels?
+This week — What support could each ask for to ease the pressure?
+This week — How could someone offer help without adding pressure?
+This week — How could they make time for friends and for each other?
+This week — What holiday plan might suit both?
+This week — How much time after work should go to quiet and how much to talking?
+This week — How could they pause a fight and agree when to resume?
+This week — When should they resume a late-night disagreement?
+This week — How could they agree on topics that are off limits for jokes?
+This week — What signal could they use in public when a joke hurts?
+This week — What change would show genuine regret?
+This week — How could they discuss the old hurt separately from new arguments?
+This week — How could they rebuild trust without checking accounts?
+This week — What small step could start rebuilding trust?
+This week — How could the person who left make their decision clear?
+This week — What contact feels right just after the breakup?
+This week — How could they tell their friend about the new relationship?
+This week — What should the friends ask to understand the person’s wishes?
+This week — How could they help without deciding for their friend?
+This week — How should they explain what they don’t know for sure?
+This week — What limits should they set when asking friends for advice?
+This week — How should the group confirm plans?
+This week — How could they reconnect without asking for a favor?
+This week — What could they do together to feel at ease again?
+This week — How could they pick an outing both can afford?
+This week — How could the friend who shared the secret regain trust?
+This week — What response time could they both agree on?
+This week — How could they show gratitude without giving up their boundary?
+This week — How should the siblings share care duties?
+This week — What plan could they suggest for staying in touch with family?
+This week — How could they leave the dispute to the relatives involved?
+This week — How could the group invite them without making them feel like a backup?
+This week — What topic could they speak honestly about in the group?
+This week — How could they hear each other out without arguing?
+This week — What rule could they try for political debates?
+This week — Which responsibility could they try sharing differently?
+This week — How can they describe their experience without generalizing?
+This week — How could each state one need directly?
+This week — What gesture of affection would suit them both?
+This week — How could they plan time alone and time together?
+This week — What routine could they change to make room for the new goal?
+This week — What activity could include both their interests?
+This week — What contact should they agree on during the break?
+This week — How could they find out what they want apart from family expectations?
+This week — How could they explore counseling at a pace both accept?
+This week — How could they check they understood each other during a disagreement?
+This week — What could they do together based only on their own tastes?
+`.trim().split('\n');
+
+// Keys use the one-based situation and lens numbers in the card ID.
+const specificQuestions: Record<string, string> = {
+  "7-5": "Why might location sharing feel reassuring to one person and intrusive to the other?",
+  "8-5": "What might they be worried about? How could they raise it without reading private messages?",
+  "21-5": "How would it feel to find out that way? Why might someone post first?",
+  "33-5": "Would people judge them differently if the roles were reversed? Why?",
+  "34-5": "Why do some people see tears as weakness? How would you feel in his place?",
+  "64-5": "Leaving may look easy from outside. What would worry you if you couldn’t afford rent?",
+  "74-5": "How can the same remark feel funny to one person and humiliating to another?",
+  "80-5": "Why might saying “I want to break up” be hard? How does being left in the dark feel?",
+  "96-5": "As the family peacemaker, what would you expect from relatives? What do they expect from you?",
+  "98-5": "How do others see this person? How would they like to be seen?",
+  "102-1": "How could you take their hurt seriously without judging a whole group?",
+  "102-2": "Where does venting end and unfair judgment begin?",
+  "102-3": "What could you say to a friend to show you understand their pain?",
+  "102-5": "How would you react to a friend saying that? Would hearing the breakup story change your view?",
+  "102-6": "How might holding this belief six months later affect future relationships?",
+  "109-5": "Why might family ties be enough for one person to stay? How might their partner feel hearing that?",
+  "112-5": "Which expectations from movies seem realistic? Which could cause trouble?"
+};
+
+const questionsFor = (index: number) => [
+  "What would be a fair decision here, and why?",
+  "What behavior would you find unacceptable here, and why?",
+  "What does each person here most need to hear?",
+  PRACTICAL_QUESTIONS[index],
+  "What was your first reaction? What might someone who disagrees say?",
+  "If nobody talks about this, what problem could come up six months from now?",
 ];
 
 export const RELATIONSHIP_DISCUSSION_CARDS: PartyCard[] = RELATIONSHIP_SITUATIONS.flatMap((situation, index) =>
-  DISCUSSION_LENSES.map((question, lens) => ({
+  questionsFor(index).map((question, lens) => ({
     id: `relationships-20260907-${index + 1}-${lens + 1}`,
     category: 'talk' as PartyCard['category'],
     subtype: 'discussion' as PartyCard['subtype'],
-    text: `${situation} ${question}`,
+    text: `${situation} ${specificQuestions[`${index + 1}-${lens + 1}`] ?? question}`,
     isSpicy: false,
   }))
 );

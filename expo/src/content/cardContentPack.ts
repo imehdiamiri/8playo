@@ -1,5 +1,7 @@
 import type { CardCategory, CardSubtype } from '../models/CardModels';
 
+export const mostLikelyQuestion = (action: string) => `Who here is most likely to ${action}?`;
+
 export interface CardContentPack {
   id: string;
   category: `${CardCategory}`;

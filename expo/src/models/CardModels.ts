@@ -1,5 +1,6 @@
 
 import { EXPANSION_CARDS } from '../content/cardExpansion';
+import { mostLikelyQuestion } from '../content/cardContentPack';
 import { CONVERSATION_CARDS, DISCUSSION_CARDS, COUPLE_CARDS } from '../content/conversationCards';
 import { RELATIONSHIP_DISCUSSION_CARDS } from '../content/cardsRelationshipDiscussion';
 
@@ -268,7 +269,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'talk-259', category: CardCategory.Talk, subtype: CardSubtype.Discussion, text: "Is kindness a weakness in today's world?", isSpicy: false },
   { id: 'talk-260', category: CardCategory.Talk, subtype: CardSubtype.Discussion, text: "Is it better to be liked or respected?", isSpicy: false },
   { id: 'talk-261', category: CardCategory.Talk, subtype: CardSubtype.Discussion, text: "Can you be truly happy without goals?", isSpicy: false },
-  { id: 'talk-262', category: CardCategory.Talk, subtype: CardSubtype.Discussion, text: "Is working hard overrated?", isSpicy: false },
+  { id: 'talk-262', category: CardCategory.Talk, subtype: CardSubtype.Discussion, text: "Do we put too much emphasis on hard work as the key to success?", isSpicy: false },
   { id: 'talk-263', category: CardCategory.Talk, subtype: CardSubtype.Discussion, text: "Should you always tell your friend the truth about their partner?", isSpicy: false },
   { id: 'talk-264', category: CardCategory.Talk, subtype: CardSubtype.Discussion, text: "Is nostalgia a healthy feeling?", isSpicy: false },
   { id: 'talk-265', category: CardCategory.Talk, subtype: CardSubtype.Discussion, text: "Are humans getting lonelier as tech improves?", isSpicy: false },
@@ -606,7 +607,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'talk-827', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Coffee or tea, and why?", isSpicy: false },
   { id: 'talk-828', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Beach vacation or mountain trip?", isSpicy: false },
   { id: 'talk-829', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Texting or calling?", isSpicy: false },
-  { id: 'talk-830', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Plans or surprise?", isSpicy: false },
+  { id: 'talk-830', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Do you prefer knowing the plan in advance or being surprised?", isSpicy: false },
   { id: 'talk-831', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Big party or small dinner?", isSpicy: false },
   { id: 'talk-832', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Books or movies?", isSpicy: false },
   { id: 'talk-833', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Sweet or salty?", isSpicy: false },
@@ -615,7 +616,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'talk-836', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Save or spend?", isSpicy: false },
   { id: 'talk-837', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Cook at home or eat out?", isSpicy: false },
   { id: 'talk-838', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Window seat or aisle seat?", isSpicy: false },
-  { id: 'talk-839', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Early bird or last minute?", isSpicy: false },
+  { id: 'talk-839', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Do you start tasks early or leave them until the last minute?", isSpicy: false },
   { id: 'talk-840', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Open plans or strict schedule?", isSpicy: false },
   { id: 'talk-841', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Comedy or drama?", isSpicy: false },
   { id: 'talk-842', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Pop or hip hop?", isSpicy: false },
@@ -641,7 +642,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'talk-876', category: CardCategory.Talk, subtype: CardSubtype.Icebreaker, text: "Do your best imitation of a talk show host greeting the crowd", isSpicy: false },
 
   // ───────── Most Likely To — Funny ─────────
-  { id: 'mlt-funny-0', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFunny, text: "trip in front of their crush", isSpicy: false },
+  { id: 'mlt-funny-0', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFunny, text: "trip in front of someone they like", isSpicy: false },
   { id: 'mlt-funny-1', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFunny, text: "laugh during a serious moment", isSpicy: false },
   { id: 'mlt-funny-2', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFunny, text: "snort while laughing", isSpicy: false },
   { id: 'mlt-funny-3', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFunny, text: "forget their own birthday", isSpicy: false },
@@ -700,8 +701,8 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'mlt-emb-14', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "forget a friend's name at their own party", isSpicy: false },
   { id: 'mlt-emb-15', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "fart in a quiet elevator", isSpicy: false },
   { id: 'mlt-emb-16', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "trip during a dance performance", isSpicy: false },
-  { id: 'mlt-emb-17', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "hit 'reply all' on a private email", isSpicy: false },
-  { id: 'mlt-emb-18', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "sing into the wrong end of a microphone", isSpicy: false },
+  { id: 'mlt-emb-17', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "accidentally hit Reply All on a private email", isSpicy: false },
+  { id: 'mlt-emb-18', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "hold a microphone upside down and sing into the handle", isSpicy: false },
   { id: 'mlt-emb-19', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "butcher a stranger's name on stage", isSpicy: false },
   { id: 'mlt-emb-20', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "lose a phone while looking for it", isSpicy: false },
   { id: 'mlt-emb-21', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTEmbarrassing, text: "get caught dancing alone in the kitchen", isSpicy: false },
@@ -825,7 +826,7 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'mlt-fut-11', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "open their own restaurant", isSpicy: false },
   { id: 'mlt-fut-12', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "become a household name", isSpicy: false },
   { id: 'mlt-fut-13', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "earn a Nobel Prize", isSpicy: false },
-  { id: 'mlt-fut-14', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "have a Wikipedia page about them", isSpicy: false },
+  { id: 'mlt-fut-14', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "get their own Wikipedia page someday", isSpicy: false },
   { id: 'mlt-fut-15', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "be on the cover of Forbes", isSpicy: false },
   { id: 'mlt-fut-16', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "own a private jet", isSpicy: false },
   { id: 'mlt-fut-17', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "give a TED talk", isSpicy: false },
@@ -1151,7 +1152,9 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'added-mlt-6', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTAdventurous, text: "go bungee jumping on a first date", isSpicy: false },
   { id: 'added-mlt-7', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTRomantic, text: "plan an elaborate surprise party that takes months to organize", isSpicy: false },
   { id: 'added-mlt-10', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "become the CEO of a multi-billion dollar startup", isSpicy: false },
-] as any as PartyCard[]);
+] as any as PartyCard[]).map(card => card.category === CardCategory.MostLikelyTo
+  ? { ...card, text: mostLikelyQuestion(card.text) }
+  : card);
 
 export const ALL_CARDS: PartyCard[] = [
   ...ORIGINAL_CARDS, ...EXPANSION_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS,
