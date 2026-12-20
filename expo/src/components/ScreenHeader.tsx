@@ -2,9 +2,11 @@ import React, { createElement } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import Svg, { Path } from 'react-native-svg';
 import { SCREEN_LAYOUT, screenLayout } from '@/src/theme/ScreenLayout';
 
 interface ScreenHeaderProps {
+  gameActions?: boolean;
   title: string;
   subtitle?: string;
   leftLabel?: string;
@@ -23,6 +25,7 @@ interface ScreenHeaderProps {
 }
 
 export function ScreenHeader({
+  gameActions = false,
   title,
   subtitle,
   leftLabel,
@@ -43,7 +46,9 @@ export function ScreenHeader({
   const { width } = useWindowDimensions();
   const narrowNative = Platform.OS !== 'web' && width < 400;
   const slotWidth = narrowNative ? 64 : SCREEN_LAYOUT.headerSlot;
-  const roundBack = Platform.OS === 'web' && leftIcon === 'chevron.left' && !leftLabel;
+  const roundBack = leftIcon === 'chevron.left' && (gameActions || (Platform.OS === 'web' && !leftLabel));
+  const exit = gameActions && leftIcon === 'xmark';
+  const skip = gameActions && rightIcon === 'forward.fill';
 
   return (
     <View style={{ paddingTop: (includeTopInset ? insets.top : 0) + 8, paddingBottom: 10, backgroundColor: '#08080F' }}>
@@ -60,10 +65,17 @@ export function ScreenHeader({
         <TouchableOpacity testID={leftTestID} onPress={onLeftPress} style={[styles.leftButton, { width: slotWidth }]} accessibilityRole="button" accessibilityLabel={leftLabel || "Back"}>
           {roundBack ? (
             <View style={styles.roundBack}>
-              <IconSymbol name="chevron.left" size={22} color="white" />
+              {gameActions ? <Svg width={22} height={22} viewBox="0 0 24 24">
+                <Path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="white" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+              </Svg> : <IconSymbol name="chevron.left" size={22} color="white" />}
+            </View>
+          ) : exit ? (
+            <View style={[styles.pill, styles.exit]}>
+              <IconSymbol name="xmark" size={15} color="#FF98AC" />
+              <Text numberOfLines={1} style={[styles.action, { color: '#FFB3C1' }]}>{leftLabel}</Text>
             </View>
           ) : leftIcon ? <IconSymbol name={leftIcon as any} size={18} color={leftColor} /> : null}
-          {leftLabel ? (
+          {leftLabel && !roundBack && !exit ? (
             <Text style={[styles.leftButtonText, { color: leftColor }, leftIcon ? { marginLeft: 2 } : null]} numberOfLines={1}>
               {leftLabel}
             </Text>
@@ -84,8 +96,15 @@ export function ScreenHeader({
       {/* Right button slot */}
       {onRightPress ? (
         <TouchableOpacity testID={rightTestID} onPress={onRightPress} style={[styles.rightButton, { width: slotWidth }]} accessibilityRole="button" accessibilityLabel={rightAccessibilityLabel || rightLabel || rightIcon}>
-          {rightIcon ? <IconSymbol name={rightIcon as any} size={18} color={rightColor} /> : null}
-          {rightLabel ? (
+          {skip ? (
+            <View style={[styles.pill, styles.skip]}>
+              <Text numberOfLines={1} style={[styles.action, { color: '#A9D7FF' }]}>{rightLabel}</Text>
+              <Svg width={15} height={15} viewBox="0 0 20 20">
+                <Path d="M3 4v12l9-6Z M15 4h2v12h-2Z" fill="#83C4FF" />
+              </Svg>
+            </View>
+          ) : rightIcon ? <IconSymbol name={rightIcon as any} size={18} color={rightColor} /> : null}
+          {rightLabel && !skip ? (
             <Text style={[styles.rightButtonText, { color: rightColor }, rightIcon ? { marginLeft: 2 } : null]} numberOfLines={1}>
               {rightLabel}
             </Text>
@@ -100,6 +119,11 @@ export function ScreenHeader({
 }
 
 const styles = StyleSheet.create({
+  pill: { height: 36, width: '100%', borderRadius: 18, flexDirection: 'row', gap: 4,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  exit: { backgroundColor: '#301B29', borderColor: '#633146' },
+  skip: { backgroundColor: '#12283F', borderColor: '#274F77' },
+  action: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   roundBack: {
     width: 44, height: 44, borderRadius: 22, backgroundColor: '#1E1F30',
     borderWidth: 1, borderColor: '#393D54', alignItems: 'center', justifyContent: 'center',

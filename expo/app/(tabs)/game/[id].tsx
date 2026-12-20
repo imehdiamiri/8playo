@@ -168,7 +168,7 @@ export default function GameDetailScreen() {
     <View style={styles.container}>
       <AppBackgroundView />
       
-      <ScreenHeader title={game.name} leftLabel="Back" leftIcon="chevron.left"
+      <ScreenHeader gameActions title={game.name} leftLabel="Back" leftIcon="chevron.left"
         leftTestID="game-detail-back-btn" onLeftPress={() => {
           if (Platform.OS !== 'web' && router.canGoBack()) router.back();
           else router.replace('/(tabs)' as any);

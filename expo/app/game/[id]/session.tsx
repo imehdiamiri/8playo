@@ -152,7 +152,7 @@ function SessionHeader({ gameName, onExit }: {
   return (
     <View style={styles.header}>
       {dialog}
-      <ScreenHeader title={gameName} leftLabel="Exit" leftIcon="xmark"
+      <ScreenHeader gameActions title={gameName} leftLabel="Exit" leftIcon="xmark"
         leftTestID="session-exit-button" onLeftPress={confirmExit}
         rightLabel={skipHandler ? 'Skip' : undefined} rightIcon={skipHandler ? 'forward.fill' : undefined}
         rightTestID="session-skip-button" onRightPress={skipHandler ? handleSkip : undefined}

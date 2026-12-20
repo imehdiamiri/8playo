@@ -1,0 +1,202 @@
+[
+  {
+    "id": "values",
+    "subjects": [
+    ["honesty","صداقت","dürüstlük","Ehrlichkeit","l’honnêteté","الصدق"],
+    ["loyalty","وفاداری","sadakat","Treue","la loyauté","الوفاء"],
+    ["courage","شجاعت","cesaret","Mut","le courage","الشجاعة"],
+    ["humility","فروتنی","alçakgönüllülük","Bescheidenheit","l’humilité","التواضع"],
+    ["patience","صبر","sabır","Geduld","la patience","الصبر"],
+    ["generosity","سخاوت","cömertlik","Großzügigkeit","la générosité","الكرم"],
+    ["curiosity","کنجکاوی","merak","Neugier","la curiosité","الفضول"],
+    ["ambition","بلندپروازی","hırs","Ehrgeiz","l’ambition","الطموح"],
+    ["kindness","مهربونی","nezaket","Freundlichkeit","la gentillesse","اللطف"],
+    ["self-control","خویشتن‌داری","özdenetim","Selbstbeherrschung","la maîtrise de soi","ضبط النفس"]
+  ],
+    "questions": [
+    ["Can you teach @ by example alone?","می‌شه فقط با رفتار خودمون @ رو به بقیه یاد بدیم؟","Sadece örnek olarak @ öğretilebilir mi?","Kann man @ allein durch Vorleben vermitteln?","Peut-on transmettre @ uniquement par l’exemple ?","هل يمكن تعليم @ بالقدوة وحدها؟"],
+    ["When does @ start doing more harm than good?","از کجا به بعد ضرر @ بیشتر از فایده‌اش می‌شه؟","Hangi noktada @ yarardan çok zarar getirir?","Wann bringt @ mehr Schaden als Nutzen?","Quand est-ce que @ fait plus de mal que de bien ?","متى يزيد ضرر @ على نفعه؟"],
+    ["What looks like @ but comes from fear?","چه رفتاری شبیه @ به نظر میاد ولی ریشه‌اش ترسه؟","Hangi davranış @ gibi görünür ama korkudan kaynaklanır?","Welches Verhalten wirkt wie @, beruht aber auf Angst?","Quel comportement dicté par la peur ressemble à une vertu comme @ ?","ما التصرف الذي يشبه @ لكنه نابع من الخوف؟"],
+    ["How do you recognize @ in a stranger?","از روی چه رفتاری می‌فهمین یه غریبه @ داره؟","Bir yabancıda @ nasıl anlaşılır?","Woran erkennt ihr @ bei Fremden?","Comment reconnaître @ chez un inconnu ?","كيف تكتشفون @ عند شخص غريب؟"],
+    ["If a leader lacks @, what could make up for it?","اگه یه مدیر @ نداشته باشه، چی می‌تونه جاش رو بگیره؟","Bir yöneticide @ eksikliğini ne telafi eder?","Was hilft Führungskräften, wenn ihnen @ fehlt?","Si @ manque à un dirigeant, que peut-il offrir à la place ?","إذا افتقد القائد صفة @ فما الذي قد يعوضها؟"],
+    ["How does money change the way we show @?","پول چه تأثیری داره روی اینکه چطور @ نشون می‌دیم؟","Para, @ gösterme biçimimizi nasıl değiştirir?","Wie verändert Geld die Art, wie wir @ zeigen?","Comment l’argent change-t-il notre façon de montrer @ ?","كيف يؤثر المال في طريقتنا في إظهار @؟"],
+    ["Does @ deserve praise when it costs nothing?","وقتی @ هیچ هزینه‌ای برامون نداره، باز هم ارزش تحسین داره؟","Hiçbir bedeli olmayan @ övgüye değer mi?","Verdient @ auch dann Lob, wenn es nichts kostet?","Quand @ ne coûte rien, faut-il encore en faire l’éloge ?","هل يستحق المرء الثناء على @ إن لم يكلّفه شيئًا؟"],
+    ["Which matters more in a close friend, @ or good judgment?","توی دوست صمیمی @ براتون مهم‌تره یا قدرت تشخیص درست؟","Yakın bir arkadaşta @ mı, sağduyu mu daha önemli?","Was zählt bei engen Freunden mehr, @ oder gutes Urteilsvermögen?","En amitié, que préférez-vous, @ ou le discernement ?","ما الأهم في الصديق المقرّب، @ أم حسن التقدير؟"]
+  ]
+  },
+  {
+    "id": "identity",
+    "subjects": [
+    ["your earliest memories","اولین خاطره‌هاتون","ilk anılarınız","deine frühesten Erinnerungen","vos premiers souvenirs","ذكرياتكم الأولى"],
+    ["your name","اسمتون","adınız","dein Name","votre prénom","اسمكم"],
+    ["your native language","زبان مادری‌تون","ana diliniz","deine Muttersprache","votre langue maternelle","لغتكم الأم"],
+    ["your sense of humor","حس شوخ‌طبعی‌تون","mizah anlayışınız","dein Humor","votre sens de l’humour","حس الفكاهة عندكم"],
+    ["your taste in music","سلیقهٔ موسیقی‌تون","müzik zevkiniz","dein Musikgeschmack","vos goûts musicaux","ذوقكم الموسيقي"],
+    ["your appearance","ظاهر شما","görünüşünüz","dein Aussehen","votre apparence","مظهركم"],
+    ["your political views","دیدگاه سیاسی‌تون","siyasi görüşleriniz","deine politischen Ansichten","vos opinions politiques","آراؤكم السياسية"],
+    ["your family history","گذشتهٔ خانواده‌تون","aile geçmişiniz","deine Familiengeschichte","votre histoire familiale","تاريخ عائلتكم"],
+    ["your religious beliefs","باورهای دینی‌تون","dini inançlarınız","deine religiösen Überzeugungen","vos convictions religieuses","معتقداتكم الدينية"],
+    ["your accent","لهجه‌تون","aksanınız","dein Akzent","votre accent","لهجتكم"]
+  ],
+    "questions": [
+    ["Imagine waking up with a different version of just one thing — @. Would you still be you?","فرض کنین فردا فقط یه چیز عوض شده، @. هنوز خودتون رو همون آدم می‌دونین؟","Sabah sadece şu değişse yine aynı kişi olur musunuz — @?","Morgens ist nur eins anders: @. Bist du noch du selbst?","Au réveil, une seule chose a changé — @. Êtes-vous toujours la même personne ?","لو تغير شيء واحد عند الاستيقاظ، وهو @، فهل تبقون الشخص نفسه؟"],
+    ["How much can a stranger tell about you from one clue — @?","اگه تنها چیزی که یه غریبه از شما می‌دونه @ باشه، چقدر می‌تونه شما رو بشناسه؟","Bir yabancı sizi tek ipucundan ne kadar tanır — @?","Was verrät Fremden ein einziger Hinweis über dich: @?","Que peut deviner un inconnu avec un seul indice — @ ?","ماذا يستنتج غريب عنكم من معلومة واحدة هي @؟"],
+    ["What part of a life story gets lost if the writer leaves out @?","اگه توی زندگینامه‌تون از @ چیزی ننویسن، کدوم بخش زندگی‌تون خوب فهمیده نمی‌شه؟","Hayat hikâyenizde @ yer almazsa ne eksik kalır?","Was fehlt einer Biografie ohne diesen Teil: @?","Que perdrait votre biographie si elle omettait @ ?","ماذا ينقص قصة حياتكم إن غاب عنها هذا الجانب، أي @؟"],
+    ["Who has the right to tell a public story about something as personal as @?","کی حق داره دربارهٔ @ برای عموم داستان تعریف کنه؟","Şu konuyu kim kamuya anlatabilir — @?","Wer darf darüber öffentlich erzählen: @?","Qui a le droit de raconter en public une histoire sur @ ?","من يحق له الحديث علنًا عن هذا الجانب الشخصي، أي @؟"],
+    ["Would you want a digital copy of you to preserve @ exactly?","دوست دارین نسخهٔ دیجیتال شما @ رو دقیقاً حفظ کنه؟","Dijital kopyanızda @ birebir aynı kalsın mı?","Soll ein digitales Abbild diesen Teil exakt übernehmen: @?","Votre double numérique devrait-il reproduire exactement @ ?","هل تريدون أن تحتفظ نسختكم الرقمية بهذا الجانب تمامًا، أي @؟"],
+    ["What role does chance play in shaping this part of you — @?","به نظرتون @ چقدر به شانس بستگی داشته؟","Şu konuda tesadüfün payı ne — @?","Welche Rolle spielt der Zufall hier: @?","Quelle place tient le hasard dans ce qui vous définit ici — @ ?","ما دور الصدفة في تشكيل هذا الجانب منكم، أي @؟"],
+    ["Should a hiring decision ever take this into account — @?","موقع استخدام، در چه شرایطی می‌شه @ رو در نظر گرفت؟","İşe alımda şu hiç dikkate alınmalı mı — @?","Darf bei einer Einstellung Folgendes zählen: @?","À l’embauche, peut-on tenir compte de ce critère — @ ?","هل يصح أن يؤثر هذا العامل في قرار التوظيف، أي @؟"],
+    ["Which tells people more about who you are, your daily habits or @?","عادت‌های روزمره‌تون بیشتر نشون می‌ده چه جور آدمی هستین یا @؟","Sizi hangisi daha iyi anlatır, günlük alışkanlıklarınız mı yoksa @ mı?","Was sagt mehr über dich aus, dein Alltag oder @?","Qu’est-ce qui vous définit le mieux, vos habitudes ou @ ?","ما الذي يعبّر عنكم أكثر، عاداتكم اليومية أم @؟"]
+  ]
+  },
+  {
+    "id": "privacy",
+    "subjects": [
+    ["your search history","سابقهٔ جست‌وجوهاتون","arama geçmişiniz","dein Suchverlauf","votre historique de recherche","سجل البحث"],
+    ["your location history","فهرست جاهایی که رفتین","konum geçmişiniz","dein Standortverlauf","vos déplacements passés","سجل تنقلاتكم"],
+    ["your voice recordings","صداهای ضبط‌شده‌تون","ses kayıtlarınız","deine Sprachaufnahmen","vos enregistrements vocaux","تسجيلاتكم الصوتية"],
+    ["your medical records","پروندهٔ پزشکی‌تون","sağlık kayıtlarınız","deine Krankenakte","votre dossier médical","سجلاتكم الطبية"],
+    ["your childhood photos","عکس‌های بچگی‌تون","çocukluk fotoğraflarınız","deine Kinderfotos","vos photos d’enfance","صور طفولتكم"],
+    ["your purchase history","سابقهٔ خریداتون","alışveriş geçmişiniz","deine bisherigen Einkäufe","votre historique d’achats","سجل مشترياتكم"],
+    ["your private messages","پیام‌های خصوصی‌تون","özel mesajlarınız","deine privaten Nachrichten","vos messages privés","رسائلكم الخاصة"],
+    ["your school records","سوابق تحصیلی‌تون","okul kayıtlarınız","deine Schulzeugnisse","vos bulletins scolaires","سجلاتكم الدراسية"],
+    ["your sleep data","اطلاعات خوابتون","uyku verileriniz","deine Schlafdaten","vos données de sommeil","بيانات نومكم"],
+    ["your contact list","فهرست مخاطب‌هاتون","kişi listeniz","deine Kontaktliste","votre liste de contacts","قائمة جهات الاتصال"]
+  ],
+    "questions": [
+    ["Should your family inherit @ when you die?","بعد از مرگتون خانواده حق داره به @ دسترسی داشته باشه؟","Ölümünüzden sonra @ ailenize kalmalı mı?","Sollte die Familie das nach deinem Tod erben: @?","Votre famille devrait-elle hériter de ce contenu après votre mort — @ ?","هل ينبغي أن ينتقل إلى عائلتكم بعد وفاتكم هذا المحتوى، أي @؟"],
+    ["What could an AI get wrong about you if it only saw @?","اگه هوش مصنوعی فقط @ رو ببینه، ممکنه چه اشتباهی درباره‌تون بکنه؟","Yapay zekâ sadece şu veriyi görse hakkınızda neyi yanlış anlar — @?","Was könnte KI falsch deuten, wenn sie nur das hier kennt: @?","Que pourrait mal interpréter une IA qui ne voit que ces données — @ ?","ما الذي قد يسيء الذكاء الاصطناعي فهمه عنكم إذا لم يعرف إلا هذا، أي @؟"],
+    ["Under what circumstances could a court ask to see @?","دادگاه در چه شرایطی باید بتونه @ رو ببینه؟","Mahkeme hangi koşullarda şu veriyi isteyebilmeli — @?","Wann sollte ein Gericht Folgendes einsehen dürfen: @?","Dans quel cas un tribunal devrait-il pouvoir consulter @ ?","متى يجوز للمحكمة الاطلاع على هذه البيانات، أي @؟"],
+    ["Should companies have to pay you to use @?","شرکت‌ها باید برای استفاده از @ بهتون پول بدن؟","Şirketler bu veriyi kullanmak için size ödeme yapmalı mı — @?","Müssten Firmen für diese Daten zahlen: @?","Les entreprises devraient-elles vous payer pour utiliser @ ?","هل يجب أن تدفع الشركات لكم مقابل استخدام هذه البيانات، أي @؟"],
+    ["Who should be able to permanently erase @?","چه کسی باید بتونه @ رو برای همیشه پاک کنه؟","Şu veriyi kalıcı olarak silme yetkisi kimde olmalı — @?","Wer darf das endgültig löschen: @?","Qui devrait pouvoir effacer définitivement @ ?","من يحق له حذف هذه البيانات نهائيًا، أي @؟"],
+    ["Would you donate @ anonymously to research? What would you want to know first?","حاضرین @ رو بدون اسمتون به پژوهشگرها بدین؟ اول چی می‌پرسین؟","Şunu anonim olarak araştırmaya verir misiniz, önce ne sorarsınız — @?","Würdest du das anonym der Forschung geben und was würdest du vorher fragen: @?","Confieriez-vous @ à la recherche de façon anonyme ? Que demanderiez-vous avant ?","هل تقدمون للبحث دون اسم هذه البيانات، أي @؟ ماذا تسألون أولًا؟"],
+    ["Could an employer ever justify asking for @?","کارفرما چه دلیلی می‌تونه برای درخواست @ داشته باشه که قبولش کنین؟","İşveren hangi gerekçeyle şunu isteyebilir — @?","Wann dürfte ein Arbeitgeber das verlangen: @?","Dans quel cas un employeur pourrait-il justifier de demander @ ?","ما الذي قد يبرر طلب صاحب العمل لهذه المعلومات، أي @؟"],
+    ["How long should an app be allowed to keep @?","یه اپ تا چه مدت حق داره @ رو نگه داره؟","Bir uygulama şu veriyi ne kadar saklayabilmeli — @?","Wie lange darf eine App Folgendes speichern: @?","Combien de temps une appli devrait-elle pouvoir conserver @ ?","كم من الوقت يحق لتطبيق الاحتفاظ بهذه البيانات، أي @؟"]
+  ]
+  },
+  {
+    "id": "city",
+    "subjects": [
+    ["a public library","کتابخونهٔ عمومی","kütüphane","Bibliothek","une bibliothèque","مكتبة عامة"],
+    ["a sports center","مرکز ورزشی","spor merkezi","Sporthalle","une salle de sport","مركز رياضي"],
+    ["a public park","پارک عمومی","park","Parkanlage","un parc","حديقة عامة"],
+    ["a street market","بازار محلی","semt pazarı","Markthalle","un marché","سوق شعبية"],
+    ["a music venue","سالن کنسرت","konser salonu","Konzerthalle","une salle de concert","قاعة حفلات"],
+    ["a museum","موزه","müze","Museum","un musée","متحف"],
+    ["a community garden","باغچهٔ اشتراکی","ortak bahçe","Gemeinschaftsgarten","un jardin partagé","حديقة مشتركة"],
+    ["a skate park","پارک اسکیت","kaykay parkı","Skatepark","un skatepark","ساحة تزلج"],
+    ["a public beach","ساحل عمومی","halk plajı","Strand","une plage publique","شاطئ عام"],
+    ["a town square","میدون شهر","meydan","Stadtplatz","une place publique","ساحة عامة"]
+  ],
+    "questions": [
+    ["Who gets left out when a city designs @ for tourists?","اگه @ رو با سلیقهٔ گردشگرها بسازن، نیاز چه کسایی ممکنه نادیده بمونه؟","Turistlere göre yapılan bir @ kimleri dışlar?","Wen vergisst man bei der Planung für Touristen am Beispiel @?","Qui risque d’être oublié si on conçoit @ pour les touristes ?","من قد يُهمَل عند تصميم @ للسياح؟"],
+    ["What would make @ worth visiting alone?","چی باعث می‌شه تنهایی هم دلتون بخواد به @ برین؟","Bir @ tek başına gidenlere ne sunabilir?","Was lockt dich allein dorthin — @?","Qu’est-ce qui vous donnerait envie de visiter @ en solo ?","ما الذي يشجعك على زيارة @ بمفردك؟"],
+    ["How late should @ stay open near homes?","اگه @ کنار خونه‌ها باشه، تا چه ساعتی باز بمونه؟","Evlerin yanındaki bir @ kaça kadar açık kalmalı?","Bis wann sollte so ein Ort im Wohngebiet offen sein — @?","Jusqu’à quelle heure ouvrir @ près des habitations ?","متى ينبغي إغلاق @ قرب المنازل؟"],
+    ["Would you accept ads to keep @ free?","برای اینکه ورود به @ رایگان بمونه، با تبلیغات اونجا موافقین؟","Bir @ ücretsiz kalsın diye reklam kabul eder misiniz?","Wäre Werbung für freien Eintritt okay — @?","Accepteriez-vous de la pub pour garder le libre accès à un lieu comme @ ?","هل تقبل الإعلانات مقابل دخول @ مجانًا؟"],
+    ["How could @ bring generations together?","چطور می‌شه توی @ نسل‌های مختلف رو به هم نزدیک کرد؟","Bir @ kuşakları nasıl buluşturur?","Wie könnte dieser Ort Generationen verbinden — @?","Comment réunir les générations dans un lieu comme @ ?","كيف يمكن جمع أجيال مختلفة في @؟"],
+    ["Who should set the rules for filming in @?","قواعد فیلم گرفتن توی @ رو کی تعیین کنه؟","Bir @ için çekim kurallarını kim koymalı?","Wer bestimmt hier die Filmregeln — @?","Qui devrait fixer les règles de tournage dans un lieu comme @ ?","من يحدد قواعد التصوير في @؟"],
+    ["When is it worth saving @ instead of building housing on the site?","چه وقت حفظ یه @ از ساختن خونه توی همون زمین مهم‌تره؟","Ne zaman bir @ konuttan daha önemli olur?","Wann hätte dieser Ort Vorrang vor Wohnungsbau — @?","Quand faut-il préserver @ plutôt que d’y construire des logements ?","متى يكون الحفاظ على @ أولى من بناء مساكن مكانها؟"],
+    ["What would children change if they designed @?","اگه طراحی @ دست بچه‌ها بود، چه فرقی می‌کرد؟","Çocuklar bir @ tasarlasa ne değişirdi?","Was würden Kinder hier anders gestalten — @?","Si des enfants concevaient @, que changeraient-ils ?","ماذا سيتغير لو صمم الأطفال @؟"]
+  ]
+  },
+  {
+    "id": "mind",
+    "subjects": [
+    ["envy","حسادت","kıskançlık","Neid","la jalousie","الحسد"],
+    ["fear","ترس","korku","Angst","la peur","الخوف"],
+    ["guilt","احساس گناه","suçluluk","Schuldgefühl","la culpabilité","الشعور بالذنب"],
+    ["nostalgia","دلتنگی برای گذشته","nostalji","Nostalgie","la nostalgie","الحنين للماضي"],
+    ["pride","غرور","gurur","Stolz","la fierté","الفخر"],
+    ["anger","خشم","öfke","Wut","la colère","الغضب"],
+    ["loneliness","احساس تنهایی","yalnızlık","Einsamkeit","la solitude","الوحدة"],
+    ["shame","شرم","utanç","Scham","la honte","الخجل"],
+    ["regret","پشیمونی","pişmanlık","Reue","le regret","الندم"],
+    ["hope","امید","umut","Hoffnung","l’espoir","الأمل"]
+  ],
+    "questions": [
+    ["What might we lose if we could switch off @?","اگه می‌شد @ رو خاموش کرد، چی رو از دست می‌دادیم؟","Şu duyguyu kapatsak ne kaybederiz — @?","Was würde uns ohne dieses Gefühl fehlen — @?","Que perdrions-nous si on pouvait désactiver @ ?","ماذا نفقد لو استطعنا إيقاف @؟"],
+    ["When is @ a useful guide?","کِی می‌شه برای تصمیم گرفتن به @ اعتماد کرد؟","Ne zaman @ iyi bir rehber olur?","Wann ist @ ein guter Ratgeber?","Quand peut-on se fier à ce sentiment — @ ?","متى يكون @ دليلًا مفيدًا؟"],
+    ["How does @ change what we remember?","@ چطور روی چیزی که از گذشته یادمون می‌مونه اثر می‌ذاره؟","Anılarımızı @ nasıl değiştirir?","Wie verändert @ unsere Erinnerungen?","Comment nos souvenirs changent-ils sous l’effet de ce sentiment — @ ?","كيف يؤثر @ في ذكرياتنا؟"],
+    ["Why might someone hide @ from a close friend?","چرا ممکنه کسی @ رو حتی از دوست صمیمیش پنهون کنه؟","İnsan yakınından şu duyguyu neden saklar — @?","Warum verbirgt man @ vor engen Freunden?","Pourquoi cacher à un ami ce sentiment — @ ?","لماذا قد يخفي شخص @ عن صديق مقرّب؟"],
+    ["How can a film make us feel @ for a fictional character?","چطور یه شخصیت خیالی توی فیلم می‌تونه توی ما حس @ ایجاد کنه؟","Bir film karakteri nasıl @ uyandırır?","Wie kann eine Filmfigur @ auslösen?","Comment un personnage fictif peut-il susciter un tel sentiment — @ ?","كيف تثير شخصية خيالية فينا @؟"],
+    ["Can @ spread through a crowd?","@ چطور ممکنه از یه نفر به بقیهٔ جمع منتقل بشه؟","Bir kalabalıkta @ nasıl yayılır?","Wie verbreitet sich @ in einer Gruppe?","Comment se propage ce sentiment dans un groupe — @ ?","كيف ينتقل @ بين الناس؟"],
+    ["Where do you draw the line on using @ to sell things?","به نظرتون استفاده از @ برای فروش یه محصول تا کجا قابل قبوله؟","Reklamda @ kullanmanın sınırı nedir?","Wie weit darf Werbung mit diesem Gefühl gehen — @?","Jusqu’où peut-on jouer sur @ pour vendre ?","ما حدود استغلال @ في البيع؟"],
+    ["What do adults get wrong about how children experience @?","بزرگ‌ترها دربارهٔ @ توی بچه‌ها معمولاً چی رو اشتباه می‌فهمن؟","Çocuklarda @ konusunda yetişkinler neyi yanlış anlar?","Was missverstehen Erwachsene bei Kindern am Gefühl @?","Que comprend-on mal quand un enfant ressent une telle émotion — @ ?","ماذا يسيء الكبار فهمه عن @ عند الأطفال؟"]
+  ]
+  },
+  {
+    "id": "school",
+    "subjects": [
+    ["music","موسیقی","müzik","Musik","la musique","الموسيقى"],
+    ["philosophy","فلسفه","felsefe","Philosophie","la philosophie","الفلسفة"],
+    ["history","تاریخ","tarih","Geschichte","l’histoire","التاريخ"],
+    ["programming","برنامه‌نویسی","programlama","Programmieren","la programmation","البرمجة"],
+    ["cooking","آشپزی","aşçılık","Kochen","la cuisine","الطبخ"],
+    ["drawing","طراحی با مداد","çizim","Zeichnen","le dessin","الرسم"],
+    ["economics","اقتصاد","ekonomi","Wirtschaft","l’économie","الاقتصاد"],
+    ["astronomy","نجوم","astronomi","Astronomie","l’astronomie","الفلك"],
+    ["psychology","روان‌شناسی","psikoloji","Psychologie","la psychologie","علم النفس"],
+    ["theater","تئاتر","tiyatro","Theater","le théâtre","المسرح"]
+  ],
+    "questions": [
+    ["Should every student study @?","به نظرتون یاد گرفتن @ باید برای همهٔ دانش‌آموزها اجباری باشه؟","Her öğrenci @ öğrenmeli mi?","Sollte @ Pflichtfach sein?","Faut-il rendre obligatoire cette matière — @ ?","هل ينبغي إلزام كل طالب بتعلم @؟"],
+    ["How would you assess progress in @ without grades?","بدون نمره از کجا می‌فهمین کسی توی @ پیشرفت کرده؟","Not vermeden @ dersinde ilerleme nasıl ölçülür?","Wie misst man Fortschritt in @ ohne Noten?","Comment mesurer les progrès sans notes dans cette matière — @ ?","كيف نقيس التقدم في @ دون درجات؟"],
+    ["What can a human teach about @ that an AI might miss?","توی آموزش @ چه چیزی ممکنه از چشم هوش مصنوعی دور بمونه که معلم متوجهش می‌شه؟","Bir @ öğretmeni yapay zekânın atladığı neyi öğretebilir?","Was kann ein Mensch in @ vermitteln, was KI übersieht?","Que peut transmettre un prof de plus qu’une IA dans cette matière — @ ?","ماذا يعلّمنا البشر في @ مما قد يفوت الذكاء الاصطناعي؟"],
+    ["Where would you take a class to explore @ outside school?","برای یاد گرفتن @ بیرون از مدرسه کلاس رو کجا می‌بردین؟","Bir @ dersi için sınıfı nereye götürürdünüz?","Wohin ginge eine Exkursion im Fach @?","Où emmener une classe pour découvrir @ ?","إلى أين تأخذ الطلاب لتعلّم @ خارج المدرسة؟"],
+    ["How much does talent matter in @?","توی یادگیری @ استعداد چقدر نقش داره؟","Bir @ öğrencisi için yetenek ne kadar önemli?","Wie wichtig ist Begabung für @?","Quel rôle joue le talent dans ce domaine — @ ?","ما دور الموهبة في تعلّم @؟"],
+    ["What could a game teach us about @?","چه بخش‌هایی از @ رو می‌شه با بازی یاد گرفت؟","Bir oyunla nasıl @ öğrenilir?","Was kann ein Spiel über @ vermitteln?","Que peut enseigner un jeu dans ce domaine — @ ?","ماذا نتعلم عن @ من خلال اللعب؟"],
+    ["What would you put in the very first lesson on @?","اولین جلسهٔ کلاس @ رو با چی شروع می‌کردین؟","İlk @ dersinde ne anlatırdınız?","Womit beginnt die erste Stunde @ bei dir?","Par quoi commencer un premier cours sur un tel sujet — @ ?","بماذا تبدأ أول درس في @؟"],
+    ["How might learning @ change the way you see everyday life?","یاد گرفتن @ چطور می‌تونه نگاهتون به زندگی روزمره رو عوض کنه؟","Nasıl değişir hayata bakışınız @ öğrenince?","Wie verändert @ den Blick auf den Alltag?","Comment cette matière peut-elle changer notre regard sur le quotidien — @ ?","كيف يغير تعلم @ نظرتنا للحياة اليومية؟"]
+  ]
+  },
+  {
+    "id": "future",
+    "subjects": [
+    ["nobody needed sleep","دیگه کسی به خواب نیاز نداشت","kimse uyumak zorunda olmasa","niemand Schlaf bräuchte","personne n’avait besoin de dormir","استغنى الناس عن النوم"],
+    ["robots did all housework","ربات‌ها همهٔ کارهای خونه رو انجام می‌دادن","ev işlerini robotlar yapsa","Roboter alle Hausarbeit erledigten","les robots faisaient tout le ménage","تولت الروبوتات كل أعمال المنزل"],
+    ["everyone lived to 150","همه تا ۱۵۰ سالگی عمر می‌کردن","herkes 150 yıl yaşasa","alle 150 Jahre alt würden","tout le monde vivait 150 ans","عاش الجميع ١٥٠ سنة"],
+    ["people could share dreams","آدم‌ها می‌تونستن خواب‌هاشون رو به هم نشون بدن","insanlar rüyalarını paylaşabilse","Menschen Träume teilen könnten","on pouvait partager ses rêves","استطاع الناس مشاركة أحلامهم"],
+    ["travel took seconds","هر سفری فقط چند ثانیه طول می‌کشید","yolculuklar saniyeler sürse","Reisen nur Sekunden dauerten","les voyages duraient quelques secondes","استغرقت الرحلات ثواني"],
+    ["anyone could change their face at will","هر کسی هر وقت می‌خواست می‌تونست چهره‌ش رو عوض کنه","herkes yüzünü değiştirebilse","alle ihr Gesicht beliebig ändern könnten","chacun pouvait changer de visage à volonté","استطاع الجميع تغيير وجوههم متى شاءوا"],
+    ["everyone understood every language","همه زبون همدیگه رو می‌فهمیدن","herkes her dili anlasa","alle jede Sprache verstünden","tout le monde comprenait toutes les langues","فهم الجميع كل اللغات"],
+    ["we could replay any memory","می‌تونستیم هر خاطره‌ای رو دوباره تماشا کنیم","her anıyı tekrar izleyebilsek","wir jede Erinnerung abspielen könnten","on pouvait revoir chaque souvenir","استطعنا إعادة مشاهدة أي ذكرى"],
+    ["money disappeared","پول از زندگی‌مون حذف می‌شد","para ortadan kalksa","es kein Geld mehr gäbe","l’argent disparaissait","اختفى المال"],
+    ["the internet went away forever","اینترنت برای همیشه قطع می‌شد","internet sonsuza dek kesilse","das Internet für immer ausfiele","Internet disparaissait pour toujours","انقطع الإنترنت للأبد"]
+  ],
+    "questions": [
+    ["How would friendship change if @?","اگه @، دوستی‌ها چه تغییری می‌کردن؟","@ dostluk nasıl değişirdi?","Wie änderte sich Freundschaft, wenn @?","Que deviendrait l’amitié si @ ?","كيف تتغير الصداقة لو @؟"],
+    ["If @, which job would change the most?","اگه @، کدوم شغل بیشتر از همه تغییر می‌کرد؟","@ en çok hangi meslek değişirdi?","Welcher Beruf änderte sich am meisten, wenn @?","Quel métier changerait le plus si @ ?","أي مهنة ستتغير أكثر لو @؟"],
+    ["What would become a luxury if @?","اگه @، چی به یه چیز لوکس تبدیل می‌شد؟","@ ne lüks olurdu?","Was wäre Luxus, wenn @?","Quel serait le nouveau luxe si @ ?","ما الذي سيصبح رفاهية لو @؟"],
+    ["Would you want to raise a child in a world where @?","دوست داشتین بچه‌تون توی دنیایی بزرگ بشه که @؟","@ böyle bir dünyada çocuk yetiştirir miydiniz?","Würdest du Kinder großziehen wollen, wenn @?","Voudriez-vous élever un enfant dans un monde où @ ?","هل تود تربية طفل في عالم كهذا لو @؟"],
+    ["If @, what new law might we need?","اگه @، چه قانون تازه‌ای ممکن بود لازم بشه؟","@ hangi yeni yasa gerekirdi?","Welches neue Gesetz bräuchten wir, wenn @?","Quelle nouvelle loi faudrait-il si @ ?","ما القانون الجديد الذي قد نحتاجه لو @؟"],
+    ["Who might have a harder life if @?","اگه @، زندگی برای چه کسایی سخت‌تر می‌شد؟","@ kimin hayatı zorlaşırdı?","Wer hätte es schwerer, wenn @?","Pour qui la vie serait-elle plus difficile si @ ?","على من ستصعب الحياة لو @؟"],
+    ["What would you miss about today if @?","اگه @، دلتون برای چی از زندگی امروز تنگ می‌شد؟","@ bugünden neyi özlerdiniz?","Was würdest du von heute vermissen, wenn @?","Qu’est-ce qui vous manquerait du monde actuel si @ ?","ما الذي ستفتقده من عالم اليوم لو @؟"],
+    ["If @, what would a typical school day look like?","اگه @، یه روز عادی مدرسه چه شکلی می‌شد؟","@ okulda bir gün nasıl geçerdi?","Wie sähe ein Schultag aus, wenn @?","À quoi ressemblerait une journée d’école si @ ?","كيف سيكون اليوم الدراسي لو @؟"]
+  ]
+  },
+  {
+    "id": "art",
+    "subjects": [
+    ["a poem","شعر","şiir","Gedicht","un poème","قصيدة"],
+    ["a novel","رمان","roman","Roman","un roman","رواية"],
+    ["a song","آهنگ","şarkı","Lied","une chanson","أغنية"],
+    ["a photograph","عکس","fotoğraf","Foto","une photo","صورة"],
+    ["a painting","نقاشی","tablo","Gemälde","une peinture","لوحة"],
+    ["a documentary","فیلم مستند","belgesel","Dokumentarfilm","un documentaire","فيلم وثائقي"],
+    ["a video game","بازی ویدیویی","video oyunu","Videospiel","un jeu vidéo","لعبة فيديو"],
+    ["a cartoon","انیمیشن","çizgi film","Zeichentrickfilm","un dessin animé","فيلم رسوم متحركة"],
+    ["a play","نمایش","oyun","Theaterstück","une pièce de théâtre","مسرحية"],
+    ["a comic book","کتاب مصور","çizgi roman","Comic","une BD","قصة مصورة"]
+  ],
+    "questions": [
+    ["What makes @ worth revisiting years later?","چی باعث می‌شه بعد از سال‌ها دوباره سراغ یه @ برین؟","Bir @ neden yıllar sonra hâlâ ilgi çeker?","Was macht diese Kunstform nach Jahren noch spannend: @?","Pourquoi redécouvrir @ des années après ?","ما الذي يدفعك للعودة إلى @ بعد سنوات؟"],
+    ["Can @ change someone’s political views?","یه @ چطور می‌تونه نظر سیاسی کسی رو عوض کنه؟","Bir @ siyasi görüşleri değiştirebilir mi?","Kann Kunst politische Ansichten ändern, zum Beispiel durch folgende Kunstform: @?","Comment changer d’avis en politique grâce à une œuvre comme @ ?","هل يمكن تغيير رأي سياسي من خلال @؟"],
+    ["Would it matter if an AI made @ you loved?","اگه بفهمین یه @ که خیلی دوست دارین کار هوش مصنوعیه، نظرتون عوض می‌شه؟","Sevdiğiniz bir @ yapay zekâ ürünü çıksa fikriniz değişir mi?","Was, wenn dein Lieblingswerk von KI stammt — etwa @?","Votre avis changerait-il si une IA avait créé @ que vous adorez ?","هل يتغير رأيك إن عرفت أن الذكاء الاصطناعي أنتج عملًا تحبه مثل @؟"],
+    ["Who decides what @ means, the creator or the audience?","معنای یه @ رو سازنده‌ش تعیین می‌کنه یا مخاطبش؟","Bir @ ne anlatıyor, buna sanatçı mı seyirci mi karar verir?","Wer bestimmt die Bedeutung von Kunst wie einem @ — Urheber oder Publikum?","Qui décide de ce que signifie une œuvre comme @, le public ou l’artiste ?","من يحدد معنى عمل مثل @، المبدع أم الجمهور؟"],
+    ["How much can you borrow from @ before it becomes copying?","تا کجا می‌شه از یه @ الهام گرفت و از کجا به بعد کپی حساب می‌شه؟","Bir @ için esinlenme nerede biter, kopya nerede başlar?","Wo beginnt bei einem @ das Kopieren?","À quel moment s’inspirer d’une œuvre comme @ devient-il du plagiat ?","متى يتحول الاقتباس من @ إلى تقليد؟"],
+    ["Should knowing the creator’s private life affect how we judge @?","زندگی شخصی سازندهٔ یه @ چقدر باید روی قضاوتمون دربارهٔ اثرش تأثیر بذاره؟","Bir @ değerlendirirken sanatçının özel hayatı önemli mi?","Zählt bei einem @ das Privatleben des Künstlers?","La vie privée de l’artiste doit-elle peser dans notre jugement sur @ ?","هل لحياة المبدع الخاصة أثر في حكمنا على عمل مثل @؟"],
+    ["How would you choose @ to represent our time in a museum?","اگه قرار باشه یه @ رو به نشونهٔ دوران خودمون توی موزه بذارین، چطور انتخابش می‌کنین؟","Çağımızı müzede temsil edecek bir @ nasıl seçilir?","Wie wählt man ein Werk für ein Museum unserer Zeit aus, etwa aus der Kategorie @?","Comment choisir @ pour représenter notre époque au musée ?","كيف تختار عملًا مثل @ لتمثيل عصرنا في متحف؟"],
+    ["When does @ deserve a warning about its content?","چه محتوایی توی یه @ به نظرتون نیاز به هشدار قبلی داره؟","Bir @ için ne zaman içerik uyarısı gerekir?","Wann ist eine Inhaltswarnung sinnvoll für diese Kunstform: @?","Quand faut-il avertir le public du contenu d’une œuvre comme @ ?","متى يحتاج عمل مثل @ إلى تحذير بشأن محتواه؟"]
+  ]
+  }
+]

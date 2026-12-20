@@ -7,7 +7,7 @@ export const GAME_SOUND_FILES = {
   fingerDown: 'finger_down', fingerThree: 'finger_three', fingerTwo: 'finger_two',
   fingerOne: 'finger_one', fingerGo: 'finger_go',
 } as const;
-export type GameSoundId = keyof typeof GAME_SOUND_FILES | 'takeSaved' | 'cardSlide' | 'drumHit';
+export type GameSoundId = keyof typeof GAME_SOUND_FILES | 'takeSaved' | 'cardSlide' | 'deckFlick' | 'drumHit';
 export const GAME_SAMPLE_RATE = 22050;
 
 // Each instrument describes the resonances of one material. Tuples are
@@ -47,6 +47,7 @@ const patterns: Record<GameSoundId, [number[], number, number]> = {
   success: [[0, 4, 7], .074, .225], wheelWin: [[0, 7, 12, 16], .066, .24],
   phaseChange: [[-5, 0], .063, .145], gameOver: [[7, 4, 0], .078, .216],
   bottleSpin: [[0, 7], .084, .238], wheelSpin: [[0], 0, .074],
+  deckFlick: [[], 0, .105],
   takeSaved: [[7, 12], .046, .141], cardSlide: [[-7], 0, .163],
   drumHit: [[0], 0, .32],
 };
@@ -60,7 +61,8 @@ export function synthesizeGameCue(id: GameSoundId, scene = ''): Float32Array {
   const samples = new Float32Array(length);
   const dry = id === 'buttonTap' || id === 'countdown' || id === 'wheelSpin'
     || (finger && id !== 'fingerGo');
-  const paper = id === 'cardSlide' || id === 'tileFlip';
+  const flick = id === 'deckFlick';
+  const paper = flick || id === 'cardSlide' || id === 'tileFlip';
   const modes = materials[id === 'fingerGo' ? 'glass' : paper ? 'wood' : material];
   const tau = Math.PI * 2;
   for (const [index, note] of notes.entries()) {
@@ -102,8 +104,8 @@ export function synthesizeGameCue(id: GameSoundId, scene = ''): Float32Array {
     if (brush) {
       const t = i / GAME_SAMPLE_RATE;
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      fast += .45 * (seed / 0x80000000 - 1 - fast);
-      slow += .08 * (fast - slow);
+      fast += (flick ? .16 : .45) * (seed / 0x80000000 - 1 - fast);
+      slow += (flick ? .04 : .08) * (fast - slow);
       const envelope = paper || id === 'bottleSpin'
         ? Math.sin(Math.PI * i / length) ** 2 * (paper ? .65 : .27)
         : Math.min(1, t / .001) * Math.exp(-t / .014) * .6;
@@ -112,7 +114,7 @@ export function synthesizeGameCue(id: GameSoundId, scene = ''): Float32Array {
     samples[i] *= Math.min(1, (length - 1 - i) / (GAME_SAMPLE_RATE * .018));
     peak = Math.max(peak, Math.abs(samples[i]));
   }
-  const target = dry ? .39 : paper ? .48 : .73;
+  const target = flick ? .32 : dry ? .39 : paper ? .48 : .73;
   for (let i = 0; i < length; i++) samples[i] *= target / (peak || 1);
   return samples;
 }

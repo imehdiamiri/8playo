@@ -1,3 +1,4 @@
+import { RELATIONSHIP_DISCUSSION_CARDS } from '@/src/content/cardsRelationshipDiscussion';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { View, Text, ScrollView, StyleSheet, Animated, Easing, AccessibilityInfo, PanResponder, useWindowDimensions, Pressable, Platform, Modal, TextInput, KeyboardAvoidingView, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -106,7 +107,7 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
 
     if (categoryId === CardCategory.Favorites) {
       // Find all saved cards (both from ALL_CARDS and customCards)
-      const savedBuiltIn = ALL_CARDS.filter(c => favoriteIds?.includes(c.id));
+      const savedBuiltIn = [...ALL_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS].filter(c => favoriteIds?.includes(c.id));
       const savedCustom = customCards.filter(c => favoriteIds?.includes(c.id));
       return [...savedCustom, ...savedBuiltIn];
     }
@@ -129,6 +130,7 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
   const deckLengthRef = useRef<number>(0);
   const [position] = useState(() => new Animated.ValueXY());
   const [shuffleVersion, setShuffleVersion] = useState(0);
+  const activeKey = useRef('');
   const avoidRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
@@ -153,8 +155,10 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
     if (selectedSubtype) cards = cards.filter(c => c.subtype === selectedSubtype);
     const avoid = avoidRef.current;
     avoidRef.current = undefined;
-    deckPicker.open(`${categoryId}:${selectedSubtype || 'all'}`, cards, avoid).then(next => {
+    const key = `${categoryId}:${selectedSubtype || 'all'}`;
+    deckPicker.open(key, cards, avoid).then(next => {
       if (generation !== generationRef.current) return;
+      activeKey.current = key;
       setDeck(next);
       deckLengthRef.current = next.length;
       setFromEnd(false);
@@ -164,6 +168,11 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
     });
     return () => { generationRef.current = generation + 1; position.stopAnimation(); };
   }, [categoryCards, categoryId, selectedSubtype, shuffleVersion, position]);
+
+  useEffect(() => {
+    const id = deck[currentIndex]?.id;
+    if (id && activeKey.current) deckPicker.seen(activeKey.current, id);
+  }, [deck, currentIndex]);
 
   // Reset only after the next card has committed, before painting. No 16ms timer
   // that can briefly apply the outgoing transform to the incoming card.
@@ -189,7 +198,7 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
     if (transitionRef.current) return;
     const nextIndex = navigateCardIndex(currentIndex, deckLengthRef.current, direction, fromEnd);
     const commit = () => {
-      if (web) void AudioManager.play('cardSlide', .58);
+      if (web) void AudioManager.play('deckFlick', .24);
       setFromEnd(nextIndex !== 0 && (fromEnd || (currentIndex === 0 && direction === 'right')));
       setCurrentIndex(nextIndex);
     };

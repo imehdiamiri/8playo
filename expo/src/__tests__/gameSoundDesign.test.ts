@@ -10,7 +10,7 @@ test('all games have an individual instrument and tuning', () => {
 });
 
 test('web cues are reproducible, bounded, and fade to silence', () => {
-  const ids = [...Object.keys(GAME_SOUND_FILES), 'cardSlide', 'drumHit', 'takeSaved'] as GameSoundId[];
+  const ids = [...Object.keys(GAME_SOUND_FILES), 'cardSlide', 'deckFlick', 'drumHit', 'takeSaved'] as GameSoundId[];
   for (const scene of Object.keys(GAME_VOICES)) {
     for (const id of ids) {
       const samples = synthesizeGameCue(id, scene);
@@ -33,4 +33,11 @@ test.each(Object.keys(GAME_SOUND_FILES) as (keyof typeof GAME_SOUND_FILES)[])('%
 test('flip, match and mismatch have distinct waveforms', () => {
   expect(Array.from(synthesizeGameCue('tileFlip'))).not.toEqual(Array.from(synthesizeGameCue('match')));
   expect(Array.from(synthesizeGameCue('match'))).not.toEqual(Array.from(synthesizeGameCue('wrong')));
+});
+
+test('deck swipe is softer and shorter than game card feedback', () => {
+  const flick = synthesizeGameCue('deckFlick');
+  const slide = synthesizeGameCue('cardSlide');
+  expect(flick.length).toBeLessThan(slide.length);
+  expect(Math.max(...flick.map(Math.abs)) * .24).toBeLessThan(Math.max(...slide.map(Math.abs)) * .58 / 3);
 });
