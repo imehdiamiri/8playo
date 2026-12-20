@@ -4,6 +4,7 @@
 
 - Checkpoint `c66110a`, branch `codex/talk-picker`. Replace grid C with guided Talk rail A, center Shuffle between Previous and Next, share circular Back and Skip artwork across navigation surfaces.
 - Typecheck, 19 targeted tests and Chromium touch navigation at widths 320/360/390/520 passed. Web review only, no OTA or store builds.
+- PR #23 merged as `bb44e74`. Actions 50634541692 deployed https://8playo.com/cards/talk. Verified receipt, entry digest, scroll controls and removal of grid markers.
 
 ### December 20, 2026 — Compact Talk grid C
 
