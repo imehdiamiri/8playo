@@ -3,7 +3,7 @@ import translations from '../content/translationBank';
 import { CONVERSATION_CARDS, conversationTranslations } from '../content/conversationCards';
 import packs from '../content/conversationPacks.json';
 import corrections from '../content/cardTranslationCorrections.json';
-import { RELATIONSHIP_PERSIAN } from '../content/relationshipPersian';
+import { RELATIONSHIP_PERSIAN, discussionQuestionFa } from '../content/relationshipPersian';
 
 const bank = translations as Record<string, Record<string, string>>;
 const languages = ['ar', 'de', 'fa', 'fr', 'tr'];
@@ -23,8 +23,8 @@ test('the 1,000 new cards have complete matching rows and distinct text in every
     const texts = ALL_CARDS.map(c => (lang === 'en' ? c.text : bank[c.id][lang]).toLowerCase().replace(/[^\p{L}\d]/gu, ''));
     expect(new Set(texts).size).toBe(ALL_CARDS.length);
   }
-  expect(bank['deck26-mind-1-1'].fa).toBe('پیامت رو دیروز دیدن و هنوز جوابی نیومده. تو پنج ثانیهٔ اول ذهنت چه داستانی می‌سازه؟');
-  expect(bank['deck26-trust-1-1'].fa).toBe('دادن رمز گوشی به همدیگه — از کجا به بعد انتخاب تبدیل به فشار می‌شه؟');
+  expect(bank['deck26-mind-1-1'].fa).toBe('دیروز پیامت رو خوندن، ولی هنوز جواب ندادن. توی پنج ثانیهٔ اول، چه دلیلی برای این اتفاق به ذهنت می‌رسه؟');
+  expect(bank['deck26-trust-1-1'].fa).toBe('دادن رمز گوشی به همدیگه — از کجا می‌فهمی یه نفر خودش این کار رو انتخاب کرده یا برای قبول کردنش تحت فشاره؟');
 });
 test('every built-in card has exactly five non-empty offline translations', () => {
   expect(Object.keys(bank).sort()).toEqual(ALL_CARDS.map(c => c.id).sort());
@@ -46,14 +46,29 @@ test('every Persian card uses its AI-reviewed English source unit', () => {
     if (card.id.startsWith('deck26-')) {
       expect(bank[card.id].fa).toBe(conversationTranslations[card.id].fa);
     } else if (card.id.startsWith('relationships-')) {
-      const [, , scenario] = card.id.split('-');
+      const [, , scenario, lens] = card.id.split('-');
       const question = card.text.slice(card.text.indexOf('. ') + 2);
-      expect(bank[card.id].fa).toBe(`${RELATIONSHIP_PERSIAN[Number(scenario) - 1]} ${reviewed[question].fa}`);
+      const followUp = discussionQuestionFa(Number(scenario), Number(lens), reviewed[question].fa);
+      expect(bank[card.id].fa).toBe(`${RELATIONSHIP_PERSIAN[Number(scenario) - 1]} ${followUp}`);
     } else {
       expect(reviewed[card.text]?.fa).toBeTruthy();
       expect(bank[card.id].fa).toBe(reviewed[card.text].fa);
     }
   }
+});
+
+test('Persian questions make sense outside their deck and practical prompts vary by scenario', () => {
+  for (const card of ALL_CARDS) {
+    const { fa } = bank[card.id];
+    if (card.category === 'mostLikelyTo') expect(fa).toMatch(/^به نظرت .*کدام‌یک از ما ممکن است .+؟$/);
+    if (card.subtype === 'discussion') expect(fa).toMatch(/؟$/);
+  }
+  const prompts = RELATIONSHIP_PERSIAN.map((scene, i) =>
+    bank[`relationships-20260907-${i + 1}-4`].fa.slice(scene.length + 1));
+  expect(new Set(prompts).size).toBe(112);
+  expect(prompts[63]).toContain('اجاره');
+  expect(prompts[79]).toContain('بلاتکلیف');
+  expect(bank['deck26-choice-1-1'].fa).toBe('ترجیح می‌دی هفته‌ای چهار روز کار کنی یا دیگه هیچ‌وقت توی صف منتظر نمونی؟ چرا؟');
 });
 
 test('Persian preserves the actor, action and comparative question', () => {

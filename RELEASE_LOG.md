@@ -1,5 +1,10 @@
 # Release log
 
+### December 18, 2026 — Persian card clarity
+
+- Checkpoint `1e8a573`, branch `codex/clear-persian-cards`. Edited Persian text on 2,038 cards, including 905 Discussion and all 458 Most Likely To cards. Paired each of 112 relationship situations with a specific practical question and kept the offline assembler in sync.
+- Compared all 4,008 rendered records against the checkpoint. IDs, order, English and four non-Persian translations were unchanged. Expo typecheck passed. Jest cardTranslations, cardDeck, cardNavigation and cardSwipe passed (28 tests), then cardTranslations passed again after wording polish. No native changes. Web and SDK 58 preview receipts pending CI. Store releases remain separate.
+
 ### December 18, 2026 — Finger Count sound cues
 
 - [PR 16](https://github.com/imehdiamiri/8playo/pull/16) `55fc09c` merged as `81cee6a`. [Main CI 50269319306](https://github.com/imehdiamiri/8playo/actions/runs/50269319306) deployed [web](https://8playo.com/game/finger_count). Verified the release receipt, bundle SHA-256 and all five cue IDs. After checking existing builds and channel, APP_VARIANT=expo-go `eas update --platform all --branch expo-go-sdk58 --environment preview` confirmed [SDK 58 group 525f9735-5775-4367-9150-92ad2745369c](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/525f9735-5775-4367-9150-92ad2745369c), iOS `01a28890-c869-74b5-8010-3a5201fab72b`, Android `01a28890-c869-7078-808f-d52c2a010be9`. No standalone OTA.
