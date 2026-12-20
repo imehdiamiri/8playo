@@ -7,6 +7,7 @@ import { TALK_DISCOVERY } from './cardsTalkDiscovery';
 import { TALK_REFLECTION } from './cardsTalkReflection';
 import { TALK_DEBATE } from './cardsTalkDebate';
 import { MLT_EXPANSION } from './cardsMostLikelyTo';
+import { mostLikelyQuestion } from './cardContentPack';
 
 export const CARD_CONTENT_PACKS = [
   ...ACT_EXPANSION, ...CHALLENGE_EXPANSION, ...PENALTY_EXPANSION, ...COUPLE_EXPANSION,
@@ -18,7 +19,7 @@ export const EXPANSION_CARDS: PartyCard[] = CARD_CONTENT_PACKS.flatMap(pack =>
     id: `content-20260905-${pack.id}-${index + 1}`,
     category: pack.category as PartyCard['category'],
     subtype: pack.subtype as PartyCard['subtype'],
-    text,
+    text: pack.category === 'mostLikelyTo' ? mostLikelyQuestion(text) : text,
     isSpicy: false,
   }))
 );

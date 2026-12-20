@@ -1,5 +1,6 @@
 
 import { EXPANSION_CARDS } from '../content/cardExpansion';
+import { mostLikelyQuestion } from '../content/cardContentPack';
 import { CONVERSATION_CARDS, DISCUSSION_CARDS, COUPLE_CARDS } from '../content/conversationCards';
 import { RELATIONSHIP_DISCUSSION_CARDS } from '../content/cardsRelationshipDiscussion';
 
@@ -1151,11 +1152,11 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   { id: 'added-mlt-6', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTAdventurous, text: "go bungee jumping on a first date", isSpicy: false },
   { id: 'added-mlt-7', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTRomantic, text: "plan an elaborate surprise party that takes months to organize", isSpicy: false },
   { id: 'added-mlt-10', category: CardCategory.MostLikelyTo, subtype: CardSubtype.MLTFutureSuccess, text: "become the CEO of a multi-billion dollar startup", isSpicy: false },
-] as any as PartyCard[]);
+] as any as PartyCard[]).map(card => card.category === CardCategory.MostLikelyTo
+  ? { ...card, text: mostLikelyQuestion(card.text) }
+  : card);
 
 export const ALL_CARDS: PartyCard[] = [
   ...ORIGINAL_CARDS, ...EXPANSION_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS,
   ...CONVERSATION_CARDS, ...DISCUSSION_CARDS, ...COUPLE_CARDS,
-].map(card => card.category === CardCategory.MostLikelyTo
-  ? { ...card, text: `Who here is most likely to ${card.text}?` }
-  : card);
+];
