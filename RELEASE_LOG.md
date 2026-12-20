@@ -1,5 +1,10 @@
 # Release log
 
+### December 20, 2026 — Talk rail A and shared navigation
+
+- Checkpoint `c66110a`, branch `codex/talk-picker`. Replace grid C with guided Talk rail A, center Shuffle between Previous and Next, share circular Back and Skip artwork across navigation surfaces.
+- Typecheck, 19 targeted tests and Chromium touch navigation at widths 320/360/390/520 passed. Web review only, no OTA or store builds.
+
 ### December 20, 2026 — Compact Talk grid C
 
 - Checkpoint `ca2ad69`, branch `codex/talk-topic-grid`. Nine options, 40 px faces and 48 px touch targets. Short web layouts share the action row with shuffle. Other decks keep their horizontal navigation.

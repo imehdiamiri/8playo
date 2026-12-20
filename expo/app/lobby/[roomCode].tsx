@@ -1,3 +1,4 @@
+import { BackFace } from '@/src/components/NavigationFaces';
 import { SCREEN_LAYOUT } from '@/src/theme/ScreenLayout';
 import { Colors } from '@/src/theme/Colors';
 import { useEffect, useState } from 'react';
@@ -166,10 +167,10 @@ function NativeLobbyScreen() {
               The room code may have expired, the host might be offline, or your connection dropped.
             </Text>
             <TouchableOpacity
-              style={{ marginTop: 12, backgroundColor: '#007AFF', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 14 }}
+              accessibilityRole="button" accessibilityLabel="Back" style={{ marginTop: 12, padding: 2 }}
               onPress={() => router.dismissAll()}
             >
-              <Text style={{ color: 'white', fontWeight: '700' }}>Back</Text>
+              <BackFace />
             </TouchableOpacity>
           </View>
         )}
