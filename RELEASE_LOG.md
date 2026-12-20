@@ -4,6 +4,7 @@
 
 - Checkpoint `41715cb`, branch `codex/unified-card-rails`. Reuse Talk A topics and centered shuffle for all seven decks. Hide unnecessary swipe hints and empty topic lists.
 - Typecheck, 18 targeted Jest tests and web export passed. Chrome touch checks at 360×640 passed for seven categories, including empty and populated Favorites. Web only, no native builds or OTA.
+- PR #24 merged as `ad42bae`. Actions 50636237697 deployed https://8playo.com/tools. Confirmed production receipt, bundle digest and overflow/Shuffle markers.
 
 ### December 20, 2026 — Talk rail A and shared navigation
 
