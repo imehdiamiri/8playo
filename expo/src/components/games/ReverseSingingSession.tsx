@@ -6,7 +6,9 @@ import { GameSession } from '@/src/store/useGameStore';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrowserRecordingPlayback } from '@/src/utils/browserRecordingPlayback';
 import { LinearGradient } from 'expo-linear-gradient';
-import { AudioStudio, studio, StudioWave } from './AudioStudio';
+import { RecordingWave } from './RecordingWave';
+import { webWave, type VoiceWave } from '@/src/utils/voiceWave';
+import { AudioStudio, studio } from './AudioStudio';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { shareRecording } from '@/src/utils/shareRecording';
 import { isWeb } from '@/src/utils/platform';
@@ -247,6 +249,8 @@ export function ReverseSingingSession({ session }: Props) {
   const [captureBusy, setCaptureBusy] = useState(false);
   const captureOperation = useRef(false);
   const mounted = useRef(true);
+  const [waves, setWaves] = useState<Record<string, VoiceWave | undefined>>({});
+  const [track, setTrack] = useState<{ uri: string; rate: number } | null>(null);
   const playbackGeneration = useRef(0);
   const [shareOpen, setShareOpen] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
@@ -309,6 +313,7 @@ export function ReverseSingingSession({ session }: Props) {
     try {
       await stopPlayback();
       setShareOpen(false);
+      setTrack(null); setWaves({});
       revokeAllTrackedUrls();
       webRecorderRef.current?.revokeAllCreatedUrls();
       setP1Uri(null); setP1ReversedUri(null); setP1Duration(0);
@@ -410,6 +415,7 @@ export function ReverseSingingSession({ session }: Props) {
           webRecorderRef.current = new WebAudioRecorder();
         }
         await webRecorderRef.current.start();
+        if (mounted.current) setTrack(null);
         if (!mounted.current) { webRecorderRef.current?.cleanup(); return; }
         if (player === 1) {
           if (p1Uri) revokeTrackedUrl(p1Uri);
@@ -470,6 +476,7 @@ export function ReverseSingingSession({ session }: Props) {
       };
 
       const { recording } = await Audio.Recording.createAsync(recordingOptions);
+      if (mounted.current) setTrack(null);
       if (!mounted.current) { await recording.stopAndUnloadAsync(); return; }
 
       if (player === 1) {
@@ -510,6 +517,7 @@ export function ReverseSingingSession({ session }: Props) {
       try {
         const res = await webRecorderRef.current.stop();
         if (!mounted.current) { revokeWebAudioUrl(res.originalWavUri); revokeWebAudioUrl(res.reversedWavUri); return; }
+        saveWave(player, res.originalWavUri, webWave(webRecorderRef.current.originalBuffer));
         webPlaybackRef.current?.remember(res.originalWavUri, webRecorderRef.current.originalBuffer);
         webPlaybackRef.current?.remember(res.reversedWavUri, webRecorderRef.current.reversedBuffer);
         registerTrackedUrl(res.originalWavUri);
@@ -544,6 +552,7 @@ export function ReverseSingingSession({ session }: Props) {
       await rec.stopAndUnloadAsync();
 
       const uri = rec.getURI();
+      if (uri && mounted.current) saveWave(player, uri, rec.wave);
       if (!mounted.current) return;
 
       if (player === 1) {
@@ -596,9 +605,17 @@ export function ReverseSingingSession({ session }: Props) {
   }
 
   // ── Playback ──
-  async function playSound(uri: string | null, rate: number = 1.0) {
+  function saveWave(player: number, uri: string, wave?: VoiceWave) {
+    setWaves(previous => player === 2 && p1Uri
+      ? { [p1Uri]: previous[p1Uri], [uri]: wave }
+      : { [uri]: wave });
+    setTrack(null);
+  }
+
+  async function playSound(uri: string | null, rate: number = 1.0, fraction = 0) {
     if (!uri || playbackBlocked) return;
     setMicError(null);
+    setTrack({ uri, rate });
     const generation = ++playbackGeneration.current;
 
     if (isWeb) {
@@ -606,7 +623,7 @@ export function ReverseSingingSession({ session }: Props) {
         AudioManager.stopWebEffects();
         const started = await webPlaybackRef.current!.play(uri, rate, () => {
           if (mounted.current && generation === playbackGeneration.current) setIsPlaying(false);
-        });
+        }, fraction);
         if (mounted.current && generation === playbackGeneration.current) setIsPlaying(started);
       } catch (error: any) {
         if (mounted.current && generation === playbackGeneration.current) {
@@ -651,6 +668,15 @@ export function ReverseSingingSession({ session }: Props) {
         await newSound.setRateAsync(rate, true, Audio.PitchCorrectionQuality?.High ?? 1);
       }
       if (generation !== playbackGeneration.current || !mounted.current) { await newSound.unloadAsync(); return; }
+      if (fraction) {
+        const source = uri === p1ReversedUri ? p1Uri : uri === p2ReversedUri ? p2Uri : uri;
+        const seconds = source && waves[source]?.seconds;
+        if (seconds) {
+          try { await newSound.setPositionAsync(fraction * seconds * 1000 / rate); }
+          catch (error) { await newSound.unloadAsync(); throw error; }
+        }
+        if (generation !== playbackGeneration.current || !mounted.current) { await newSound.unloadAsync(); return; }
+      }
       soundRef.current = newSound;
       setIsPlaying(true);
       newSound.setOnPlaybackStatusUpdate((status: any) => {
@@ -701,13 +727,32 @@ export function ReverseSingingSession({ session }: Props) {
     ]);
   }
 
+  const [dragging, setDragging] = useState(false);
   const [height, setHeight] = useState(620);
   const step = p2Uri ? 2 : p1Locked ? 1 : 0;
   const compact = height < 620;
   const processing = p1Reversing || p2Reversing;
-  const duration = p2Uri || p2Recording ? p2Duration : p1Duration;
+  const duration = p2Recording ? p2Duration : p1Duration;
   const recordPlayer = p1Locked ? 2 : 1;
   const recordDisabled = captureBusy || processing || (p1Locked && !p2Ready);
+  const selected = track?.uri || p2ReversedUri || p1ReversedUri || p2Uri || p1Uri;
+  const mimic = !!selected && (selected === p2ReversedUri || selected === p2Uri);
+  const reversed = !!selected && (selected === p1ReversedUri || selected === p2ReversedUri);
+  const rate = track?.rate ?? 1;
+  const baseUri = mimic ? p2Uri : p1Uri;
+  const sourceWave = baseUri ? waves[baseUri] : undefined;
+  const visibleWave = React.useMemo(() => sourceWave && ({
+    peaks: reversed ? [...sourceWave.peaks].reverse() : sourceWave.peaks,
+    seconds: sourceWave.seconds / rate,
+  }), [sourceWave, reversed, rate]);
+  const waveTitle = (mimic ? 'Mimic' : 'Original') + (reversed ? rate === .5 ? ' · 0.5× Reverse' : ' · Reverse' : '');
+  function renderWave(live: boolean) {
+    return <RecordingWave onDrag={setDragging} compact={compact} recording={live} playing={!live && isPlaying}
+      disabled={playbackBlocked || !selected} wave={live ? undefined : visibleWave}
+      level={() => (isWeb ? webRecorderRef.current : p1RecRef.current || p2RecRef.current)?.readLevel?.() ?? 0}
+      progress={() => (isWeb ? webPlaybackRef.current : soundRef.current)?.progress?.() ?? 0}
+      seek={fraction => playSound(selected, rate, fraction)} />;
+  }
   const webPadHeight = step === 0 ? (compact ? 116 : 152) :
     Math.max(74, Math.min(136, Math.floor((height - (compact ? 334 : 420) - (step === 2 ? 38 : 0)) / 2)));
 
@@ -739,7 +784,7 @@ export function ReverseSingingSession({ session }: Props) {
 
   if (step === 1) {
     const section = [studio.panel, { padding: compact ? 8 : 14, gap: compact ? 6 : 12 }];
-    return <AudioStudio testID="reverse-singing-content" onHeight={setHeight}>
+    return <AudioStudio dragging={dragging} testID="reverse-singing-content" onHeight={setHeight}>
       <View style={studio.between}>
         <Text numberOfLines={1} style={[studio.title, { flex: 1, fontSize: compact ? 20 : 24 }]}>Sing it backwards</Text>
       {p1Locked && <Pressable testID="reverse-singing-retry" accessibilityRole="button" accessibilityLabel="Restart round"
@@ -758,13 +803,13 @@ export function ReverseSingingSession({ session }: Props) {
       )}
       <View testID="reverse-original-panel" style={section}>
         <View style={studio.between}>
-          <Text style={studio.label}>01 · Original</Text>
+          <Text style={studio.label}>{waveTitle}</Text>
           {isPlaying ? <Pressable testID="reverse-singing-stop-playback" accessibilityRole="button"
             accessibilityLabel="Stop playback" onPress={stopPlayback} style={[styles.stop, styles.webTarget]}>
             <Text style={studio.label}>Stop</Text>
           </Pressable> : <Text style={studio.hint}>{p1Reversing ? 'Reversing…' : p1Duration + 's'}</Text>}
         </View>
-        <StudioWave height={compact ? 22 : 44} color={isPlaying ? '#72E9D5' : '#BC9FFF'} />
+        {renderWave(false)}
         {pad('p1-play-reverse', 'Play reverse', 'Listen as often as you like', 'backward.fill',
           !p1ReversedUri || playbackBlocked, () => playSound(p1ReversedUri))}
     {p1Locked && <View style={studio.row}>
@@ -777,7 +822,7 @@ export function ReverseSingingSession({ session }: Props) {
           <Text style={studio.label}>02 · Your turn</Text>
           <Text style={studio.hint}>{p2Recording ? 'Recording · ' + p2Duration + 's' : 'Copy the sound'}</Text>
         </View>
-        {p2Recording ? <StudioWave height={compact ? 16 : 34} color="#FF8BA3" /> :
+        {p2Recording ? renderWave(true) :
           <View style={{ marginVertical: compact ? 5 : 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#E17794' }}/>}
         {pad('p2-record', p2Recording ? 'Stop' : 'Record mimic', p2Recording ? 'Save this take' : 'Tap again to stop',
           p2Recording ? 'stop.fill' : 'mic.fill', recordDisabled,
@@ -786,7 +831,7 @@ export function ReverseSingingSession({ session }: Props) {
     </AudioStudio>;
   }
 
-  return <AudioStudio testID="reverse-singing-content" onHeight={setHeight}>
+  return <AudioStudio dragging={dragging} testID="reverse-singing-content" onHeight={setHeight}>
     <View style={studio.row}>
       {['Record', 'Mimic', 'Compare'].map((label, i) => (
         <View key={label} style={[styles.step, { borderColor: i < step ? '#53C6AD' : i === step ? '#9877FF' : '#31324B' }]}>
@@ -825,17 +870,16 @@ export function ReverseSingingSession({ session }: Props) {
     <View style={[studio.panel, WebDesign.panel, compact && { padding: 10, gap: 4 },
       compact && {paddingVertical: step === 2 ? 0 : 6}]}>
       <View style={[studio.between, { minHeight: WebDesign.touchSize }]}>
-        <Text style={studio.label}>{p2Recording || p2Uri ? 'Mimic' : 'Original'}</Text>
+        <Text style={studio.label}>{recordingNow ? (p2Recording ? 'Mimic' : 'Original') : waveTitle}</Text>
         {isPlaying ? <Pressable testID="reverse-singing-stop-playback" accessibilityRole="button"
           accessibilityLabel="Stop playback" onPress={stopPlayback} hitSlop={6} style={[styles.stop, {minHeight: WebDesign.touchSize}]}>
           <IconSymbol name="stop.fill" size={14} color="#FFF" />
           <Text style={studio.label}>Stop</Text>
         </Pressable> : <Text accessibilityLiveRegion="polite" style={studio.hint}>
-          {recordingNow ? 'Recording · ' + duration + 's' : processing ? 'Reversing…' : p1Uri ? 'Saved · ' + duration + 's' : 'Ready'}
+          {recordingNow ? 'Recording · ' + duration + 's' : processing ? 'Reversing…' : p1Uri ? 'Saved' : 'Ready'}
         </Text>}
       </View>
-      {!(compact && step === 2) && <StudioWave height={compact ? 22 : 48} idle={!p1Locked && !recordingNow}
-        color={recordingNow ? '#FF7287' : isPlaying ? '#6DE7CE' : '#BB9BFF'} />}
+      {renderWave(recordingNow)}
     </View>
     <View style={styles.webPads}>
       {step === 2 && pad('p2-result', 'Play result', 'Reversed mimic', 'play.fill',

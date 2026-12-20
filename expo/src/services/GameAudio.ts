@@ -1,3 +1,4 @@
+import { voiceWave, type VoiceWave } from '../utils/voiceWave';
 import {
   createAudioPlayer, setAudioModeAsync as setMode, requestRecordingPermissionsAsync,
   AudioModule, type AudioSource, type AudioPlayer, type AudioStatus, type AudioMode,
@@ -61,6 +62,7 @@ export namespace Audio {
       if (this.released) return;
       this.subscription = this.player.addListener('playbackStatusUpdate', status => callback(statusOf(status)));
     }
+    progress() { return this.released || !this.player.duration ? 0 : this.player.currentTime / this.player.duration; }
     async getStatusAsync() { return this.released ? { isLoaded: false, didJustFinish: false, positionMillis: 0 } : statusOf(this.player.currentStatus); }
     async playAsync() { if (!this.released) this.player.play(); }
     async stopAsync() { if (!this.released) { this.player.pause(); await this.player.seekTo(0); } }
@@ -83,6 +85,13 @@ export namespace Audio {
   // Capture bounded int16 buffers on BOTH platforms and persist a valid WAV.
   export class Recording {
     private stream = new AudioModule.AudioStream({ sampleRate: 44100, channels: 1, encoding: 'int16' });
+    wave?: VoiceWave;
+    private peak = 0;
+    readLevel() {
+      const level = Math.sqrt(this.peak / 32768);
+      this.peak = 0;
+      return level;
+    }
     private chunks: Uint8Array[] = [];
     private sampleRate = 44100;
     private channels = 1;
@@ -99,6 +108,8 @@ export namespace Audio {
         recording.sampleRate = buffer.sampleRate;
         recording.channels = buffer.channels;
         const chunk = new Uint8Array(buffer.data).slice();
+        const samples = new Int16Array(chunk.buffer, 0, Math.floor(chunk.byteLength / 2));
+        for (let i = 0; i < samples.length; i++) recording.peak = Math.max(recording.peak, Math.abs(samples[i]));
         recording.chunks.push(chunk);
         recording.byteCount += chunk.byteLength;
       });
@@ -119,6 +130,7 @@ export namespace Audio {
         if (!this.byteCount) throw new Error('No microphone audio was captured');
         const wav = pcm16ToWav(this.chunks, this.sampleRate, this.channels);
         normalizeVoiceWav(wav);
+        this.wave = voiceWave(new Int16Array(wav.buffer, wav.byteOffset + 44), this.sampleRate, this.channels);
         const file = new File(Paths.cache, `reverse-${Date.now()}-${Math.random().toString(36).slice(2)}.wav`);
         await file.write(wav);
         this.uri = file.uri;

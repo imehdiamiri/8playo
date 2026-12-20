@@ -1,5 +1,11 @@
 # Release log
 
+### December 20, 2026 — Reverse Singing waveform
+
+- Checkpoint `940f51d` (PR #20, Actions 50625303739). Confirmed https://8playo.com release receipt, bundle digest, Games blue, discussion, controls and swipe cue.
+- Branch `codex/voice-wave`. Use live mic levels and saved PCM peaks. Seek from touch, follow playback time and retain original, reverse, half-speed and mimic selection. No new native dependencies.
+- Passed typecheck, 28 targeted Jest tests and Expo web export. Static Chromium reverse_singing journey passed with simulated microphone, live bars, tap, drag, result and Retry. Physical phones not tested. Web and Expo Go SDK 58 preview pending CI. No store submission.
+
 ### December 20, 2026 — Discussion, swipe audio and game controls
 
 - Checkpoint `416a486` (blue Games tab deployed to https://8playo.com via Actions 50623387691). Branch `codex/open-discussion`. Replace 672 repeated relationship cards with multilingual discussion topics and standalone prompts. Preserve previous favourites. Update the weather question, shuffle around recent views, refine game navigation and isolate a quieter web swipe sound.
