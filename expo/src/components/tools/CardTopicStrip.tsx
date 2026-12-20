@@ -18,14 +18,15 @@ type Props = {
 
 export function CardTopicStrip({ topics, selected, disabled, reducedMotion, onSelect, title, guided = false }: Props) {
   const chips = useRef(new Map<Topic, { x: number; width: number }>());
+  const [overflow, setOverflow] = React.useState(false);
   const selectedBounds = useCallback(() => chips.current.get(selected), [selected]);
   return (
     <>
     {guided && <View style={styles.heading}>
       <Text style={styles.title}>Choose a topic</Text>
-      <Text style={styles.hint}>↔  Swipe for more</Text>
+      {overflow && <Text style={styles.hint}>↔  Swipe for more</Text>}
     </View>}
-    <HorizontalStrip guided={guided} id="cards-topics" testID="cards-topic-strip" label="topics"
+    <HorizontalStrip guided={guided} onOverflowChange={setOverflow} id="cards-topics" testID="cards-topic-strip" label="topics"
       style={guided ? styles.guided : styles.row} contentContainerStyle={[styles.content, guided && { paddingHorizontal: 0 }]}
       selectedBounds={selectedBounds} reducedMotion={reducedMotion}>
       {[null, ...topics].map(topic => {

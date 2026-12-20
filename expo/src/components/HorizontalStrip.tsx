@@ -13,10 +13,11 @@ type Props = {
   selectedBounds?: () => { x: number; width: number } | undefined;
   reducedMotion?: boolean;
   guided?: boolean;
+  onOverflowChange?: (overflow: boolean) => void;
 };
 
 export function HorizontalStrip({
-  id, testID, label, children, style, contentContainerStyle, selectedBounds, reducedMotion = true, guided = false,
+  id, testID, label, children, style, contentContainerStyle, selectedBounds, reducedMotion = true, guided = false, onOverflowChange,
 }: Props) {
   const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [width, setWidth] = useState(0);
@@ -26,6 +27,7 @@ export function HorizontalStrip({
   // Compare with the full row, never with the narrower viewport between arrows.
   const overflow = width > 0 && content > width + 1;
   const max = Math.max(0, content - viewport);
+  useEffect(() => { onOverflowChange?.(overflow); }, [overflow, onOverflowChange]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
