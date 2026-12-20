@@ -143,8 +143,18 @@ async function verifyWidth(page, click, width, height) {
   await capture('tools');
   for (const { id } of rows) {
     const category = id.slice('cards-category-'.length);
+    if (category === 'favorites') {
+      await visit('/cards/favorites', 'cards-empty-deck');
+      continue;
+    }
     await visit('/cards/' + category, 'cards-filter-all');
     const chips = await checkEdges(page, topics, { scrollable: true });
+    await page.waitForSelector(byId('front-card'), { visible: true });
+    const nav = await page.$$eval('[data-testid="deck-previous-button"],[data-testid="deck-shuffle-button"],[data-testid="deck-next-button"]',
+      els => els.map(el => el.getBoundingClientRect().toJSON()));
+    assert.equal(nav.length, 3);
+    assert(nav[0].left < nav[1].left && nav[1].left < nav[2].left);
+    assert(nav.every(rect => Math.abs(rect.y + rect.height / 2 - nav[0].y - nav[0].height / 2) < 1));
     if (category !== 'talk') continue;
     assert(chips.length > 1, 'Talk has topics');
     await page.waitForSelector(byId('front-card'), { visible: true });

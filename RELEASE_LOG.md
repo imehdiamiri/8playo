@@ -1,5 +1,10 @@
 # Release log
 
+### December 20, 2026 — Unified card controls
+
+- Checkpoint `41715cb`, branch `codex/unified-card-rails`. Reuse Talk A topics and centered shuffle for all seven decks. Hide unnecessary swipe hints and empty topic lists.
+- Typecheck, 18 targeted Jest tests and web export passed. Chrome touch checks at 360×640 passed for seven categories, including empty and populated Favorites. Web only, no native builds or OTA.
+
 ### December 20, 2026 — Talk rail A and shared navigation
 
 - Checkpoint `c66110a`, branch `codex/talk-picker`. Replace grid C with guided Talk rail A, center Shuffle between Previous and Next, share circular Back and Skip artwork across navigation surfaces.
