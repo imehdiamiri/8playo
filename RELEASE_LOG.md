@@ -1,9 +1,11 @@
 # Release log
 
-### December 18, 2026 — Persian card clarity
+### December 20, 2026 — Persian card clarity
 
 - Checkpoint `1e8a573`, branch `codex/clear-persian-cards`. Edited Persian text on 2,038 cards, including 905 Discussion and all 458 Most Likely To cards. Paired each of 112 relationship situations with a specific practical question and kept the offline assembler in sync.
-- Compared all 4,008 rendered records against the checkpoint. IDs, order, English and four non-Persian translations were unchanged. Expo typecheck passed. Jest cardTranslations, cardDeck, cardNavigation and cardSwipe passed (28 tests), then cardTranslations passed again after wording polish. No native changes. Web and SDK 58 preview receipts pending CI. Store releases remain separate.
+- Compared all 4,008 rendered records against the checkpoint. IDs, order, English and four non-Persian translations were unchanged. Expo typecheck passed. Jest cardTranslations, cardDeck, cardNavigation and cardSwipe passed (28 tests), then cardTranslations passed again after wording polish. Reassembling from reconstructed offline caches yielded an identical bank.
+- [PR 17](https://github.com/imehdiamiri/8playo/pull/17) `58cd22c` merged as `00a35c9`. [Main CI 50617246645](https://github.com/imehdiamiri/8playo/actions/runs/50617246645) deployed [web](https://8playo.com). Verified receipt, live bundle SHA-256 and three revised Persian strings.
+- Checked builds and channel, then APP_VARIANT=expo-go `eas update --platform all --branch expo-go-sdk58 --environment preview` published [SDK 58 group 6b2bfcc3-ab20-4e35-a52b-e927c1ea8b97](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/6b2bfcc3-ab20-4e35-a52b-e927c1ea8b97). Android `01a29329-a86f-706f-bda4-518d2c84cb60`, iOS `01a29329-a86f-7be1-b700-d197a6c9b790`. No standalone OTA, store submission or device verification.
 
 ### December 18, 2026 — Finger Count sound cues
 
