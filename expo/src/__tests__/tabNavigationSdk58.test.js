@@ -86,7 +86,7 @@ test.each([0, 1, 2, 3])('route %i raises only the active icon and keeps the sect
   const buttons = screen.root.findAllByType('Pressable');
   const active = index === 3 ? 0 : index;
   expect(buttons.map(b => b.props.accessibilityState.selected)).toEqual([0, 1, 2].map(i => i === active));
-  expect(buttons.map(b => b.findByType('Gradient').props.colors[1])).toEqual(['#723BF9', '#66D4CF', '#FF375F']);
+  expect(buttons.map(b => b.findByType('Gradient').props.colors[1])).toEqual(['#0A84FF', '#66D4CF', '#FF375F']);
   for (const [i, button] of buttons.entries()) {
     const [icon, chip] = button.findAllByType('AnimatedView');
     expect(icon.props.style[1].transform[0].translateY).toBe(i === active ? -6 : 4);

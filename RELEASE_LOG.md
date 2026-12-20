@@ -1,5 +1,9 @@
 # Release log
 
+### December 20, 2026 — Restore blue Games tab
+
+- Checkpoint `49d5e7a`. Restored the raised Games disc and active label from `4eb3cd3` without changing the violet Games/Ideas selector. Updated the tab color expectation. Targeted Jest tabNavigationSdk58 passed 12/12. No native changes.
+
 ### December 20, 2026 — English prompts and aligned translations
 
 - Checkpoint `e92fecb`, branch `codex/card-questions`. Updated 1,329 English prompts (697 Discussion, 458 Most Likely To, 152 other Talk, 19 Challenges and 3 Couple). Added shared multilingual question keys for situation-specific prompts and revised all 112 scene translations in Turkish, German, French and Arabic.
