@@ -15,11 +15,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Colors, gamesGradient } from '@/src/theme/Colors';
+import { Colors } from '@/src/theme/Colors';
 import { AudioManager } from '@/src/services/AudioManager';
 
 const TAB_ITEMS = [
-  { name: 'index', label: 'Games', colors: gamesGradient, labelColor: '#BBA4FF' },
+  { name: 'index', label: 'Games', colors: ['#3B9DFF', Colors.blue, '#0C63CC'], labelColor: '#45A2FF' },
   { name: 'tools', label: 'Tools', colors: ['#85DDD9', Colors.mint, '#509EA8'], labelColor: '#8BDEDB' },
   { name: 'friends', label: 'Friends', colors: ['#FF5F7F', Colors.pink, '#C12A55'], labelColor: '#FF6785' },
 ] as const;
