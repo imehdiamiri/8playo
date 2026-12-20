@@ -1,5 +1,10 @@
 # Release log
 
+### December 20, 2026 — Apple readiness check at 2416d17
+
+- Updated Review Notes for items 2–6 of the November 29 request. Verified persistence after reloading App Store Connect. Free price, manual release, 16+ rating, rights entry and build 19 confirmed. No submission or release. See STORE_RELEASE.md for physical recording, account verification, screenshot, privacy and regional follow-up.
+- HTTP 200 for https://8playo.com/, https://8playo.com/support and https://8playo.com/privacy. Expo Jest --runInBand --runTestsByPath for freeIosCandidate, freeRelease, socialModeration and reverseSingingNative passed 10/10. No native hardware connected. No build or OTA changes.
+
 ### December 20, 2026 — Android 18 production submission
 
 - Promoted the unchanged signed build 18 (1.4.0, source `00caf99`) via Play Console. Submitted one change for full rollout in all targeted countries. Console confirmed Changes in review with automatic checks running and managed publishing off. Public availability pending. No iOS or web changes.

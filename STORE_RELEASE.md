@@ -1,5 +1,20 @@
 # 8Playo store publication
 
+## December 20, 2026 — iOS 1.4.0 review preparation
+
+The [November 29 rejection](https://appstoreconnect.apple.com/apps/6825284815/distribution/reviewsubmissions/details/dd1a7922-8d4b-44a3-b45b-7b773ba28082) remains unresolved under Guideline 2.1. The [draft](https://appstoreconnect.apple.com/apps/6825284815/distribution/ios/version/inflight) still selects 19. Review Notes now cover requests 2–6 without a stale build number or game count. Preserve them. Do not use the historical notes below as a replacement.
+
+### Remaining evidence and checks
+
+1. Use the actual new TestFlight candidate on a physical iPhone running the latest iOS. Test on iPad as well. Verify the reviewer account can sign in and access online features. Use two other consenting test accounts for moderation. Never delete or block the reviewer.
+2. Enable Focus, hide notifications and record from before launch. Show onboarding, local play, a full Memory Grid round, registration with a disposable email, sign out and back in, and Friends > Online > Search by username. Show the second tester, flag, reason, Report & Block and blocked state. Show earned rewards and Profile > Delete Account with confirmation. Hide credentials. Check re-login fails for the deleted account. Separately verify Apple revocation, microphone denial/retry and a round of Finger Count on hardware.
+3. Add the actual accessible recording or attachment reference at the start of Notes with device, OS, build and true timestamps for the above steps. Test access signed out. No paid flow exists. Do not claim evidence before checking the video.
+4. Replace the old four images on each checked display (medium iPhone and 13-inch iPad). Run .github/workflows/store-screenshots.yml with a matching simulator build for each display. Verify actual Games, Tools and Memory Grid images. A simulator screenshot cannot replace the physical recording.
+5. [App Privacy](https://appstoreconnect.apple.com/apps/6825284815/distribution/privacy) lists 17 types. Reconcile Device ID tracking, ad data, coarse location, purchase history, phone and contacts against distributed versions and processors. Keep applicable online identifiers, gameplay, reports and diagnostics. Do not infer tracking from Android ads. [App Compliance](https://appstoreconnect.apple.com/apps/6825284815/distribution/compliance) flags China mainland Security Assessment as Missing Info. Resolve local documentation or obtain a storefront decision. AI declaration Active, trader identified.
+6. Select the tested build, confirm no consumables are attached, retain Free and Manual release, update the existing review and verify submission. Suggested reply only after evidence is attached:
+
+> Thank you for reviewing 8Playo. We added a physical-device walkthrough to App Review Information covering launch, registration, sign-in, gameplay, reporting, blocking and account deletion. The Notes explain the audience, setup, services, regional behavior and content rights. Demo access is provided in Sign-In Information. All games and tools are free and there is no paid access flow in this submission.
+
 ## December 20, 2026 — current device test versions
 
 - Google Play production 17 (1.4.0) was live at 100%. [Internal 18](https://play.google.com/apps/internaltest/4701728947947322522) was promoted to production at the owner's request. [Publishing overview](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) showed Changes in review, quick checks running, managed publishing off. Await approval and verify public availability before announcing rollout.
