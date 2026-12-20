@@ -26,10 +26,11 @@ These are machine-assisted translations with sampled editorial corrections,
 not a complete professional linguistic review. Idioms and culturally specific
 prompts may need further editing. `cardTranslationCorrections.json` stores
 reviewed source-unit replacements. The 112 relationship scenarios have six
-discussion prompts each. In Persian, each fourth prompt is written for that
-specific situation. Additional perspective questions use one-based overrides
-in `relationshipPersian.ts` when a generic question assumes two opposing sides.
-Keep each scene and its practical question on the same row in the original order.
+discussion prompts each. The fourth question is specific to its situation.
+Keep PRACTICAL_QUESTIONS in situation order. One-based overrides in
+`cardsRelationshipDiscussion.ts` handle scenarios where a shared prompt
+would not fit. Each question maps to all five translations in the corrections
+file. Most Likely To keys include the complete English question.
 
 To assemble cached local drafts and corrections, run from `expo`:
 

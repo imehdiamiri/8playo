@@ -3,7 +3,8 @@ import translations from '../content/translationBank';
 import { CONVERSATION_CARDS, conversationTranslations } from '../content/conversationCards';
 import packs from '../content/conversationPacks.json';
 import corrections from '../content/cardTranslationCorrections.json';
-import { RELATIONSHIP_PERSIAN, discussionQuestionFa } from '../content/relationshipPersian';
+import { RELATIONSHIP_PERSIAN } from '../content/relationshipPersian';
+import { PRACTICAL_QUESTIONS } from '../content/cardsRelationshipDiscussion';
 
 const bank = translations as Record<string, Record<string, string>>;
 const languages = ['ar', 'de', 'fa', 'fr', 'tr'];
@@ -46,10 +47,9 @@ test('every Persian card uses its AI-reviewed English source unit', () => {
     if (card.id.startsWith('deck26-')) {
       expect(bank[card.id].fa).toBe(conversationTranslations[card.id].fa);
     } else if (card.id.startsWith('relationships-')) {
-      const [, , scenario, lens] = card.id.split('-');
+      const [, , scenario] = card.id.split('-');
       const question = card.text.slice(card.text.indexOf('. ') + 2);
-      const followUp = discussionQuestionFa(Number(scenario), Number(lens), reviewed[question].fa);
-      expect(bank[card.id].fa).toBe(`${RELATIONSHIP_PERSIAN[Number(scenario) - 1]} ${followUp}`);
+      expect(bank[card.id].fa).toBe(`${RELATIONSHIP_PERSIAN[Number(scenario) - 1]} ${reviewed[question].fa}`);
     } else {
       expect(reviewed[card.text]?.fa).toBeTruthy();
       expect(bank[card.id].fa).toBe(reviewed[card.text].fa);
@@ -79,9 +79,18 @@ test('Persian preserves the actor, action and comparative question', () => {
   expect(bank['mlt-adv-2'].fa).toContain('کوسه');
   expect(bank['couple-653'].fa).toContain('آهنگِ مخصوص رابطه');
 });
-test('reviewed discussion questions are present in each translated scenario', () => {
-  const question = 'What would a fair compromise look like here?';
-  for (const lang of languages) {
-    expect(bank['relationships-20260907-1-1'][lang]).toContain(corrections[question][lang as keyof typeof corrections[typeof question]]);
+test('each situation uses the same reviewed follow-up in all languages', () => {
+  expect(new Set(PRACTICAL_QUESTIONS).size).toBe(112);
+  const reviewed = corrections as Record<string, Record<string, string>>;
+  for (const card of ALL_CARDS) {
+    if (card.category === 'mostLikelyTo') expect(card.text).toMatch(/^Who here is most likely to [a-z].+\?$/);
+    if (card.subtype === 'discussion') expect(card.text).toMatch(/\?$/);
+    if (!card.id.startsWith('relationships-')) continue;
+    const question = card.text.slice(card.text.indexOf('. ') + 2);
+    for (const lang of languages) {
+      expect(bank[card.id][lang].endsWith(' ' + reviewed[question][lang])).toBe(true);
+    }
   }
+  expect(PRACTICAL_QUESTIONS[63]).toContain('rent');
+  expect(PRACTICAL_QUESTIONS[79]).toContain('person who left');
 });
