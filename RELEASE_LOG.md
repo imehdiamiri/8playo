@@ -1,5 +1,12 @@
 # Release log
 
+### December 20, 2026 — iOS storefront and privacy at 7f74c34
+
+- [GitHub Mac capture](https://github.com/imehdiamiri/8playo/actions/runs/50654702314) compiled a native Release simulator app with guest play and no Google login configuration. The 27-minute job timed out during iPad boot (Waiting on Data Migration). Cleanup preserved the iPhone images at d6b9df9. Inspected four opaque 1206x2622 PNGs, uploaded them to the en-US medium iPhone draft and removed the old references from that slot. Verified all four new asset IDs in order after reload. Existing iPad screenshots retained. No new submission.
+
+- App Store Connect confirmed China mainland Not Available and 174 regions available. Hong Kong, Macau, Taiwan and the future-storefront selection were retained. Apple indicated up to 24 hours for propagation.
+- App Privacy republished and reloaded. 13 data types remain. Removed Phone Number, Coarse Location, Purchases and Advertising Data for the free iOS release. Removed advertising purposes and Device ID tracking. Retained Device ID for EAS-Client-ID, Contacts for the in-app social graph, and linked diagnostics for UID-scoped reporting. No Android or website privacy changes. Review disclosures before any SDK, geographic or monetization change.
+
 ### December 20, 2026 — Apple readiness check at 2416d17
 
 - Updated Review Notes for items 2–6 of the November 29 request. Verified persistence after reloading App Store Connect. Free price, manual release, 16+ rating, rights entry and build 19 confirmed. No submission or release. See STORE_RELEASE.md for physical recording, account verification, screenshot, privacy and regional follow-up.
