@@ -1,3 +1,4 @@
+import { TalkTopicGrid } from './TalkTopicGrid';
 import { RELATIONSHIP_DISCUSSION_CARDS } from '@/src/content/cardsRelationshipDiscussion';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { View, Text, ScrollView, StyleSheet, Animated, Easing, AccessibilityInfo, PanResponder, useWindowDimensions, Pressable, Platform, Modal, TextInput, KeyboardAvoidingView, TouchableOpacity } from 'react-native';
@@ -184,8 +185,11 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const baseW = windowWidth > 0 ? windowWidth : 390;
   const baseH = windowHeight > 0 ? windowHeight : 844;
-  const shortScreen = web && baseH < 510;
-  const maxCardHeight = Math.max(180, availableDeckHeight > 0 ? availableDeckHeight - (web ? 48 : 64) : baseH - 364);
+  const talkGrid = categoryId === CardCategory.Talk;
+  const shortScreen = talkGrid ? baseH < (web ? 610 : 700) : web && baseH < 510;
+  const compactTalk = web && talkGrid && baseH < 730;
+  const deckInset = compactTalk ? 32 : web ? 48 : 64;
+  const maxCardHeight = Math.max(180, availableDeckHeight > 0 ? availableDeckHeight - deckInset : baseH - 364);
   // Intentional bounded portrait card with aspect ratio ~ 1 : 1.38, max width 460px on desktop
   const cardWidth = Math.min(baseW - 64, 460);
   const cardHeight = Math.min(cardWidth * 1.38, maxCardHeight);
@@ -440,6 +444,7 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
     const currentCard = deck[currentIndex];
     const isSaved = currentCard ? isCardSaved(currentCard.id) : false;
     const total = deck.length;
+    const inlineShuffle = compactTalk && !!renderHeader && !customCards.some(card => card.id === currentCard.id);
     const progress = (currentIndex + 1) / Math.max(total, 1);
     const shortcuts = (
       <View style={[styles.actionBar, isTransitioning && { opacity: 0.55 }]}>
@@ -468,16 +473,16 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
     );
 
     return (
-      <View style={[styles.actionWrap, { maxWidth: 460, paddingBottom: Math.max(12, insets.bottom) }]}>
+      <View style={[styles.actionWrap, compactTalk && { gap: 6 }, { maxWidth: 460, paddingBottom: Math.max(12, insets.bottom) }]}>
         <View style={styles.progressRow}>
           <View style={styles.progressBar}>
             <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: category.accentColor }]} />
           </View>
           <Text style={styles.progressText}>{currentIndex + 1} / {total}</Text>
-          {web && shortcuts}
+          {web && !inlineShuffle && shortcuts}
         </View>
 
-        <View style={styles.actionBar}>
+        <View style={[styles.actionBar, inlineShuffle && { gap: 6 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Previous card" testID="deck-previous-button"
             disabled={isTransitioning || total < 2}
             style={[styles.nextButton, web && styles.previousWeb, { flex: 1, opacity: total < 2 ? 0.3 : 1 }]}
@@ -485,7 +490,7 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
             <IconSymbol name="arrow.left" size={18} color={web ? 'white' : 'black'} />
             <Text style={styles.nextButtonText} numberOfLines={1} adjustsFontSizeToFit>Previous</Text>
           </Pressable>
-          {/* Center: Next */}
+          {inlineShuffle && shortcuts}
           <Pressable 
             accessibilityRole="button"
             testID="deck-next-button" accessibilityLabel="Next card"
@@ -506,8 +511,10 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
   return <>
     {renderHeader?.(web && categoryId !== CardCategory.Favorites ? openAdd : undefined)}
     <DeckLayout style={styles.container}>
+      {talkGrid ? <TalkTopicGrid topics={availableSubtypes} selected={selectedSubtype}
+        disabled={isTransitioning} count={deck.length} onSelect={chooseFilter} title={filterTitle} /> :
       <CardTopicStrip key={categoryId} topics={availableSubtypes} selected={selectedSubtype}
-        disabled={isTransitioning} reducedMotion={reducedMotion} onSelect={chooseFilter} title={filterTitle} />
+        disabled={isTransitioning} reducedMotion={reducedMotion} onSelect={chooseFilter} title={filterTitle} />}
       <View style={[styles.deckContainer, shortScreen && { minHeight: 340 }]} onLayout={e => setAvailableDeckHeight(e.nativeEvent.layout.height)}>
         {renderCards()}
       </View>
