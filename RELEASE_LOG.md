@@ -1,5 +1,9 @@
 # Release log
 
+### December 20, 2026 — Android 18 production submission
+
+- Promoted the unchanged signed build 18 (1.4.0, source `00caf99`) via Play Console. Submitted one change for full rollout in all targeted countries. Console confirmed Changes in review with automatic checks running and managed publishing off. Public availability pending. No iOS or web changes.
+
 ### December 20, 2026 — Mobile refresh from 00caf99
 
 - `eas build --platform android --profile production --non-interactive --no-wait` finished [18](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/b7d6f003-8fe7-4130-bf6b-f85584a9c80c). 93,437,987 bytes, SHA-256 `be45a7979fe7649e9b9124fd473a7615cac44aece26d2cc03c92d42e7058bb1b`. jarsigner verified, keytool certificate matches 17, ZIP and embedded feature markers passed. Play confirmed [internal 18](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/tracks/4701728947947322522/releases/4/details) available. Production 17 at 100%. No public rollout of 18.
