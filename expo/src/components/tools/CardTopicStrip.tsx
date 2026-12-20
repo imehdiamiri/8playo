@@ -1,11 +1,13 @@
 import React, { useCallback, useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { WebDesign } from '@/src/theme/WebDesign';
 import type { CardSubtype } from '@/src/models/CardModels';
 import { HorizontalStrip } from '../HorizontalStrip';
 
 type Topic = CardSubtype | null;
 type Props = {
+  guided?: boolean;
   topics: CardSubtype[];
   selected: Topic;
   disabled: boolean;
@@ -14,11 +16,17 @@ type Props = {
   title: (topic: CardSubtype) => string;
 };
 
-export function CardTopicStrip({ topics, selected, disabled, reducedMotion, onSelect, title }: Props) {
+export function CardTopicStrip({ topics, selected, disabled, reducedMotion, onSelect, title, guided = false }: Props) {
   const chips = useRef(new Map<Topic, { x: number; width: number }>());
   const selectedBounds = useCallback(() => chips.current.get(selected), [selected]);
   return (
-    <HorizontalStrip id="cards-topics" testID="cards-topic-strip" label="topics" style={styles.row} contentContainerStyle={styles.content}
+    <>
+    {guided && <View style={styles.heading}>
+      <Text style={styles.title}>Choose a topic</Text>
+      <Text style={styles.hint}>↔  Swipe for more</Text>
+    </View>}
+    <HorizontalStrip guided={guided} id="cards-topics" testID="cards-topic-strip" label="topics"
+      style={guided ? styles.guided : styles.row} contentContainerStyle={[styles.content, guided && { paddingHorizontal: 0 }]}
       selectedBounds={selectedBounds} reducedMotion={reducedMotion}>
       {[null, ...topics].map(topic => {
         const active = selected === topic;
@@ -27,17 +35,25 @@ export function CardTopicStrip({ topics, selected, disabled, reducedMotion, onSe
             accessibilityRole="button" disabled={disabled}
             accessibilityState={{ selected: active, disabled }}
             onLayout={e => chips.current.set(topic, e.nativeEvent.layout)}
-            style={[styles.chip, active && styles.active]}
+            style={[styles.chip, guided && styles.topic, active && styles.active]}
             onPress={() => onSelect(active ? null : topic)}>
+            {guided && active && <IconSymbol name="checkmark" size={16} color="#216CDF" />}
             <Text style={[styles.label, active && styles.activeLabel]}>{topic ? title(topic) : 'All'}</Text>
           </Pressable>
         );
       })}
     </HorizontalStrip>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  heading: { width: '100%', maxWidth: 640, alignSelf: 'center', flexDirection: 'row',
+    justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 },
+  title: { fontFamily: 'Viral-Black', fontSize: 16, color: '#F4F7FC' },
+  hint: { fontFamily: 'Viral-Regular', fontSize: 13, color: '#AFCBEE' },
+  guided: { maxWidth: 640, alignSelf: 'center', paddingBottom: 8 },
+  topic: { flexDirection: 'row', gap: 5, minHeight: 48, borderRadius: 19, backgroundColor: '#1D1E2D' },
   row: {
     maxWidth: 640, alignSelf: 'center', paddingVertical: 4, marginBottom: 14,
     borderRadius: 22, backgroundColor: '#161924',

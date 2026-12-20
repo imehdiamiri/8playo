@@ -1,3 +1,4 @@
+import { SkipFace } from '../NavigationFaces';
 import { useSoloHandoff } from './SinglePlayerContext';
 import { Colors, Typography } from '@/src/theme/Colors';
 import { useNameInActivityBanner } from './GameActivity';
@@ -433,29 +434,11 @@ export function InGameSkipButton({ onSkip, playerName }: InGameSkipButtonProps) 
     {dialog}
     <Pressable
       onPress={() => ask({ title: 'Skip turn?', message: `Skip ${playerName || 'this player'}'s current turn?`, label: 'Skip turn', run: onSkip })}
-      style={({ pressed }) => [{
-        position: 'absolute',
-        top: 6,
-        right: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 14,
-        backgroundColor: 'rgba(255,255,255,0.06)',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.12)',
-        opacity: pressed ? 0.5 : 0.7,
-        zIndex: 999,
-      }]}
+      accessibilityRole="button" accessibilityLabel="Skip turn"
+      style={({ pressed }) => ({ position: 'absolute', top: 0, right: 12, width: 68, height: 48,
+        justifyContent: 'center', opacity: pressed ? .65 : 1, zIndex: 999 })}
     >
-      <IconSymbol name="forward.fill" size={10} color="rgba(255,255,255,0.4)" />
-      <Text style={{
-        color: 'rgba(255,255,255,0.4)',
-        fontSize: 11,
-        fontWeight: '600',
-      }}>Skip</Text>
+      <SkipFace />
     </Pressable>
     </>
   );

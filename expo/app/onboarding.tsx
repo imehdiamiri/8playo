@@ -1,3 +1,4 @@
+import { BackFace, SkipFace } from '@/src/components/NavigationFaces';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   useWindowDimensions,
@@ -274,9 +275,7 @@ export default function OnboardingScreen() {
                   pressed && styles.ctaPressed,
                 ]}
               >
-                <View style={[styles.backBtnInner, { backgroundColor: activeAccent + '22' }]}>
-                  <IconSymbol name="chevron.left" size={24} color={activeAccent} />
-                </View>
+                <BackFace />
               </Pressable>
             )}
 
@@ -326,12 +325,12 @@ function WebNameStep({ active, name, setName, onBack, onSkip, onSubmit }: {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.webNamePage}>
       <View style={styles.webBar}>
         <Pressable disabled={!active} accessibilityRole="button" accessibilityLabel="Back" style={styles.webBack} onPress={onBack}>
-          <Ionicons name="chevron-back" size={21} color="white" />
+          <BackFace />
         </Pressable>
         <BrandWordmark height={30} />
         <Pressable disabled={!active} accessibilityRole="button" accessibilityLabel="Skip nickname" testID="onboarding-skip-name"
-          style={styles.webSkip} onPress={onSkip}>
-          <Text style={styles.webLabel}>Skip</Text>
+          style={[styles.webSkip, { width: 68 }]} onPress={onSkip}>
+          <SkipFace />
         </Pressable>
       </View>
       <View style={[styles.indicators, { marginVertical: compact ? 8 : 16 }]} aria-hidden>
@@ -510,7 +509,7 @@ const styles = StyleSheet.create({
   webNamePage: { alignSelf: 'center', width: '100%', maxWidth: 520, paddingHorizontal: 16, paddingBottom: 20 },
   webBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
   webSkip: { height: WebDesign.touchSize, width: WebDesign.touchSize, alignItems: 'center', justifyContent: 'center' },
-  webBack: { ...WebDesign.panel, height: WebDesign.touchSize, width: WebDesign.touchSize, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  webBack: { height: 48, width: 68, justifyContent: 'center' },
   webSubtitle: { color: '#D4D8EB', maxWidth: 292, fontSize: 15, lineHeight: 22, textAlign: 'center', alignSelf: 'center' },
   webDeck: { width: '86%', aspectRatio: 1.66, alignSelf: 'center' },
   webUnderCard: { position: 'absolute', left: '5%', width: '90%', top: '2%', height: '96%', borderRadius: 22 },
@@ -527,21 +526,7 @@ const styles = StyleSheet.create({
   indicator: { height: 8, borderRadius: 999 },
 
   navRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  backBtn: {
-    height: 60,
-    width: 60,
-    borderRadius: 18,
-    overflow: 'hidden',
-  },
-  backBtnInner: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-  },
-
+  backBtn: { height: 60, width: 48, alignItems: 'center', justifyContent: 'center' },
   cta: {
     height: 60,
     borderRadius: 18,

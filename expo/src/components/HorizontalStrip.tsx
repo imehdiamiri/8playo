@@ -12,10 +12,11 @@ type Props = {
   contentContainerStyle: StyleProp<ViewStyle>;
   selectedBounds?: () => { x: number; width: number } | undefined;
   reducedMotion?: boolean;
+  guided?: boolean;
 };
 
 export function HorizontalStrip({
-  id, testID, label, children, style, contentContainerStyle, selectedBounds, reducedMotion = true,
+  id, testID, label, children, style, contentContainerStyle, selectedBounds, reducedMotion = true, guided = false,
 }: Props) {
   const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [width, setWidth] = useState(0);
@@ -60,7 +61,7 @@ export function HorizontalStrip({
 
   return (
     <View style={[styles.row, style]} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
-      {arrow(false)}
+      {!guided && arrow(false)}
       <ScrollView ref={strip} horizontal testID={testID ?? `${id}-strip`} style={styles.strip}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, contentContainerStyle]} showsHorizontalScrollIndicator={false}
@@ -69,12 +70,28 @@ export function HorizontalStrip({
         onScroll={e => setOffset(e.nativeEvent.contentOffset.x)} bounces={false}>
         {children}
       </ScrollView>
-      {arrow(true)}
+      {!guided && arrow(true)}
+      {guided && overflow && <>
+        <Pressable testID={`${id}-next`} style={styles.more} accessibilityRole="button"
+          accessibilityLabel={offset >= max - 1 ? 'Back to first topic' : 'Show more topics'}
+          onPress={() => strip.current?.scrollTo({
+            x: offset >= max - 1 ? 0 : Math.min(max, offset + viewport * 0.72), animated: !reducedMotion,
+          })}>
+          <IconSymbol name={offset >= max - 1 ? 'arrow.left' : 'arrow.right'} size={21} color="#8EC3FF" />
+        </Pressable>
+        <View pointerEvents="none" style={styles.track}>
+          <View testID="topic-scroll-thumb" style={{ height: 3, borderRadius: 2, backgroundColor: '#609FFF',
+            width: viewport * viewport / content, left: Math.max(0, Math.min(max, offset)) * viewport / content }} />
+        </View>
+      </>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  more: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#182D50', borderWidth: 1,
+    borderColor: '#28528C', alignItems: 'center', justifyContent: 'center', marginLeft: 6 },
+  track: { position: 'absolute', left: 0, right: 54, bottom: 0, height: 3, borderRadius: 2, backgroundColor: '#282B40' },
   row: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   inactive: { opacity: 0.3 },
