@@ -1,0 +1,94 @@
+name: Capture 8Playo iOS screens on Mac
+on:
+  push:
+    branches: [codex/ios-capture-dec20]
+    paths: [.github/workflows/ios-capture-dec20.yml]
+permissions:
+  contents: write
+jobs:
+  screenshots:
+    if: github.repository == 'imehdiamiri/8playo'
+    runs-on: macos-26
+    timeout-minutes: 27
+    env:
+      APP_VARIANT: production
+      EAS_BUILD_PLATFORM: ios
+      EXPO_NO_TELEMETRY: '1'
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.0'
+      - name: Install simulator dependencies
+        env:
+          EXPO_PUBLIC_CONFIG: ${{ vars.EXPO_PUBLIC_CONFIG }}
+        run: |
+          node scripts/ci/web-config.cjs
+          npm ci --prefix expo --no-audit --no-fund
+          brew install mobile-dev-inc/tap/maestro
+      - name: Build local simulator binary for guest play
+        working-directory: expo
+        run: |
+          set -euo pipefail
+          # No native Google login or private service file needed for guest captures.
+          node <<'NODE'
+          const app = require('./app.json')
+          delete app.expo.ios.googleServicesFile
+          app.expo.plugins = app.expo.plugins.filter(p => p !== '@react-native-google-signin/google-signin')
+          require('fs').writeFileSync('app.json', JSON.stringify(app))
+          NODE
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install > "$RUNNER_TEMP/pods.log" 2>&1 || { tail -40 "$RUNNER_TEMP/pods.log"; exit 1; }
+          workspace=$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          scheme=$(basename "$workspace" .xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:|BUILD FAILED' "$RUNNER_TEMP/build.log" | tail -20; exit 1; }
+          mkdir "$RUNNER_TEMP/sim-app"
+          cp -R "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/$scheme.app" "$RUNNER_TEMP/sim-app/"
+      - name: Capture actual app screens without a registered account
+        env:
+          QA_USER: unused
+          QA_PASS: unused
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('scripts/store/native-gameplay.yaml')
+          flow = p.read_text()
+          flow = flow[:flow.index('# A fresh launch')] + '- tapOn: { id: play-as-guest }\n' + flow[flow.index('- extendedWaitUntil:\n    visible: { id: tab-btn-tools }'):]
+          p.write_text(flow)
+          PY
+          for device in iPhone iPad; do
+            export FORM_FACTOR="$device" DISPLAY_SET=medium-iphone
+            export RUNNER_TEMP="$RUNNER_TEMP"
+            bash scripts/store/capture-ios.sh
+            dest="docs/store-assets/ios/dec20/$device"
+            mkdir -p "$dest"
+            cp store-captures/0*.png "$dest/"
+            cp store-diagnostics/onboarding-intro.png "$dest/04-introduction.png"
+            xcrun simctl shutdown all
+            mv "$RUNNER_TEMP/maestro-shots" "$RUNNER_TEMP/shots-$device"
+            mv store-captures "$RUNNER_TEMP/captures-$device"
+            mv store-diagnostics "$RUNNER_TEMP/diagnostics-$device"
+          done
+      - name: Save only approved screenshot filenames on the capture branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for file in docs/store-assets/ios/dec20/{iPhone,iPad}/{01-games,02-tools,03-memory-grid,04-introduction}.png; do
+            if [[ -f "$file" && ! -L "$file" ]]; then
+              sips -g pixelWidth -g pixelHeight "$file"
+              git add -f -- "$file"
+            fi
+          done
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Save native simulator screenshots' --only -- docs/store-assets/ios/dec20
+          gh auth setup-git
+          git push origin HEAD:refs/heads/codex/ios-capture-dec20
