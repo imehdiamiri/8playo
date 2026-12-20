@@ -175,9 +175,34 @@ const flows={
    const key=k=>'reverse-singing-'+k;
    for(const n of [1,2]){
     const record=key('p'+n+'-record');
-    await tap(record);await wait(1650);await tap(record);
+    await tap(record);await wait(1200);
+    if(!apple) {
+      const live=p.locator(id('recording-wave')).last();
+      assert(await live.evaluate(el=>[...el.querySelectorAll('div')].some(bar=>bar.childElementCount===0 && bar.offsetHeight>2)), 'live mic peaks');
+      if(n===1)await shot('live');
+    }
+    await wait(450);await tap(record);
     const play=key(n===1?'p1-play-reverse':'p2-result');
-    await tap(play);await visible(key('stop-playback'));await wait(350);await tap(key('stop-playback'));
+    await tap(play);await visible(key('stop-playback'));
+    if(!apple){
+      const wave=loc('recording-wave');
+      const box=await wave.boundingBox();
+      assert(box && box.height>=44);
+      if(n===1) await wave.tap({position:{x:box.width*.55,y:18}});
+      else {
+        const touch=await p.context().newCDPSession(p);
+        for(const [type,ratio] of [['touchStart',.15],['touchMove',.35],['touchMove',.55],['touchEnd',0]]) {
+          await touch.send('Input.dispatchTouchEvent',{type,touchPoints:ratio?[{x:box.x+ratio*box.width,y:box.y+18}]:[]});
+        }
+        await touch.detach();
+      }
+      await wait(110);
+      const [at,total]=(await wave.innerText()).split('/').map(parseFloat);
+      const value=100*at/total;
+      assert(value>=50 && value<=85, 'seek on reverse waveform: '+value);
+      await shot('seek-'+n);
+    }
+    await tap(key('stop-playback'));
     if(n===1){await tap(key('p1-play-slow'));await visible(key('stop-playback'));await wait(750);await tap(key('stop-playback'))}
    }
    await shot('result');await tap(key('retry'));await visible(key('p1-record'))

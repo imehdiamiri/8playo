@@ -29,11 +29,11 @@ jest.mock('../services/GameAudio', () => ({
     requestPermissionsAsync: async () => ({ granted: true }), setAudioModeAsync: (...args: any[]) => mockMode(...args),
     Recording: { createAsync: async () => {
       const uri = `file:///take-${++mockTake}.wav`;
-      return { recording: { stopAndUnloadAsync: async () => { mockFiles.set(uri, mockWav); }, getURI: () => uri } };
+      return { recording: { wave: { peaks: [1, 0], seconds: 3 }, stopAndUnloadAsync: async () => { mockFiles.set(uri, mockWav); }, getURI: () => uri } };
     } },
     Sound: { createAsync: async ({ uri }: { uri: string }) => {
       if (!mockFiles.has(uri)) throw new Error('Missing audio file');
-      const sound = { uri, playAsync: jest.fn(), unloadAsync: jest.fn(async () => {}),
+      const sound = { uri, setPositionAsync: jest.fn(), playAsync: jest.fn(), unloadAsync: jest.fn(async () => {}),
         setRateAsync: jest.fn(async () => {}), setOnPlaybackStatusUpdate: jest.fn() };
       mockSounds.push(sound); return { sound };
     } },
@@ -67,6 +67,12 @@ test('native source and mimic reversal produce playable WAVs; replay and Retry k
     await press('p1-play-slow');
     expect(mockSounds.at(-1).setRateAsync).not.toHaveBeenCalled();
     expect(mockSounds.at(-1).uri).toBe('file:///take-1_reversed_slow_pitch_v2.wav');
+    const wave = screen.root.findByProps({ testID: 'recording-wave' });
+    await act(async () => {
+      wave.props.onLayout({ nativeEvent: { layout: { width: 300 } } });
+      wave.props.onResponderRelease({ nativeEvent: { locationX: 75 } });
+    });
+    expect(mockSounds.at(-1).setPositionAsync).toHaveBeenCalledWith(1500);
     const slow = Buffer.from(mockFiles.get(mockSounds.at(-1).uri)!, 'base64');
     expect(slow.readUInt32LE(24)).toBe(44100);
     expect(slow.length - 44).toBe((reversed.length - 44) * 2);

@@ -16,7 +16,7 @@ jest.mock('../utils/platform', () => ({ isWeb: true }));
 
 const mockSources: any[] = [];
 const mockContext = {
-  state: 'running', destination: {},
+  currentTime: 0, state: 'running', destination: {},
   createBuffer: (channels: number, length: number, sampleRate: number) => { const data = new Float32Array(length); return { length, numberOfChannels: channels, sampleRate, getChannelData: () => data }; },
   createBufferSource: jest.fn(() => {
     const source = { buffer: null, playbackRate: { value: 1 }, connect: jest.fn(),
@@ -30,8 +30,8 @@ const mockRecorder = {
   start: jest.fn(async () => {}),
   stop: jest.fn(async () => {
     const take = ++mockTake;
-    mockRecorder.originalBuffer = { take, reversed: false };
-    mockRecorder.reversedBuffer = { take, reversed: true, numberOfChannels: 1, sampleRate: 44100, getChannelData: () => new Float32Array(4410) };
+    mockRecorder.originalBuffer = { take, reversed: false, duration: .1, numberOfChannels: 1, sampleRate: 44100, getChannelData: () => new Float32Array(4410) };
+    mockRecorder.reversedBuffer = { take, reversed: true, duration: .1, numberOfChannels: 1, sampleRate: 44100, getChannelData: () => new Float32Array(4410) };
     return { originalWavUri: `blob:take-${take}`, reversedWavUri: `blob:reverse-${take}`, durationMs: 2500 };
   }),
   cleanup: jest.fn(), revokeUrl: jest.fn(), revokeAllCreatedUrls: jest.fn(),
@@ -100,9 +100,9 @@ test('only source Record locks; reverse, slow play, mimic Result, replay and Ret
   await press('p2-result');
   expect(mockSources.at(-1).start).toHaveBeenCalledTimes(1);
   await press('p1-play');
-  expect(mockSources.at(-1).buffer).toEqual({ take: 1, reversed: false });
+  expect(mockSources.at(-1).buffer).toMatchObject({ take: 1, reversed: false });
   await press('p2-play');
-  expect(mockSources.at(-1).buffer).toEqual({ take: 2, reversed: false });
+  expect(mockSources.at(-1).buffer).toMatchObject({ take: 2, reversed: false });
   await press('retry');
   expect(button('p1-record').props.disabled).toBeFalsy();
   expect(screen.root.findAllByProps({ testID: 'reverse-singing-p1-play-reverse' })).toHaveLength(0);
@@ -154,4 +154,22 @@ test('a playback failure is visible and the same button can be retried', async (
   await press('p1-play-reverse');
   expect(screen.root.findAllByProps({ testID: 'reverse-singing-mic-error' })).toHaveLength(0);
   expect(mockSources.at(-1).start).toHaveBeenCalled();
+});
+
+test('scrubbing uses the selected take and actual stretched duration', async () => {
+  await press('p1-record'); await press('p1-record');
+  for (const id of ['p1-play', 'p1-play-reverse', 'p1-play-slow']) {
+    await press(id);
+    const wave = screen.root.findByProps({ testID: 'recording-wave' });
+    const node = mockSources.at(-1);
+    await act(async () => {
+      wave.props.onLayout({ nativeEvent: { layout: { width: 200 } } });
+      wave.props.onResponderGrant({ nativeEvent: { locationX: 35 } });
+      wave.props.onResponderMove({ nativeEvent: { locationX: 80 } });
+      wave.props.onResponderRelease({ nativeEvent: { locationX: 100 } });
+    });
+    expect(node.stop).toHaveBeenCalled();
+    expect(mockSources.at(-1).buffer).toBe(node.buffer);
+    expect(mockSources.at(-1).start).toHaveBeenCalledWith(0, id === 'p1-play-slow' ? .1 : .05);
+  }
 });

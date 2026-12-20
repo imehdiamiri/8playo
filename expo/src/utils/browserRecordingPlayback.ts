@@ -12,6 +12,8 @@ export class BrowserRecordingPlayback {
   private slowBuffers = new Map<string, AudioBuffer>();
   private source: AudioBufferSourceNode | null = null;
   private generation = 0;
+  private clock?: () => number;
+  progress() { return this.clock?.() ?? 0; }
   constructor(private getContext: () => AudioContext | null = getWebAudioContext) {}
 
   remember(uri: string, buffer: AudioBuffer | null) {
@@ -19,7 +21,7 @@ export class BrowserRecordingPlayback {
   }
   forget(uri: string) { this.buffers.delete(uri); this.slowBuffers.delete(uri); }
 
-  async play(uri: string, rate = 1, onEnded?: () => void): Promise<boolean> {
+  async play(uri: string, rate = 1, onEnded?: () => void, fraction = 0): Promise<boolean> {
     this.stop();
     const generation = this.generation;
     setBrowserAudioSession('playback');
@@ -59,12 +61,17 @@ export class BrowserRecordingPlayback {
       onEnded?.();
     };
     this.source = source;
-    try { source.start(); }
+    const seconds = buffer.duration || buffer.length / buffer.sampleRate;
+    const offset = seconds * fraction;
+    const start = ctx.currentTime;
+    this.clock = () => Math.min(1, (offset + (ctx.currentTime - start) * source.playbackRate.value) / seconds);
+    try { source.start(0, offset); }
     catch (error) { this.stop(); throw error; }
     return true;
   }
   stop() {
     this.generation++;
+    this.clock = undefined;
     if (this.source) {
       this.source.onended = null;
       try { this.source.stop(); } catch {}

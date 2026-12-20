@@ -182,6 +182,17 @@ export function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
  */
 export class WebAudioRecorder {
   private mediaRecorder: MediaRecorder | null = null;
+  private meter?: AnalyserNode;
+  private input?: MediaStreamAudioSourceNode;
+  private levels = new Float32Array(2048);
+  readLevel() {
+    if (!this.meter) return 0;
+    this.meter.getFloatTimeDomainData(this.levels);
+    let peak = 0;
+    for (const value of this.levels) peak = Math.max(peak, Math.abs(value));
+    return Math.sqrt(peak);
+  }
+
   private stream: MediaStream | null = null;
   private chunks: Blob[] = [];
   private activeSource: AudioBufferSourceNode | null = null;
@@ -219,6 +230,15 @@ export class WebAudioRecorder {
       };
 
       recorder.start(100);
+      try {
+        const ctx = getWebAudioContext();
+        if (ctx?.createMediaStreamSource) {
+          this.input = ctx.createMediaStreamSource(this.stream!);
+          this.meter = ctx.createAnalyser();
+          this.meter.fftSize = this.levels.length;
+          this.input.connect(this.meter); // Never route live mic input to speakers.
+        }
+      } catch { /* Meter support is optional. */ }
       this.mediaRecorder = recorder;
     } catch (err: any) {
       this.cleanup();
@@ -345,6 +365,9 @@ export class WebAudioRecorder {
   }
 
   private releaseMicrophone(): void {
+    this.input?.disconnect();
+    this.meter?.disconnect();
+    this.input = this.meter = undefined;
     if (this.stream) {
       this.stream.getTracks().forEach((t) => t.stop());
       this.stream = null;
