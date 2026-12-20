@@ -20,10 +20,14 @@ test('first, last, exhausted and empty decks stay within bounds', () => {
   expect(navigateCardIndex(20, 20, 'left')).toBe(20);
   expect(navigateCardIndex(0, 0, 'right')).toBe(0);
 });
-test('preserves the 672 relationship discussions in the expanded catalog', () => {
+test('keeps saved legacy prompts separate from the active discussion mix', () => {
   expect(RELATIONSHIP_SITUATIONS).toHaveLength(112);
   expect(RELATIONSHIP_DISCUSSION_CARDS).toHaveLength(672);
   expect(ALL_CARDS).toHaveLength(4008);
+  expect(ALL_CARDS.some(c => c.id.startsWith('relationships-'))).toBe(false);
+  const fresh = ALL_CARDS.filter(c => c.id.startsWith('discuss-'));
+  expect(fresh).toHaveLength(672);
+  for (const c of fresh) expect(c.text).not.toMatch(/@|six months from now|this week/i);
   const couple = ALL_CARDS.filter(c => c.category === 'couple');
   expect(couple).toHaveLength(287);
   expect(couple.filter(c => c.id.startsWith('deck26-couple-'))).toHaveLength(76);

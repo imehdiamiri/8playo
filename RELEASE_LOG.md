@@ -1,5 +1,10 @@
 # Release log
 
+### December 20, 2026 — Discussion, swipe audio and game controls
+
+- Checkpoint `416a486` (blue Games tab deployed to https://8playo.com via Actions 50623387691). Branch `codex/open-discussion`. Replace 672 repeated relationship cards with multilingual discussion topics and standalone prompts. Preserve previous favourites. Update the weather question, shuffle around recent views, refine game navigation and isolate a quieter web swipe sound.
+- Typecheck and 61 targeted Jest tests passed. Offline translation assembly passed. Web and SDK 58 Expo Go pending CI. No store binaries or backend changes.
+
 ### December 20, 2026 — Restore blue Games tab
 
 - Checkpoint `49d5e7a`. Restored the raised Games disc and active label from `4eb3cd3` without changing the violet Games/Ideas selector. Updated the tab color expectation. Targeted Jest tabNavigationSdk58 passed 12/12. No native changes.

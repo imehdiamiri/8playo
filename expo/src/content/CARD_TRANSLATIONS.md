@@ -2,13 +2,17 @@
 
 `translationBank.ts` bundles Persian (fa), Turkish (tr), German (de), French
 (fr), and Arabic (ar) for all 4,008 built-in cards, keyed by stable card ID.
-The first 2,888 come from `cardTranslations.json`. The next 1,000 pair
+The first 2,216 come from `cardTranslations.json`, which also retains 672 retired
+prompts for previous favourites. The current 672 replacements in `openDiscussions.ts`
+use 8 subject-specific sets of 10 topics and 8 questions, plus 32 standalone
+questions. Both discussion JSON files use en/fa/tr/de/fr/ar order. The next 1,000 pair
 ten situations with ten prompts in each of ten themed packs. Each row in
 `conversationPacks.json` uses en/fa/tr/de/fr/ar order. Never reorder the rows.
 The 44 standalone questions in `discussionPrompts.json` and 76 in
 `couplePrompts.json` use the same language order. Talk adds 844 including
 Psychology and Relationships, Act and Challenges add 100 each, and Couple adds 76.
-The deck looks ahead up to 16 cards to space similar prompts when possible.
+The deck looks ahead up to 32 cards to space similar prompts when possible.
+It remembers up to 64 viewed IDs per deck locally to keep both ends fresh.
 English remains visible. Selecting a language performs a synchronous local lookup.
 No translation endpoint, API key, paid service, network request, or model is used
 by the app. Custom user-written cards are not sent anywhere and do not receive

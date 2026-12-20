@@ -320,7 +320,7 @@ export default function GameSetupScreen() {
       <AppBackgroundView />
       
       <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader title={game.name} subtitle={webPath ? undefined : 'Setup'} maxWidth={SCREEN_LAYOUT.form}
+      <ScreenHeader gameActions title={game.name} subtitle={webPath ? undefined : 'Setup'} maxWidth={SCREEN_LAYOUT.form}
         leftLabel={webPath ? undefined : 'Back'} leftIcon="chevron.left" leftTestID="setup-back-btn"
         onLeftPress={() => {
           if (Platform.OS !== 'web' && router.canGoBack()) router.back();

@@ -79,7 +79,7 @@ function NativeCreateLobbyScreen({ id }: { id: string }) {
       <Stack.Screen options={{ headerShown: false }} />
       <AppBackgroundView />
       
-      <ScreenHeader title={game.name} subtitle="Create Room" maxWidth={SCREEN_LAYOUT.form}
+      <ScreenHeader gameActions title={game.name} subtitle="Create Room" maxWidth={SCREEN_LAYOUT.form}
         leftLabel="Back" leftIcon="chevron.left" onLeftPress={() => {
           if (router.canGoBack()) router.back(); else router.replace('/');
         }} />

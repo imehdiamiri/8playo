@@ -7248,8 +7248,12 @@
   "Is an object more valuable when you know who made it?": {
     "fa": "وقتی می‌دونی یه وسیله رو چه کسی ساخته، اون وسیله برات باارزش‌تر می‌شه؟ چرا؟"
   },
-  "Should weather forecasts include suggestions for enjoyable activities?": {
-    "fa": "خوبه همراه پیش‌بینی هوا چند تا تفریح مناسب اون روز هم پیشنهاد بدن؟ چرا؟"
+  "Who should decide when extreme weather justifies closing schools?": {
+    "fa": "وقتی هوا خیلی بد می‌شه، کی باید تصمیم بگیره مدرسه‌ها تعطیل بشن یا نه؟",
+    "tr": "Aşırı hava koşullarında okulların kapatılmasına kim karar vermeli?",
+    "de": "Wer sollte bei extremem Wetter über Schulschließungen entscheiden?",
+    "fr": "Qui devrait décider de fermer les écoles en cas de météo extrême ?",
+    "ar": "من يقرر إغلاق المدارس عند اشتداد سوء الطقس؟"
   },
   "Is a short letter more meaningful than a long message?": {
     "fa": "یه نامهٔ کوتاه می‌تونه بیشتر از یه پیام طولانی حرف برای گفتن داشته باشه؟ چرا؟"

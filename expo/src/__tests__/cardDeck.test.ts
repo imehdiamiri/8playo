@@ -54,3 +54,18 @@ test('blocked persistence still retains session history', async () => {
   const second = await picker.open('talk', cards);
   expect(first[0].id).not.toBe(second[0].id);
 });
+
+test('recently viewed cards stay out of both ends after a restart', async () => {
+  const disk = storage();
+  const picker = new CardDeckPicker(disk, () => 0.999);
+  const set = Array.from({ length: 100 }, (_, i) => ({ id: String(i) }));
+  const first = await picker.open('discussion', set);
+  await picker.seen('discussion', first[1].id);
+  await picker.seen('discussion', first[99].id);
+  const next = await new CardDeckPicker(disk, () => 0.999).open('discussion', set);
+  expect(new Set(next)).toEqual(new Set(set));
+  for (const card of [first[0], first[1], first[99]]) {
+    expect(next.indexOf(card)).toBeGreaterThan(60);
+    expect(next.indexOf(card)).toBeLessThan(90);
+  }
+});

@@ -1,4 +1,7 @@
+import { RELATIONSHIP_DISCUSSION_CARDS } from '../content/cardsRelationshipDiscussion';
+import { discussionTranslations } from '../content/openDiscussions';
 import { ALL_CARDS } from '../models/CardModels';
+const catalog = [...ALL_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS];
 import translations from '../content/translationBank';
 import { CONVERSATION_CARDS, conversationTranslations } from '../content/conversationCards';
 import packs from '../content/conversationPacks.json';
@@ -28,9 +31,9 @@ test('the 1,000 new cards have complete matching rows and distinct text in every
   expect(bank['deck26-trust-1-1'].fa).toBe('دادن رمز گوشی به همدیگه — از کجا می‌فهمی یه نفر خودش این کار رو انتخاب کرده یا برای قبول کردنش تحت فشاره؟');
 });
 test('every built-in card has exactly five non-empty offline translations', () => {
-  expect(Object.keys(bank).sort()).toEqual(ALL_CARDS.map(c => c.id).sort());
+  expect(Object.keys(bank).sort()).toEqual(catalog.map(c => c.id).sort());
   expect(ALL_CARDS).toHaveLength(4008);
-  for (const card of ALL_CARDS) {
+  for (const card of catalog) {
     expect(Object.keys(bank[card.id]).sort()).toEqual(languages);
     for (const lang of languages) {
       const value = bank[card.id][lang];
@@ -43,8 +46,10 @@ test('every built-in card has exactly five non-empty offline translations', () =
 
 test('every Persian card uses its AI-reviewed English source unit', () => {
   const reviewed = corrections as Record<string, Record<string, string>>;
-  for (const card of ALL_CARDS) {
-    if (card.id.startsWith('deck26-')) {
+  for (const card of catalog) {
+    if (card.id.startsWith('discuss-')) {
+      expect(bank[card.id]).toEqual(discussionTranslations[card.id]);
+    } else if (card.id.startsWith('deck26-')) {
       expect(bank[card.id].fa).toBe(conversationTranslations[card.id].fa);
     } else if (card.id.startsWith('relationships-')) {
       const [, , scenario] = card.id.split('-');
@@ -58,7 +63,7 @@ test('every Persian card uses its AI-reviewed English source unit', () => {
 });
 
 test('Persian questions make sense outside their deck and practical prompts vary by scenario', () => {
-  for (const card of ALL_CARDS) {
+  for (const card of catalog) {
     const { fa } = bank[card.id];
     if (card.category === 'mostLikelyTo') expect(fa).toMatch(/^به نظرت .*کدام‌یک از ما ممکن است .+؟$/);
     if (card.subtype === 'discussion') expect(fa).toMatch(/؟$/);
@@ -82,7 +87,7 @@ test('Persian preserves the actor, action and comparative question', () => {
 test('each situation uses the same reviewed follow-up in all languages', () => {
   expect(new Set(PRACTICAL_QUESTIONS).size).toBe(112);
   const reviewed = corrections as Record<string, Record<string, string>>;
-  for (const card of ALL_CARDS) {
+  for (const card of catalog) {
     if (card.category === 'mostLikelyTo') expect(card.text).toMatch(/^Who here is most likely to [a-z].+\?$/);
     if (card.subtype === 'discussion') expect(card.text).toMatch(/\?$/);
     if (!card.id.startsWith('relationships-')) continue;

@@ -94,7 +94,7 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
   );
 
   return <>
-    <ScreenHeader title={game.name} leftIcon="chevron.left" maxWidth={widthLimit}
+    <ScreenHeader gameActions title={game.name} leftIcon="chevron.left" maxWidth={widthLimit}
       leftTestID="game-detail-back-btn" onLeftPress={onBack} />
     <ScrollView testID="game-detail-scroll" contentContainerStyle={[screenLayout.frame,
       { paddingBottom: bottom, maxWidth: widthLimit, paddingTop: compact ? 0 : 8 },

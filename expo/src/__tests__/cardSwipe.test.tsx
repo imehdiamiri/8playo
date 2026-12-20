@@ -53,7 +53,7 @@ jest.mock('@/components/ui/icon-symbol', () => ({ IconSymbol: 'Icon' }));
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: async () => null, setItem: async () => {} }));
 jest.mock('../utils/cardDeck', () => ({
   ...jest.requireActual('../utils/cardDeck'),
-  CardDeckPicker: class { open(_key: string, cards: any[]) { return Promise.resolve(cards); } },
+  CardDeckPicker: class { seen = jest.fn(); open(_key: string, cards: any[]) { return Promise.resolve(cards); } },
 }));
 jest.mock('../models/CardModels', () => ({
   CardCategory: { Act: 'act', Favorites: 'favorites' }, CardSubtype: { Pantomime: 'pantomime', Dare: 'dare' },
@@ -168,7 +168,7 @@ test('cancelled right drags retain the current card', async () => {
   await act(async () => current.props.onPanResponderRelease(null, { dx: 40, dy: 0 }));
   await finish();
   expect(AudioManager.play).toHaveBeenCalledTimes(1);
-  expect(AudioManager.play).toHaveBeenCalledWith('cardSlide', .58);
+  expect(AudioManager.play).toHaveBeenCalledWith('deckFlick', .24);
   expect(card('front-card')).toBe(current);
   expect(faceID(current)).toBe('card-face-b');
   expect(pose(card('previous-card')).opacity).toBe(0);

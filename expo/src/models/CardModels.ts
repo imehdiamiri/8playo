@@ -2,7 +2,7 @@
 import { EXPANSION_CARDS } from '../content/cardExpansion';
 import { mostLikelyQuestion } from '../content/cardContentPack';
 import { CONVERSATION_CARDS, DISCUSSION_CARDS, COUPLE_CARDS } from '../content/conversationCards';
-import { RELATIONSHIP_DISCUSSION_CARDS } from '../content/cardsRelationshipDiscussion';
+import { OPEN_DISCUSSIONS } from '../content/openDiscussions';
 
 export enum CardCategory {
   Act = 'act',
@@ -1157,6 +1157,6 @@ export const ORIGINAL_CARDS: PartyCard[] = ([
   : card);
 
 export const ALL_CARDS: PartyCard[] = [
-  ...ORIGINAL_CARDS, ...EXPANSION_CARDS, ...RELATIONSHIP_DISCUSSION_CARDS,
+  ...ORIGINAL_CARDS, ...EXPANSION_CARDS, ...OPEN_DISCUSSIONS,
   ...CONVERSATION_CARDS, ...DISCUSSION_CARDS, ...COUPLE_CARDS,
 ];

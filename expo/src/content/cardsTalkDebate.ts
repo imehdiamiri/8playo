@@ -80,7 +80,7 @@ Would cities benefit from more places to refill water bottles?
 Should a game let losing players help decide the next round?
 Is an object more valuable when you know who made it?
 Would a shared neighborhood noticeboard still work without phones?
-Should weather forecasts include suggestions for enjoyable activities?
+Who should decide when extreme weather justifies closing schools?
 Is a short letter more meaningful than a long message?
 Would a museum of ordinary childhood objects interest adults?
 Should a walking tour include places that no longer exist?
