@@ -1,5 +1,10 @@
 # Release log
 
+### December 20, 2026 — Compact Talk grid C
+
+- Checkpoint `ca2ad69`, branch `codex/talk-topic-grid`. Nine options, 40 px faces and 48 px touch targets. Short web layouts share the action row with shuffle. Other decks keep their horizontal navigation.
+- Typecheck, 18 focused Jest checks, Expo web export and Chrome touch checks at widths 320/360/390/520 passed. Hosting pending CI. No native builds or OTA during web design review.
+
 ### December 20, 2026 — Release receipts for PRs #19–21
 
 - Main `07983df`: Actions 50626444823 passed and deployed Hosting. Confirmed https://8playo.com/ci-release.json revision, entry SHA-256 and feature markers for recording-wave, deckFlick, recent history, discussion, header controls and blue Games.

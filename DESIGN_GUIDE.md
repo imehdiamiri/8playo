@@ -58,6 +58,7 @@ Shared dialogs, alerts and general account screens await separate decisions.
 | Games / Ideas selector | Radius 22, 44 px minimum target | Only the selected segment has a raised gradient face and a 3 px base. Use the Games tab gradient or Ideas blue. |
 | Game introduction hero | `tileOutline` · 1 px `#626583` | Single outer stroke, radius 16. |
 | Category and topic | `rowOutline` · 1 px `#50536D` | Radius 18 for rows, 22 for chips. Selected topic has a white fill and dark label. |
+| Talk topics C | `TalkTopicGrid` | Three columns, 40 px faces inside 48 px targets. Stack icons above labels on narrow screens. Blue fill and check for the active topic. |
 | Light card face | `deckOutline` · 1 px `#CFD2DF` | Radius 26. Keep front and waiting cards the same size. |
 
 Use Fredoka Bold (`Viral-Black`) for the game name and short headings,

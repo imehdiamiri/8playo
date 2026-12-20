@@ -1,4 +1,5 @@
 import React from 'react';
+jest.mock('react-native-svg', () => ({ __esModule: true, default: 'Svg', Path: 'Path' }));
 import { AudioManager } from '../services/AudioManager';
 jest.mock('../services/AudioManager', () => ({ AudioManager: { play: jest.fn() } }));
 import { useCustomCardsStore } from '../store/useCustomCardsStore';

@@ -32,7 +32,7 @@ async function checkEdges(page, selector, { square = false, scrollable = false }
       assert.equal(box.style, 'solid', box.id);
       assert(!['transparent', 'rgba(0, 0, 0, 0)'].includes(box.color), box.id);
     }
-    assert(box.width >= 44 && box.height >= 44, box.id + ' minimum target');
+    assert(box.width >= 44 && box.height >= (box.id.startsWith('talk-option-') ? 40 : 44), box.id + ' minimum target');
     if (!scrollable) assert(box.left >= -1 && box.right <= page.viewport().width + 1, box.id + ' bounds');
     if (square) assert(Math.abs(box.height - box.width) < 1, box.id + ' square');
   }
@@ -144,16 +144,16 @@ async function verifyWidth(page, click, width, height) {
   for (const { id } of rows) {
     const category = id.slice('cards-category-'.length);
     await visit('/cards/' + category, 'cards-filter-all');
-    const chips = await checkEdges(page, topics, { scrollable: true });
+    const chips = await checkEdges(page, category === 'talk' ? '[data-testid^="talk-option-"]' : topics, { scrollable: category !== 'talk' });
     if (category !== 'talk') continue;
     assert(chips.length > 1, 'Talk has topics');
     await page.waitForSelector(byId('front-card'), { visible: true });
     await checkEdges(page, '[data-testid="front-card"] [data-testid^="card-face-"]');
     await capture('topics');
-    if (width <= 390) {
-      await click('cards-topics-next');
-      await page.waitForFunction(() => document.querySelector('[data-testid="cards-topic-strip"]').scrollLeft > 0);
-    }
+    assert.equal(chips.length, 9);
+    const cells = await page.$$eval(topics, els => els.map(el => el.getBoundingClientRect().toJSON()));
+    assert.equal(new Set(cells.map(cell => cell.top)).size, 3);
+    assert(cells.every(cell => cell.height >= 48 && cell.width >= 48));
   }
   console.log(`${width}x${height}: 20 matching heroes, 7 category rows, topic outlines and geometry PASS`);
 }
