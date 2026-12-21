@@ -1,5 +1,11 @@
 # Release log
 
+### December 21, 2026 - TestFlight profile update, d4b87ba
+
+- Firebase Apple provider enabled and code-flow team/key/service identifiers matched the app and setup record. Existing review user signed in successfully. No physical Apple device attached. Apple-specific revocation still needs a real test, separate from the successful disposable email test. Verify sender registration for Apple private relay.
+- npm --prefix expo test -- --runInBand --runTestsByPath for appleAccountDeletion, freeIosCandidate and freeRelease: 10 passed. Build 19 production archive still latest, unchanged native dependencies and config. Export-time Google ads warning concerns a plugin excluded from the iOS build. Expo displayed 15 iOS builds in December. No paid build.
+- eas update --platform ios --branch production --environment production: [group e6e0c1f0](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/e6e0c1f0-3578-4596-befa-00406b955a8c), update 01a29924-f6b1-7c79-82c2-a513d8ea73f6, runtime 1.4.0-free.1. Production manifest and authenticated launch asset HTTP 200, SHA-256 verified. Untracked data_safety_export.csv outside expo excluded from Git. No new IPA or review submission. ASC sign-in, device recording and iPad evidence pending.
+
 ### December 21, 2026 - deletion and verified email receipts, 8e044ba
 
 - Merged PRs #25 and #26 after successful app/backend CI. Hosting confirmed at https://8playo.com (run 50826130787). Public instructions at https://8playo.com/delete-account/ link to Profile.
