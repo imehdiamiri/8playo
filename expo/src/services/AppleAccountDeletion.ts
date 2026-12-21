@@ -13,6 +13,14 @@ export async function revokeAppleBeforeDeletion(): Promise<void> {
   const user = auth.currentUser;
   if (!user) throw new Error('Please sign in before deleting your account.');
   if (!user.providerData.some(provider => provider.providerId === 'apple.com')) return;
+  if (Platform.OS === 'web') {
+    const { reauthenticateWithPopup, revokeAccessToken } = await import('firebase/auth');
+    const result = await reauthenticateWithPopup(user, new OAuthProvider('apple.com'));
+    const token = OAuthProvider.credentialFromResult(result)?.accessToken;
+    if (!token || auth.currentUser?.uid !== user.uid) throw new Error('Apple verification failed. Please try again.');
+    await revokeAccessToken(auth, token);
+    return;
+  }
   if (Platform.OS !== 'ios') {
     throw new Error('Please delete this Apple-linked account from the iOS app.');
   }

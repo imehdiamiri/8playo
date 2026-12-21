@@ -101,6 +101,18 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
       await ready('profile-sign-out');
       await capture('profile', ['profile-identity-card','profile-sound-switch','profile-vibration-switch',
         'profile-support','profile-privacy','profile-terms','profile-ad-choices','profile-account-deletion','profile-invite','profile-sign-out']);
+      const dialogs = [];
+      const cancelDeletion = async dialog => {
+        dialogs.push(dialog.message());
+        if (dialogs.length === 1) await dialog.accept();
+        else await dialog.dismiss();
+      };
+      page.on('dialog', cancelDeletion);
+      await click('profile-account-deletion');
+      page.off('dialog', cancelDeletion);
+      assert.equal(dialogs.length, 2);
+      assert.match(dialogs[1], /Delete my account permanently/);
+      await ready('profile-sign-out');
       const rowWidth = id => page.$eval(byId(id), el => el.getBoundingClientRect().width);
       assert.equal(await rowWidth('profile-ad-choices'), await rowWidth('profile-privacy'));
       const soundState = () => page.$eval(byId('profile-sound-switch'), el => (el.querySelector('input') || el).checked);
