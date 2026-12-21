@@ -1,5 +1,10 @@
 # Release log
 
+### December 21, 2026 - Apple review follow-up at 51b411e
+
+- App Store Connect confirmed 1.4.0 Prepare for Submission with build 19, manual release, sign-in required and unresolved November 29 Guideline 2.1 information request. Saved and verified Notes covering self-service deletion, Apple reauthentication, Firestore and Google Workspace receipts. No submission. Four screenshots present in each of the medium and large Dynamic Island and 13-inch iPad slots. Larger sets still require visual comparison with the final build.
+- Registered only info@digiget.com in the team's Apple private email relay sources. Apple confirmed registration and SPF. End-to-end relay delivery and native Apple revocation need physical testing. For the required video use a disposable sign-up and a separate consenting test target, select Something else and label the report as QA. Add recording details to Notes when available.
+
 ### December 21, 2026 - TestFlight profile update, d4b87ba
 
 - Firebase Apple provider enabled and code-flow team/key/service identifiers matched the app and setup record. Existing review user signed in successfully. No physical Apple device attached. Apple-specific revocation still needs a real test, separate from the successful disposable email test. Verify sender registration for Apple private relay.
