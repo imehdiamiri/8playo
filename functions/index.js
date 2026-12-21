@@ -574,7 +574,33 @@ exports.unblockUser = onCall({ cors: true }, async (request) => {
  * NOTE: anything we don't enumerate here (e.g. future paths) survives the
  * deletion. Keep this list in sync with the rules schema.
  */
-exports.deleteAccount = onCall({ cors: true }, async (request) => {
+const receiptKey = defineSecret('PLAYO_SMTP_APP_PASSWORD');
+
+async function sendDeletionReceipt(email) {
+  // Delivery problems must not turn completed deletion into an apparent failure.
+  try {
+    const sender = 'info@digiget.com';
+    const smtp = require('nodemailer').createTransport({
+      host: 'smtp.gmail.com', port: 465, secure: true,
+      auth: { user: sender, pass: receiptKey.value().replace(/\s/g, '') },
+      connectionTimeout: 6000, greetingTimeout: 5000, socketTimeout: 7000,
+      disableFileAccess: true, disableUrlAccess: true,
+    });
+    const result = await smtp.sendMail({
+      from: { name: '8Playo', address: sender },
+      to: [{ name: '', address: email }],
+      subject: 'Your 8Playo account has been deleted',
+      text: 'Your 8Playo account has been permanently deleted. You do not need to do anything else. If you did not request this, contact info@digiget.com. Never share passwords or sign-in codes.',
+    });
+    if (result.accepted?.length === 1) return 'sent';
+  } catch {
+    // Avoid logging SMTP errors, which can contain addresses.
+    console.warn('Deletion receipt unavailable');
+  }
+  return 'failed';
+}
+
+exports.deleteAccount = onCall({ cors: true, secrets: [receiptKey] }, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in required.');
   await rateLimit(uid, 'deleteAccount', 3, 24 * 60 * 60 * 1000);
@@ -666,14 +692,27 @@ exports.deleteAccount = onCall({ cors: true }, async (request) => {
   const firestore = admin.firestore();
   await firestore.recursiveDelete(firestore.collection('users').doc(uid));
 
+  // Never take a recipient from the client or send to a synthetic username.
+  let recipient;
+  try {
+    const user = await admin.auth().getUser(uid);
+    if (user.emailVerified && user.email && !/@partygames[.]app$/i.test(user.email)) {
+      recipient = user.email;
+    }
+  } catch {
+    console.warn('Deletion receipt recipient unavailable');
+  }
+
   // 8. Revoke all sessions and delete the auth record.
   try { await admin.auth().revokeRefreshTokens(uid); } catch {}
   try { await admin.auth().deleteUser(uid); } catch (e) {
     // If the user was already deleted (rare race) treat as success.
     if (e?.code !== 'auth/user-not-found') throw e;
+    return { ok: true, receipt: 'skipped' };
   }
 
-  return { ok: true };
+  const receipt = recipient ? await sendDeletionReceipt(recipient) : 'skipped';
+  return { ok: true, receipt };
 });
 
 // ──────────────────────── bootstrapFirstAdmin ────────────────────────

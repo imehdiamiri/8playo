@@ -1,5 +1,10 @@
 # Release log
 
+### SMTP receipts - codex/smtp-deletion-receipts on f1c94c1
+
+- PR #25 merged after CI. Exported web cancellation passed on 320, 390, 844 and 1440 widths. Intercepted success at 390 returned to onboarding after one POST. No real users deleted.
+- Optional email verification, verified owner-only Gmail TLS receipts after deleteUser. Firebase database emulator with mocked auth and mail: 9 deletion tests passed. Expo typecheck passed. Requires PLAYO_SMTP_APP_PASSWORD and targeted functions:deleteAccount deployment. No new mobile binary.
+
 ### Direct account deletion - PR #25, e28ccd0
 
 - Share self-service deletion across Profile surfaces and route public instructions to Profile. Expo typecheck and git diff --check passed. No production accounts used. Hosting confirmation and email provider pending. Existing native apps use the same callable. No binary submitted.

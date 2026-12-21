@@ -52,7 +52,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   
-  const { authAccount, signOut } = useAuthStore();
+  const { authAccount, currentUser, signOut } = useAuthStore();
   const safeBack = () => { if (router.canGoBack()) { router.back(); } else { router.replace('/'); } };
   const isGuest = authAccount?.provider === 'guest';
   const { activeSession, exitActiveSession } = useGameStore();
@@ -84,6 +84,32 @@ export default function ProfileScreen() {
   const notify = (title: string, message: string) => {
     if (isWeb) window.alert(title + '\n\n' + message);
     else Alert.alert(title, message);
+  };
+
+  const [verificationBusy, setVerificationBusy] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const verifyEmail = async () => {
+    if (!currentUser || !("emailVerified" in currentUser) || verificationBusy || isDeleting) return;
+    setVerificationBusy(true);
+    try {
+      const { reload, sendEmailVerification } = await import('firebase/auth');
+      await reload(currentUser);
+      if (currentUser.emailVerified) {
+        setVerified(true);
+        notify('Email verified', 'This address can receive account confirmations.');
+      } else if (!verificationSent) {
+        await sendEmailVerification(currentUser);
+        setVerificationSent(true);
+        notify('Check your inbox', 'Open the verification link before deleting your account if you want an email receipt. You can still delete without verifying.');
+      } else {
+        notify('Email not verified yet', 'Check your inbox and spam folder. You can still delete your account without verifying.');
+      }
+    } catch {
+      notify('Could not verify email', 'Please try again later. You can still delete your account.');
+    } finally {
+      setVerificationBusy(false);
+    }
   };
 
   const deleteConfirmed = async (uid: string) => {
@@ -171,6 +197,9 @@ export default function ProfileScreen() {
     }
   };
 
+  const canVerify = !isGuest && currentUser?.email && "emailVerified" in currentUser && !currentUser.emailVerified &&
+    !verified && !/@partygames[.]app$/i.test(currentUser.email);
+
   // Compact Identity Card
   const renderIdentityCard = () => (
     <SurfaceCard testID="profile-identity-card" style={isWeb && styles.webIdentity}>
@@ -199,6 +228,13 @@ export default function ProfileScreen() {
         </View>
         {isWeb && <Ionicons name="sparkles" size={32} color={WebDesign.accent} accessible={false} />}
       </View>
+      {canVerify && <TouchableOpacity accessibilityRole="button" testID="profile-verify-email"
+        disabled={verificationBusy || isDeleting} onPress={verifyEmail}
+        style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}>
+        <Text style={{ color: '#A6CEFF', fontWeight: '600' }}>
+          {verificationBusy ? 'Checking...' : verificationSent ? 'Check verification status' : 'Verify email for account receipts'}
+        </Text>
+      </TouchableOpacity>}
     </SurfaceCard>
   );
 

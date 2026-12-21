@@ -70,6 +70,7 @@ beforeEach(() => {
 
   jest.spyOn(admin, 'auth').mockReturnValue({
     revokeRefreshTokens: jest.fn().mockResolvedValue(),
+    getUser: jest.fn().mockResolvedValue({ emailVerified: false }),
     deleteUser: jest.fn().mockResolvedValue(),
   });
 
@@ -775,6 +776,45 @@ describe('Invite Redemption & Migration Races', () => {
 });
 
 describe('Account Deletion Ownership-Safe Cleanup', () => {
+  const sendMail = jest.fn();
+  beforeEach(() => {
+    sendMail.mockReset();
+    jest.spyOn(require('nodemailer'), 'createTransport').mockReturnValue({ sendMail });
+  });
+  const remove = () => testEnv.wrap(functions.deleteAccount)({
+    auth: { uid: 'receipt_owner' }, data: { email: 'injected@example.com' },
+  });
+  const verified = { email: 'owner@example.com', emailVerified: true };
+
+  test('sends only to the verified owner after deletion', async () => {
+    admin.auth().getUser.mockResolvedValueOnce(verified);
+    sendMail.mockResolvedValueOnce({ accepted: [verified.email] });
+    await expect(remove()).resolves.toEqual({ ok: true, receipt: 'sent' });
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    expect(sendMail.mock.calls[0][0].to).toEqual([{ name: '', address: verified.email }]);
+    expect(admin.auth().deleteUser.mock.invocationCallOrder[0]).toBeLessThan(sendMail.mock.invocationCallOrder[0]);
+  });
+
+  test.each([{ ...verified, emailVerified: false }, { ...verified, email: 'player@partygames.app' }])(
+    'does not send to an unverified or internal mailbox', async user => {
+      admin.auth().getUser.mockResolvedValueOnce(user);
+      await expect(remove()).resolves.toEqual({ ok: true, receipt: 'skipped' });
+      expect(sendMail).not.toHaveBeenCalled();
+    });
+
+  test('no receipt on auth failure', async () => {
+    admin.auth().getUser.mockResolvedValueOnce(verified);
+    admin.auth().deleteUser.mockRejectedValueOnce(new Error('Auth unavailable'));
+    await expect(remove()).rejects.toThrow('Auth unavailable');
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  test('mail outage does not undo deletion', async () => {
+    admin.auth().getUser.mockResolvedValueOnce(verified);
+    sendMail.mockRejectedValueOnce(new Error('timeout'));
+    await expect(remove()).resolves.toEqual({ ok: true, receipt: 'failed' });
+  });
+
   test('Firestore failure keeps authentication available for a deletion retry', async () => {
     admin.firestore().recursiveDelete.mockRejectedValueOnce(new Error('Firestore unavailable'));
     const wrappedDelete = testEnv.wrap(functions.deleteAccount);
