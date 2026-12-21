@@ -1,5 +1,12 @@
 # Release log
 
+### December 21, 2026 - deletion and verified email receipts, 8e044ba
+
+- Merged PRs #25 and #26 after successful app/backend CI. Hosting confirmed at https://8playo.com (run 50826130787). Public instructions at https://8playo.com/delete-account/ link to Profile.
+- Rotated the unused Google app password before deployment. Stored replacement in project Secret Manager. Firebase CLI deployed only functions:deleteAccount in us-central1 (partyplay-8). The default runtime service account has Secret Accessor on this secret. Only deleteAccount binds it in source.
+- Live isolated verified test alias: callable returned HTTP 200, ok=true and receipt=sent. Confirmed Firebase Auth record absent and actual Gmail inbox delivery. No existing account deleted. 9 focused emulator tests passed; mocked browser completion returned to onboarding.
+- Receipts are best effort for verified, non-synthetic mailboxes. Existing native clients use this backend. No new iOS/Android builds or OTA, no physical-device Apple revocation test in this batch.
+
 ### SMTP receipts - codex/smtp-deletion-receipts on f1c94c1
 
 - PR #25 merged after CI. Exported web cancellation passed on 320, 390, 844 and 1440 widths. Intercepted success at 390 returned to onboarding after one POST. No real users deleted.
