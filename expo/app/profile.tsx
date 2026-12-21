@@ -80,68 +80,67 @@ export default function ProfileScreen() {
 
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const deleting = React.useRef(false);
+  const notify = (title: string, message: string) => {
+    if (isWeb) window.alert(title + '\n\n' + message);
+    else Alert.alert(title, message);
+  };
+
+  const deleteConfirmed = async (uid: string) => {
+    if (deleting.current) return;
+    deleting.current = true;
+    setIsDeleting(true);
+    let sent = false;
+    try {
+      const { httpsCallable } = await import('firebase/functions');
+      const { functions, auth } = await import('@/src/lib/firebase');
+      const { revokeAppleBeforeDeletion } = await import('@/src/services/AppleAccountDeletion');
+      if (auth.currentUser?.uid !== uid) throw new Error('Account changed. Please try again.');
+      await revokeAppleBeforeDeletion();
+      if (auth.currentUser?.uid !== uid) throw new Error('Account changed. Please try again.');
+      const result = await httpsCallable<{}, { ok: boolean; receipt?: string }>(functions, 'deleteAccount')({});
+      if (!result.data.ok) throw new Error('Deletion was not confirmed. Please try again.');
+      sent = result.data.receipt === 'sent';
+    } catch (e: any) {
+      if (e?.code !== 'ERR_REQUEST_CANCELED') {
+        notify('Could not delete account', e?.message || 'Try again in a moment.');
+      }
+      deleting.current = false;
+      setIsDeleting(false);
+      return;
+    }
+    let message = sent ? 'A confirmation email was sent.' : 'Your 8Playo account has been permanently deleted.';
+    if (activeSession) exitActiveSession();
+    useEconomyStore.getState().detach();
+    try {
+      await eraseProfile('account:' + uid);
+    } catch {
+      message += ' Clear local app data before sharing this device.';
+    }
+    if (useAuthStore.getState().currentUser?.uid === uid) await signOut();
+    if (useAuthStore.getState().currentUser?.uid === uid) {
+      useAuthStore.setState({ currentUser: null, authAccount: null });
+    }
+    notify('Account deleted', message);
+  };
+
   const handleDeleteAccount = () => {
-    if (isWeb) return;
-    Alert.alert(
-      'Delete Account?',
-      'This will permanently delete your account, wallet, friends, invite history, and any rooms you host. This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete Permanently',
-          style: 'destructive',
-          onPress: () => {
-            // Second confirmation — App Store reviewers expect a deliberate flow.
-            Alert.alert(
-              'Are you sure?',
-              'There is no recovery. Your username and stars will be removed.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                  text: 'Yes, delete my account',
-                  style: 'destructive',
-                  onPress: async () => {
-                    if (isDeleting) return;
-                    setIsDeleting(true);
-                    const deletingId = authAccount?.id;
-                    if (!deletingId) { setIsDeleting(false); return; }
-                    try {
-                      // Server-authoritative wipe (friendships, rooms, presence,
-                      // wallet, invite stats, RC mirror, auth record).
-                      const { httpsCallable } = await import('firebase/functions');
-                      const { functions, auth } = await import('@/src/lib/firebase');
-                      const { revokeAppleBeforeDeletion } = await import('@/src/services/AppleAccountDeletion');
-                      await revokeAppleBeforeDeletion();
-                      if (auth.currentUser?.uid !== deletingId) throw new Error('Account changed. Please try again.');
-                      const fn = httpsCallable(functions, 'deleteAccount');
-                      await fn({});
-                    } catch (e: any) {
-                      if (e?.code !== 'ERR_REQUEST_CANCELED') {
-                        Alert.alert('Could not delete account', e?.message || 'Try again in a moment.');
-                      }
-                      setIsDeleting(false);
-                      return;
-                    }
-                    if (activeSession) exitActiveSession();
-                    useEconomyStore.getState().detach();
-                    try {
-                      await eraseProfile('account:' + deletingId);
-                    } catch {
-                      Alert.alert('Account deleted', 'Local cleanup was incomplete. Clear this app’s device data before sharing your phone.');
-                    }
-                    await signOut();
-                    // The account no longer exists even if clearing a stale Firebase session failed.
-                    if (useAuthStore.getState().currentUser?.uid === deletingId) {
-                      useAuthStore.setState({ currentUser: null, authAccount: null });
-                    }
-                  },
-                },
-              ]
-            );
-          },
-        },
-      ]
-    );
+    const uid = authAccount?.id;
+    if (!uid || isGuest || deleting.current) return;
+    const warning = 'Permanently delete your 8Playo account, profile, friends, history and hosted rooms? This cannot be undone.';
+    const confirm = () => void deleteConfirmed(uid);
+    if (isWeb) {
+      if (window.confirm(warning) && window.confirm('Delete my account permanently?')) confirm();
+      return;
+    }
+    Alert.alert('Delete Account?', warning, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete Permanently', style: 'destructive', onPress: () =>
+        Alert.alert('Are you sure?', 'There is no recovery.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Yes, delete my account', style: 'destructive', onPress: confirm },
+        ]) },
+    ]);
   };
 
   const handleLogin = () => {
@@ -298,8 +297,9 @@ export default function ProfileScreen() {
           <AdsPrivacyButton />
           <WebProfileAction testID="profile-terms" icon="document-text-outline" label="Terms of service"
             onPress={() => openLegalPage('termsOfService')} />
-          <WebProfileAction testID="profile-account-deletion" icon="trash-outline" label="Account deletion instructions"
-            onPress={() => openLegalPage('accountDeletion')} last />
+          {!isGuest && <WebProfileAction testID="profile-account-deletion" icon="trash-outline"
+            label={isDeleting ? 'Deleting...' : 'Delete Account'} button disabled={isDeleting}
+            onPress={handleDeleteAccount} last />}
         </SurfaceCard>
       </View>
     </>
@@ -342,7 +342,7 @@ export default function ProfileScreen() {
         <View style={{ gap: 8, marginTop: 4 }}>
           <TouchableOpacity accessibilityRole="button" testID="profile-sign-out"
             style={[styles.logoutBtn, WebDesign.panel, { minHeight: WebDesign.touchSize, marginBottom: 0 }]}
-            onPress={handleLogout}
+            disabled={isDeleting} onPress={handleLogout}
           >
             <Ionicons name="log-out-outline" size={20} color={Colors.white} />
             <Text style={styles.logoutBtnText}>Sign out</Text>
@@ -356,7 +356,7 @@ export default function ProfileScreen() {
       <SurfaceCard>
         <SectionHeaderView title="Account" subtitle="Log out or permanently delete your account." />
         
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+        <TouchableOpacity style={styles.logoutBtn} disabled={isDeleting} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={20} color={Colors.white} />
           <Text style={styles.logoutBtnText}>Log Out</Text>
         </TouchableOpacity>
@@ -389,7 +389,7 @@ export default function ProfileScreen() {
         {!isWeb && renderWalletSection()}
         {!isWeb && !isGuest && renderInviteSection()}
         {!isGuest && renderDangerZone()}
-        {isGuest && <TouchableOpacity accessibilityRole="button" onPress={handleLogout} style={styles.logoutBtn}><Text style={styles.logoutBtnText}>Leave local play</Text></TouchableOpacity>}
+        {isGuest && <TouchableOpacity accessibilityRole="button" disabled={isDeleting} onPress={handleLogout} style={styles.logoutBtn}><Text style={styles.logoutBtnText}>Leave local play</Text></TouchableOpacity>}
       </ScrollView>
     </View>
   );
