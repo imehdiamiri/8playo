@@ -1,5 +1,9 @@
 # Release log
 
+### Direct account deletion - PR #25, e28ccd0
+
+- Share self-service deletion across Profile surfaces and route public instructions to Profile. Expo typecheck and git diff --check passed. No production accounts used. Hosting confirmation and email provider pending. Existing native apps use the same callable. No binary submitted.
+
 ### December 20, 2026 — iOS storefront and privacy at 7f74c34
 
 - [GitHub Mac capture](https://github.com/imehdiamiri/8playo/actions/runs/50654702314) compiled a native Release simulator app with guest play and no Google login configuration. The 27-minute job timed out during iPad boot (Waiting on Data Migration). Cleanup preserved the iPhone images at d6b9df9. Inspected four opaque 1206x2622 PNGs, uploaded them to the en-US medium iPhone draft and removed the old references from that slot. Verified all four new asset IDs in order after reload. Existing iPad screenshots retained. No new submission.

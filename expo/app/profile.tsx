@@ -298,7 +298,7 @@ export default function ProfileScreen() {
           <WebProfileAction testID="profile-terms" icon="document-text-outline" label="Terms of service"
             onPress={() => openLegalPage('termsOfService')} />
           {!isGuest && <WebProfileAction testID="profile-account-deletion" icon="trash-outline"
-            label={isDeleting ? 'Deleting…' : 'Delete Account'} button disabled={isDeleting}
+            label={isDeleting ? 'Deleting...' : 'Delete Account'} button disabled={isDeleting}
             onPress={handleDeleteAccount} last />}
         </SurfaceCard>
       </View>
