@@ -1,5 +1,10 @@
 # Release log
 
+### December 22, 2026 - iOS build request from 60640aa
+
+- EAS CLI 24.8.0 build --platform ios --profile production --non-interactive --no-wait verified signing and uploaded the archive. Expo reserved 21 then rejected the request due to the free iOS quota until January 1, 2027. No build ID, IPA, TestFlight submission, public release or purchase. Build 19 remains latest. Next build may use a higher number.
+- One device-only follow-up scheduled on this Windows machine for January 1 at 10:00 Turkey time for a free build and internal TestFlight submission only. Check for existing builds first. Physical-device testing and review video still required before App Review.
+
 ### December 21, 2026 - Apple review follow-up at 51b411e
 
 - App Store Connect confirmed 1.4.0 Prepare for Submission with build 19, manual release, sign-in required and unresolved November 29 Guideline 2.1 information request. Saved and verified Notes covering self-service deletion, Apple reauthentication, Firestore and Google Workspace receipts. No submission. Four screenshots present in each of the medium and large Dynamic Island and 13-inch iPad slots. Larger sets still require visual comparison with the final build.
