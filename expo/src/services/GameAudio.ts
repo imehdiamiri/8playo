@@ -6,6 +6,7 @@ import {
 import { File, Paths } from 'expo-file-system';
 import { pcm16ToWav } from '../utils/pcmWav';
 import { normalizeVoiceWav } from '../utils/voiceGain';
+import { NativeVoiceTake } from './NativeVoiceTake';
 
 // Small compatibility boundary for the existing game sessions. All native audio is
 // now implemented by expo-audio; no expo-av module is loaded in Expo Go.
@@ -96,7 +97,8 @@ export namespace Audio {
     private sampleRate = 44100;
     private channels = 1;
     private byteCount = 0;
-    private uri: string | null = null;
+    take?: NativeVoiceTake;
+    private discarded = false;
     private stopPromise?: Promise<void>;
     private subscription?: { remove(): void };
     private limitTimer?: ReturnType<typeof setTimeout>;
@@ -115,27 +117,37 @@ export namespace Audio {
       });
       try {
         await recording.stream.start();
-        recording.limitTimer = setTimeout(() => { recording.stream.stop(); }, 61000);
+        recording.limitTimer = setTimeout(() => { void recording.stopAndUnloadAsync().catch(() => {}); }, 61000);
         return { recording };
       } catch (error) { recording.subscription?.remove(); recording.stream.release(); throw error; }
     }
     stopAndUnloadAsync() {
       return this.stopPromise ??= this.finish();
     }
+    discard() {
+      this.discarded = true;
+      this.take?.dispose();
+      this.take = undefined;
+      void this.stopAndUnloadAsync().catch(() => {});
+    }
     private async finish() {
       clearTimeout(this.limitTimer);
       try {
         this.stream.stop();
         this.subscription?.remove();
+        if (this.discarded) return;
         if (!this.byteCount) throw new Error('No microphone audio was captured');
         const wav = pcm16ToWav(this.chunks, this.sampleRate, this.channels);
+        this.chunks = [];
         normalizeVoiceWav(wav);
         this.wave = voiceWave(new Int16Array(wav.buffer, wav.byteOffset + 44), this.sampleRate, this.channels);
         const file = new File(Paths.cache, `reverse-${Date.now()}-${Math.random().toString(36).slice(2)}.wav`);
-        await file.write(wav);
-        this.uri = file.uri;
+        const take = new NativeVoiceTake(file);
+        await take.save(wav, this.channels);
+        if (this.discarded) take.dispose();
+        else this.take = take;
       } finally { this.subscription?.remove(); this.stream.release(); this.chunks = []; }
     }
-    getURI() { return this.uri; }
+    getURI() { return this.take?.uri ?? null; }
   }
 }

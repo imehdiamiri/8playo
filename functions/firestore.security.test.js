@@ -25,6 +25,10 @@ describeFirestore('Firestore private profile security', () => {
     const owner = env.authenticatedContext('owner').firestore();
     const outsider = env.authenticatedContext('outsider').firestore();
     await assertSucceeds(owner.doc('users/owner').get());
+    await assertSucceeds(owner.doc('users/owner/history/event').get());
+    await assertFails(owner.doc('users/owner/history/another').set({ game: 'test' }));
+    await assertFails(owner.doc('users/owner/history/event').update({ game: 'update' }));
+    await assertFails(owner.doc('users/owner/history/event').delete());
     await assertFails(outsider.doc('users/owner').get());
     await assertFails(outsider.doc('users/owner/history/event').get());
     await assertFails(env.unauthenticatedContext().firestore().doc('users/owner').get());

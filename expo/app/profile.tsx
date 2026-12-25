@@ -64,7 +64,10 @@ export default function ProfileScreen() {
   const handleLogout = () => {
     const leave = () => {
       if (activeSession) exitActiveSession();
-      void signOut();
+      void signOut().then(() => {
+        const state = useAuthStore.getState();
+        if (state.currentUser && state.errorMessage) notify('Sign out failed', state.errorMessage);
+      });
     };
     if (!activeSession) return leave();
     const message = 'Leaving now will end your current game.';
@@ -79,6 +82,12 @@ export default function ProfileScreen() {
   };
 
   const [isDeleting, setIsDeleting] = useState(false);
+  React.useEffect(() => {
+    // Warm Apple's helper before the confirmation tap to retain browser popup activation.
+    if (isWeb && currentUser && 'providerData' in currentUser && currentUser.providerData.some(p => p.providerId === 'apple.com')) {
+      void import('@/src/services/AppleAccountDeletion').catch(() => {});
+    }
+  }, [currentUser]);
 
   const deleting = React.useRef(false);
   const notify = (title: string, message: string) => {
@@ -117,19 +126,38 @@ export default function ProfileScreen() {
     deleting.current = true;
     setIsDeleting(true);
     let sent = false;
+    let checkingApple = false;
     try {
       const { httpsCallable } = await import('firebase/functions');
       const { functions, auth } = await import('@/src/lib/firebase');
-      const { revokeAppleBeforeDeletion } = await import('@/src/services/AppleAccountDeletion');
       if (auth.currentUser?.uid !== uid) throw new Error('Account changed. Please try again.');
-      await revokeAppleBeforeDeletion();
+      checkingApple = auth.currentUser.providerData.some(provider => provider.providerId === 'apple.com');
+      if (checkingApple) {
+        const { revokeAppleBeforeDeletion } = await import('@/src/services/AppleAccountDeletion');
+        await revokeAppleBeforeDeletion();
+      }
+      checkingApple = false;
       if (auth.currentUser?.uid !== uid) throw new Error('Account changed. Please try again.');
       const result = await httpsCallable<{}, { ok: boolean; receipt?: string }>(functions, 'deleteAccount')({});
       if (!result.data.ok) throw new Error('Deletion was not confirmed. Please try again.');
       sent = result.data.receipt === 'sent';
     } catch (e: any) {
-      if (e?.code !== 'ERR_REQUEST_CANCELED') {
-        notify('Could not delete account', e?.message || 'Try again in a moment.');
+      if (e?.details?.reason === 'recent-login-required' || e?.code === 'auth/requires-recent-login') {
+        const explanation = 'Your account is safe. Sign in again, then return to Profile and choose Delete Account within 10 minutes.';
+        if (isWeb) {
+          if (window.confirm(explanation + '\n\nSign out now?')) handleLogout();
+        } else {
+          Alert.alert('Sign in again to delete', explanation, [
+            { text: 'Cancel', style: 'cancel' }, { text: 'Sign out', onPress: handleLogout },
+          ]);
+        }
+      } else if (!['ERR_REQUEST_CANCELED', 'auth/popup-closed-by-user'].includes(e?.code)) {
+        const message = checkingApple
+          ? 'Apple authorization could not be confirmed. Your account has not been deleted. Try again from the iOS app with the same Apple Account.'
+          : e?.code === 'functions/resource-exhausted'
+            ? 'Too many requests. Please try again later or contact support.'
+            : 'We could not confirm deletion. Check your connection and sign in again. If this continues, contact support.';
+        notify('Could not delete account', message);
       }
       deleting.current = false;
       setIsDeleting(false);
@@ -143,7 +171,7 @@ export default function ProfileScreen() {
     } catch {
       message += ' Clear local app data before sharing this device.';
     }
-    if (useAuthStore.getState().currentUser?.uid === uid) await signOut();
+    if (useAuthStore.getState().currentUser?.uid === uid) await signOut({ deleted: true });
     if (useAuthStore.getState().currentUser?.uid === uid) {
       useAuthStore.setState({ currentUser: null, authAccount: null });
     }

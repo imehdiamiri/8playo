@@ -20,7 +20,7 @@ export class RootErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     // eslint-disable-next-line no-console
-    console.error('[RootErrorBoundary]', error?.message, info?.componentStack);
+    if (__DEV__) console.error('[RootErrorBoundary]', error?.message, info?.componentStack);
   }
 
   reset = () => this.setState({ error: null });
@@ -32,12 +32,12 @@ export class RootErrorBoundary extends React.Component<Props, State> {
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.title}>Something went wrong</Text>
           <Text style={styles.subtitle}>
-            We hit an unexpected error. The team has been notified.
+            We couldn’t load this screen. Try again or reopen 8Playo.
           </Text>
-          <Text style={styles.errorText} numberOfLines={6}>
+          {__DEV__ && <Text style={styles.errorText} numberOfLines={6}>
             {this.state.error.message || String(this.state.error)}
-          </Text>
-          <Pressable onPress={this.reset} style={styles.button}>
+          </Text>}
+          <Pressable accessibilityRole="button" onPress={this.reset} style={styles.button}>
             <Text style={styles.buttonText}>Try again</Text>
           </Pressable>
         </ScrollView>

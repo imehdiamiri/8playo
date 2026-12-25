@@ -14,8 +14,9 @@ export async function revokeAppleBeforeDeletion(): Promise<void> {
   if (!user) throw new Error('Please sign in before deleting your account.');
   if (!user.providerData.some(provider => provider.providerId === 'apple.com')) return;
   if (Platform.OS === 'web') {
-    const { reauthenticateWithPopup, revokeAccessToken } = await import('firebase/auth');
-    const result = await reauthenticateWithPopup(user, new OAuthProvider('apple.com'));
+    // Web initialization deliberately defers the popup resolver until needed.
+    const { browserPopupRedirectResolver, reauthenticateWithPopup, revokeAccessToken } = await import('firebase/auth');
+    const result = await reauthenticateWithPopup(user, new OAuthProvider('apple.com'), browserPopupRedirectResolver);
     const token = OAuthProvider.credentialFromResult(result)?.accessToken;
     if (!token || auth.currentUser?.uid !== user.uid) throw new Error('Apple verification failed. Please try again.');
     await revokeAccessToken(auth, token);

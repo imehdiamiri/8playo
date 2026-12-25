@@ -9,12 +9,12 @@ mobile build or Expo update while web review is in progress.
 
 ## Web game decisions
 
-Use Guide A for all 19 games. Reuse the library cover, explain the action in
+Use Guide A for all 20 games. Reuse the library cover, explain the action in
 three verb-led steps, and show one primary action. Only games that can start
 solo offer the Solo / With friends switch. Starting solo skips the setup form.
 Keep the last two library entries Pass & Guess and Ten Tangle.
 
-Use the December 17 Game UI selections on web. Draw & Rush retains its
+Use the December 17 Game UI selections for the original 19 web games. Draw & Rush retains its
 current canvas and toolbar. The other 18 games use the new gameplay designs.
 Keep the two Reverse Singing takes in separate panels during mimic recording.
 Center the Sound Match dial above the pitch controls. Keep the Color Match
@@ -22,6 +22,10 @@ sample large and the submit action clear of the bottom track.
 Separate author choices from the Pass & Guess answer. In Ten Tangle support
 both dragging and adjacent arrow swaps, starting in roster order.
 Shared dialogs, alerts and general account screens await separate decisions.
+
+Finger Count supports 2–10 players on a shared touch surface, subject to
+device limits. Keep the callout, touch highlights, countdown and final
+count distinct. A person confirms the guess. No microphone is needed.
 
 - Keep a secret out of the document and accessibility tree until a deliberate
   hold. Hide on release, cancellation or focus loss. Keep all five language

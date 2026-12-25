@@ -29,11 +29,16 @@ interface ContextTags {
 const APP_VERSION =
   (process.env.EXPO_PUBLIC_APP_VERSION as string | undefined) ?? 'dev';
 
-// Coarse PII scrubber — drops anything that looks like an email/token/uuid.
+// Bound work before filtering. Drop entire URLs (including auth callback
+// parameters), local recordings, credential fields and account identifiers.
 function scrub(input: string): string {
   if (!input) return input;
-  return input
+  return String(input).slice(0, 4096)
+    .replace(/\b(?:https?|file|content|blob):[^\s)]+/gi, '[location]')
+    .replace(/\bbearer\s+[^\s,;]+/gi, '[credential]')
+    .replace(/\b(?:password|authorization|(?:refresh|access|id)[_-]?token|oobCode|api[_-]?key|code|nonce)\b["']?\s*[:=]\s*("[^"]*"|'[^']*'|[^\s,;&]+)/gi, '[credential]')
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]')
+    .replace(/\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/gi, '[id]')
     .replace(/\b[a-f0-9]{32,}\b/gi, '[token]')
     .replace(/\b[A-Za-z0-9-_]{40,}\b/g, '[token]')
     .slice(0, 1000);
@@ -84,17 +89,17 @@ export const Observability = {
   recordError(err: Error | unknown, tags: ContextTags & { severity?: Severity; source?: string } = {}): void {
     const severity = tags.severity ?? 'error';
     const message = scrub((err as Error)?.message || String(err));
-    const stack = scrub(((err as Error)?.stack || '').split('\n').slice(0, 12).join('\n'));
+    const stack = scrub(String((err as Error)?.stack || '').split('\n', 12).join('\n'));
 
     // eslint-disable-next-line no-console
-    console.error(`[obs:${severity}]`, message);
+    if (__DEV__) console.error(`[obs:${severity}]`, message);
 
     // Best-effort upload — never throw from the observability layer.
     // We only attempt the write when we have a real uid; anonymous writes
     // would just be rejected by the per-uid scoped rules.
     try {
       const uid = auth.currentUser?.uid;
-      if (!uid) return;
+      if (!uid || auth.currentUser?.isAnonymous) return;
       const node = push(ref(rtdb, `crashLogs/${uid}`));
       set(node, {
         message,
@@ -112,11 +117,12 @@ export const Observability = {
 
   recordEvent(name: string, tags: ContextTags = {}): void {
     try {
-      const uid = auth.currentUser?.uid || 'anon';
+      const uid = auth.currentUser?.uid;
+      if (!uid || auth.currentUser?.isAnonymous) return;
       const node = push(ref(rtdb, `telemetry`));
       set(node, {
         userId: uid,
-        event: name.slice(0, 64),
+        event: scrub(name).slice(0, 64),
         tags: sanitizeTags(tags),
         at: Date.now(),
       }).catch(() => {});
@@ -127,6 +133,7 @@ export const Observability = {
 function sanitizeTags(tags: ContextTags): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = {};
   for (const [k, v] of Object.entries(tags)) {
+    if (!/^[a-z][a-z0-9_]{0,48}$/i.test(k) || /uid|token|auth|email|password|secret|phone|name|message|context|invitation|roomcode/i.test(k)) continue;
     if (v === undefined || v === null) continue;
     if (typeof v === 'string') out[k] = scrub(v).slice(0, 200);
     else if (typeof v === 'number' || typeof v === 'boolean') out[k] = v;

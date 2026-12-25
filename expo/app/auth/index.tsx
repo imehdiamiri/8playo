@@ -25,6 +25,7 @@ import { openLegalPage } from '@/src/utils/openLegalPage';
 import { clearPendingGoogleRedirect } from '../../src/services/webGoogleAuth';
 import { AccountSparkles } from '@/src/components/WebAccountArt';
 import { BrandWordmark } from '@/src/components/BrandWordmark';
+import { brandAssets } from '@/src/content/brandAssets';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { isWeb } from '@/src/utils/platform';
 
@@ -44,6 +45,7 @@ export default function AuthScreen() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [recovery, setRecovery] = useState<'entry' | 'sent' | null>(null);
   const passwordRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   
   const {
@@ -51,6 +53,8 @@ export default function AuthScreen() {
     errorMessage,
     signIn,
     signUp,
+    requestPasswordReset,
+    clearError,
     signInWithApple,
     signInWithGoogle,
     signInAnonymously,
@@ -65,9 +69,14 @@ export default function AuthScreen() {
   const handleSubmit = () => {
     const trimmedUser = username.trim();
     const trimmedPass = password;
-    if (!trimmedUser || !trimmedPass || isBusy) return;
+    if (!trimmedUser || isBusy || recovery === 'sent') return;
 
     Keyboard.dismiss();
+    if (recovery) {
+      void requestPasswordReset(trimmedUser).then(ok => { if (ok) setRecovery('sent'); });
+      return;
+    }
+    if (!trimmedPass) return;
     if (isLogin) {
       signIn(trimmedUser, trimmedPass).catch(() => {});
     } else {
@@ -75,17 +84,27 @@ export default function AuthScreen() {
     }
   };
 
-  const disabled = !(isWeb ? username.trim() : username) || !password || isBusy;
+  const disabled = !username.trim() || (!recovery && !password) || isBusy;
+  const switchMode = (reset: boolean) => {
+    clearError();
+    setShowPassword(false);
+    setPassword('');
+    setRecovery(reset ? 'entry' : null);
+    setIsLogin(reset || !isLogin || !!recovery);
+  };
+  const forgot = isLogin && !recovery && (
+    <TouchableOpacity accessibilityRole="button" disabled={isBusy} testID="auth-forgot"
+      onPress={() => switchMode(true)} style={styles.forgotButton}>
+      <Text style={styles.forgotText}>Forgot password?</Text>
+    </TouchableOpacity>
+  );
   const modeToggle = (
-    <TouchableOpacity onPress={() => {
-      setShowPassword(false);
-      setIsLogin(!isLogin);
-    }} testID={isWeb ? 'auth-mode' : undefined} accessibilityRole="button" style={styles.toggleRow}>
-      <Text style={styles.toggleTextLeft}>
+    <TouchableOpacity onPress={() => switchMode(false)} disabled={isBusy} testID="auth-mode" accessibilityRole="button" style={styles.toggleRow}>
+      {!recovery && <Text style={styles.toggleTextLeft}>
         {isLogin ? (isWeb ? 'New to 8Playo?' : "Don't have an account?") : 'Already have an account?'}
-      </Text>
+      </Text>}
       <Text style={styles.toggleTextRight}>
-        {isWeb ? (isLogin ? 'Create an account' : 'Sign in') : (isLogin ? 'Sign Up' : 'Sign In')}
+        {recovery ? 'Back to sign in' : isWeb ? (isLogin ? 'Create an account' : 'Sign in') : (isLogin ? 'Sign Up' : 'Sign In')}
       </Text>
     </TouchableOpacity>
   );
@@ -113,16 +132,26 @@ export default function AuthScreen() {
                   <AccountSparkles />
                   <BrandWordmark height={compact ? 32 : 44} />
                 </View>
-                <Text style={[styles.webTitle, compact && { marginTop: 4, fontSize: 24 }]}>{isLogin ? 'Sign in to play' : 'Create your account'}</Text>
+                {!recovery && <Text style={[styles.webTitle, compact && { marginTop: 4, fontSize: 24 }]}>{isLogin ? 'Sign in to play' : 'Create your account'}</Text>}
               </> : <>
-              <Image source={require('@/assets/images/8playo-logo.png')} style={{ width: 220, height: 52 }} resizeMode="contain" />
-              <Text style={styles.appSubtitle}>
+              <Image source={brandAssets.logo} style={{ width: 220, height: 52 }} resizeMode="contain" />
+              {!recovery && <Text style={styles.appSubtitle}>
                 {Platform.OS === 'ios' ? 'Sign in for online play and friends.' : 'Sign in or create a free account to play.'}
-              </Text>
+              </Text>}
+              </>}
+              {recovery && <>
+                <Text style={styles.webTitle}>{recovery === 'sent' ? 'Check your inbox' : 'Reset your password'}</Text>
+                <Text testID="auth-recovery-info" accessibilityLiveRegion="polite" style={[styles.appSubtitle, { marginTop: 12 }]}>
+                  {recovery === 'sent'
+                    ? 'If this email is linked to an account, a reset link will arrive shortly. Check your spam folder too.'
+                    : Platform.OS === 'ios'
+                      ? 'Enter your sign-up email. For Google or Apple, use the matching sign-in button.'
+                      : 'Enter your sign-up email. For Google, use Continue with Google. For Apple, sign in on iOS.'}
+                </Text>
               </>}
             </View>
 
-            <View style={[styles.socialBlock, compact && { marginBottom: 12 }]}>
+            {!recovery && <View style={[styles.socialBlock, compact && { marginBottom: 12 }]}>
               {Platform.OS === 'ios' && (
                 <View pointerEvents={isBusy ? 'none' : 'auto'} style={isBusy && styles.primaryBtnDisabled}>
                   <AppleAuthentication.AppleAuthenticationButton
@@ -147,7 +176,7 @@ export default function AuthScreen() {
                 <Image source={require('@/assets/images/google-g.png')} style={styles.googleIcon} resizeMode="contain" accessible={false} />
                 <Text style={styles.googleBtnText}>Continue with Google</Text>
               </TouchableOpacity>
-            </View>
+            </View>}
             {errorMessage && (
               <View style={styles.errorRow} accessibilityRole="alert">
                 <Ionicons name="alert-circle" size={14} color={Colors.red} />
@@ -156,14 +185,14 @@ export default function AuthScreen() {
             )}
 
             {/* Divider */}
-            <View style={[styles.dividerRow, compact && { marginBottom: 12 }]}>
+            {!recovery && <View style={[styles.dividerRow, compact && { marginBottom: 12 }]}>
               <View style={styles.dividerLine} />
               <Text style={styles.dividerText}>{isWeb && isLogin ? 'or sign in with email' : 'or continue with email'}</Text>
               <View style={styles.dividerLine} />
-            </View>
+            </View>}
 
             {/* Form Card */}
-            <View style={!isWeb && styles.formCard}>
+            {recovery !== 'sent' && <View style={!isWeb && styles.formCard}>
               {!isWeb && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 24, overflow: 'hidden' }]}>
                 {Platform.OS === 'ios' && BlurView ? (
                   <BlurView tint="dark" intensity={40} style={StyleSheet.absoluteFill} />
@@ -174,27 +203,31 @@ export default function AuthScreen() {
 
               {/* Inputs */}
               <View style={isWeb ? styles.webInputs : styles.inputGroup}>
-                {isWeb && <Text style={styles.webLabel}>Username or email</Text>}
+                {isWeb && <Text style={styles.webLabel}>{recovery ? 'Email' : 'Username or email'}</Text>}
                 <View testID={isWeb ? 'account-input-username' : undefined} style={styles.inputRow}>
                   <Ionicons name="person-outline" size={18} color={isWeb ? '#B8BED3' : 'rgba(255,255,255,0.4)'} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
                     testID="auth-username"
-                    accessibilityLabel="Username or email"
+                    accessibilityLabel={recovery ? 'Email' : 'Username or email'}
                     selectionColor={Colors.blue}
-                    placeholder={isWeb ? 'Username or email address' : 'Username or email'}
+                    placeholder={recovery ? 'Your email address' : isWeb ? 'Username or email address' : 'Username or email'}
                     placeholderTextColor="#BDC2D2"
                     autoCapitalize="none"
                     autoCorrect={false}
-                    textContentType="username"
-                    autoComplete={isWeb ? 'username' : undefined}
-                    onSubmitEditing={isWeb ? () => passwordRef.current?.focus() : undefined}
+                    textContentType={recovery ? 'emailAddress' : 'username'}
+                    keyboardType={recovery ? 'email-address' : 'default'}
+                    autoComplete={recovery ? 'email' : isWeb ? 'username' : undefined}
+                    onSubmitEditing={recovery ? handleSubmit : () => passwordRef.current?.focus()}
                     value={username}
-                    onChangeText={setUsername}
-                    returnKeyType="next"
+                    onChangeText={value => { setUsername(value); if (errorMessage) clearError(); }}
+                    returnKeyType={recovery ? 'go' : 'next'}
                   />
                 </View>
-                {isWeb ? <Text style={[styles.webLabel, { marginTop: 12 }]}>Password</Text> : <View style={styles.inputDivider} />}
+                {!recovery && <>
+                {isWeb ? <View style={styles.passwordLabel}>
+                  <Text style={styles.webLabel}>Password</Text>{forgot}
+                </View> : <View style={styles.inputDivider} />}
                 <View testID={isWeb ? 'account-input-password' : undefined} style={styles.inputRow}>
                   <Ionicons name="lock-closed-outline" size={18} color={isWeb ? '#B8BED3' : 'rgba(255,255,255,0.4)'} style={styles.inputIcon} />
                   <TextInput
@@ -209,7 +242,7 @@ export default function AuthScreen() {
                     textContentType={isLogin ? 'password' : 'newPassword'}
                     autoComplete={isWeb ? (isLogin ? 'current-password' : 'new-password') : undefined}
                     value={password}
-                    onChangeText={setPassword}
+                    onChangeText={value => { setPassword(value); if (errorMessage) clearError(); }}
                     returnKeyType="go"
                     onSubmitEditing={handleSubmit}
                   />
@@ -222,7 +255,10 @@ export default function AuthScreen() {
                     <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={Colors.secondary} />
                   </TouchableOpacity>
                 </View>
+                </>}
               </View>
+              {!isWeb && forgot}
+              {!isLogin && <Text style={styles.recoveryHint}>Use an email if you want to reset your password later.</Text>}
 
               {/* Primary Action */}
               <TouchableOpacity
@@ -240,17 +276,17 @@ export default function AuthScreen() {
                   style={StyleSheet.absoluteFill}
                 />}
                 <Text style={styles.primaryBtnText}>
-                  {isWeb ? (isLogin ? 'Sign in' : 'Create account') : (isLogin ? 'Sign In' : 'Create Account')}
+                  {recovery ? 'Send reset link' : isWeb ? (isLogin ? 'Sign in' : 'Create account') : (isLogin ? 'Sign In' : 'Create Account')}
                 </Text>
                 {isWeb && <Ionicons name="arrow-forward" size={20} color="white" />}
               </TouchableOpacity>
 
               {/* Toggle */}
               {!isWeb && modeToggle}
-            </View>
-            {isWeb && modeToggle}
+            </View>}
+            {(isWeb || recovery === 'sent') && modeToggle}
 
-            {Platform.OS === 'ios' && (
+            {!recovery && Platform.OS === 'ios' && (
               <TouchableOpacity accessibilityRole="button" testID="play-as-guest"
                 style={styles.guestCTA} disabled={isBusy}
                 onPress={() => { Keyboard.dismiss(); setOpeningLocal(true); void signInAnonymously(); }}>
@@ -283,7 +319,7 @@ export default function AuthScreen() {
               )}
               <View style={styles.progressContainer}>
                 <ActivityIndicator size="large" color={Colors.white} />
-                <Text style={styles.busyText}>{isWeb && !isLogin ? 'Connecting…' : 'Signing in…'}</Text>
+                <Text style={styles.busyText}>{recovery ? 'Requesting a link…' : !isLogin ? 'Connecting…' : 'Signing in…'}</Text>
                 {Platform.OS === 'web' && (
                   <TouchableOpacity
                     testID="auth-cancel"
@@ -344,6 +380,10 @@ const styles = StyleSheet.create({
   webTitle: { color: 'white', fontFamily: 'Viral-Black', fontSize: 28, marginTop: 16, textAlign: 'center' },
   webInputs: { gap: 8, marginBottom: WebDesign.actionGap },
   webLabel: { color: 'white', fontSize: 14, fontWeight: '600', marginHorizontal: 4 },
+  passwordLabel: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginVertical: -4 },
+  forgotButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-end', paddingHorizontal: 4, ...(!isWeb && { marginTop: -12, marginBottom: 6 }) },
+  forgotText: { color: '#A0C8FF', fontSize: 14, fontWeight: '600' },
+  recoveryHint: { color: '#BCC4D8', fontSize: 13, lineHeight: 18, marginBottom: 14 },
   webLegalTarget: { minHeight: WebDesign.touchSize, justifyContent: 'center' },
   appIconWrapper: {
     width: 80,

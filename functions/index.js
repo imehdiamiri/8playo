@@ -420,6 +420,9 @@ exports.searchUsers = onCall({ cors: true }, async (request) => {
   const query = String(request.data?.query || '').trim().toLowerCase();
   if (query.length < 2) return { results: [] };
   if (query.length > 32) throw new HttpsError('invalid-argument', 'Search must be at most 32 characters.');
+  if ((await admin.database().ref(`users/${uid}/banned`).get()).exists()) {
+    throw new HttpsError('permission-denied', 'Social features are restricted for this account.');
+  }
 
   const snap = await admin
     .database()
@@ -434,6 +437,7 @@ exports.searchUsers = onCall({ cors: true }, async (request) => {
   snap.forEach((child) => {
     if (child.key === uid) return;
     const v = child.val() || {};
+    if (v.banned) return;
     if (typeof v.username !== 'string' || !v.username.trim()
         || /https?:|www\.|@|fuck|shit|bitch|nigg[ae]r?|faggot|kill yourself|کیر|جنده|کص|orospu|siktir/i.test(v.username.normalize('NFKC'))) return;
     candidates.push({
@@ -603,6 +607,13 @@ async function sendDeletionReceipt(email) {
 exports.deleteAccount = onCall({ cors: true, secrets: [receiptKey] }, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in required.');
+  // Admin SDK deletion bypasses Firebase's client-side recent-login check.
+  // A refreshed ID token has a new iat but keeps the original auth_time.
+  const signedInAt = request.auth.token?.auth_time;
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(signedInAt) || signedInAt > now + 60 || now - signedInAt > 600) {
+    throw new HttpsError('failed-precondition', 'Sign in again before deleting your account.', { reason: 'recent-login-required' });
+  }
   await rateLimit(uid, 'deleteAccount', 3, 24 * 60 * 60 * 1000);
 
   const db = admin.database();
@@ -617,16 +628,14 @@ exports.deleteAccount = onCall({ cors: true, secrets: [receiptKey] }, async (req
   }
   friendUpdates[`friendships/${uid}`] = null;
 
-  // 2. Cancel friend requests touching this user.
-  const reqsSnap = await db.ref('friendRequests').once('value');
-  if (reqsSnap.exists()) {
-    const reqs = reqsSnap.val() || {};
-    for (const [rid, r] of Object.entries(reqs)) {
-      if (r && (r.fromUserId === uid || r.toUserId === uid)) {
-        friendUpdates[`friendRequests/${rid}`] = null;
-      }
-    }
-  }
+  // 2. Only fetch this account's requests and diagnostics. The matching indexes
+  // are in database.rules.json. Legacy push keys work alongside current IDs.
+  await Promise.all([
+    ['friendRequests', 'fromUserId'], ['friendRequests', 'toUserId'], ['telemetry', 'userId'],
+  ].map(async ([collection, field]) => {
+    const matches = await db.ref(collection).orderByChild(field).equalTo(uid).get();
+    matches.forEach(row => { friendUpdates[`${collection}/${row.key}`] = null; });
+  }));
 
   // 3. Drop blockedUsers (both sides).
   friendUpdates[`blockedUsers/${uid}`] = null;

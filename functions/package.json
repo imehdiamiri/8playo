@@ -15,6 +15,8 @@
     "nodemailer": "^10.6.10"
   },
   "overrides": {
+    "firebase-functions-test": { "ts-deepmerge": "8.0.0" },
+    "uuid@9": "11.1.1",
     "@firebase/firestore": { "@grpc/grpc-js": "1.13.6" },
     "undici": "^6.29.1"
   },

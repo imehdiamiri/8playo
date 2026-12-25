@@ -38,21 +38,12 @@ import { useSettingsStore } from '@/src/store/useSettingsStore';
 import { stagePlayerName } from '@/src/store/profileStorage';
 import { Ionicons } from '@expo/vector-icons';
 import { BrandWordmark } from '@/src/components/BrandWordmark';
+import { brandAssets } from '@/src/content/brandAssets';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { isWeb } from '@/src/utils/platform';
 
 const PAGES = [0, 1, 2] as const;
 type PageIndex = 0 | 1 | 2;
-
-const ART_LOCAL = {
-  bored: require('@/assets/images/onboarding/onboarding-1.png'),
-  party: require('@/assets/images/onboarding/onboarding-2.png'),
-  portrait: require('@/assets/images/onboarding/onboarding-3.png'),
-  hero: require('@/assets/images/onboarding/onboarding-4.png'),
-} as const;
-
-export const BRAND_LOGO_URL = null; // kept for compat, logo is now text-based
-export const BRAND_HERO_URL = require('@/assets/images/onboarding/onboarding-4.png');
 
 type PageTheme = {
   accent: string;
@@ -60,7 +51,7 @@ type PageTheme = {
   eyebrow: string;
   title: string;
   subtitle: string;
-  art: any;
+  art?: number;
 };
 
 const THEMES: PageTheme[] = [
@@ -70,7 +61,7 @@ const THEMES: PageTheme[] = [
     eyebrow: 'THE SILENCE IS REAL',
     title: 'Hangouts going\nflat already?',
     subtitle: "Phones dead. Vibes deader. We've all been there.",
-    art: ART_LOCAL.bored,
+    art: brandAssets.bored,
   },
   {
     accent: Colors.green,
@@ -78,7 +69,7 @@ const THEMES: PageTheme[] = [
     eyebrow: 'ENTER 8PLAYO',
     title: "We came to\nblow up\nthe room",
     subtitle: 'Quick, loud party games — ready in seconds.',
-    art: ART_LOCAL.party,
+    art: brandAssets.party,
   },
   {
     accent: Colors.blue,
@@ -86,7 +77,6 @@ const THEMES: PageTheme[] = [
     eyebrow: "WHAT'S YOUR NAME?",
     title: 'Pick a nickname',
     subtitle: 'Use a nickname for local games or leave this blank.',
-    art: ART_LOCAL.portrait,
   },
 
 ];
@@ -238,7 +228,7 @@ export default function OnboardingScreen() {
           ) : (
             <View key={i} style={[styles.page, { width, paddingTop: insets.top + 16 }]}>
               <View style={styles.brandRow}>
-                  <Image source={require('@/assets/images/8playo-logo.png')} style={styles.brandLogo} resizeMode="contain" />
+                  <Image source={brandAssets.logo} style={styles.brandLogo} resizeMode="contain" />
                 </View>
 
                 <View style={[styles.stageContainer, i === 2 && keyboardVisible && { flex: 0, minHeight: 160 }]}>

@@ -178,9 +178,11 @@ export const useFriendsStore = create<FriendsState>()(
               .map(r => ({ id: r.id, username: publicPlayerName(r.username, r.id) })),
             isSearching: false,
           });
-        } catch {
+        } catch (error) {
           if (active(uid, session) && token === latestSearch) {
-            set({ isSearching: false, searchError: 'Search unavailable. Try again in a moment.' });
+            set({ isSearching: false, searchError: (error as { code?: string })?.code === 'functions/permission-denied'
+              ? 'Online friends are restricted for this account. Contact support if this looks wrong.'
+              : 'Search unavailable. Try again in a moment.' });
           }
         }
       },

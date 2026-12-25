@@ -157,6 +157,31 @@ describe('Security regression: account and event boundaries', () => {
     expect(Object.values(reports)[0]).toMatchObject({ status: 'pending', reason: 'spam', targetUid: 'beta' });
   });
 
+  test('a moderation restriction follows the account after sign-in, without blocking private access', async () => {
+    const db = admin.database();
+    const user = testEnvObj.authenticatedContext('restricted').database();
+    const other = testEnvObj.authenticatedContext('other').database();
+    await db.ref('users/restricted').set({ username: 'Robin', usernameLower: 'robin', banned: { at: Date.now() } });
+    await db.ref('rooms/124567').set({ hostId: 'other', status: 'waiting' });
+    const request = { fromUserId: 'restricted', toUserId: 'other', status: 'pending', createdAt: Date.now() };
+    const seat = { id: 'restricted', displayName: 'Robin' };
+    const search = testEnv.wrap(functions.searchUsers);
+    const lookup = { auth: { uid: 'other' }, data: { query: 'ro' } };
+    await assertSucceeds(user.ref('users/restricted').once('value'));
+    await assertFails(user.ref('users/restricted/banned').remove());
+    await expect(search({ auth: { uid: 'restricted' }, data: { query: 'ro' } })).rejects.toMatchObject({ code: 'permission-denied' });
+    expect((await search(lookup)).results).toHaveLength(0);
+    await assertFails(user.ref('friendRequests/link').set(request));
+    await assertFails(other.ref('friendRequests/link').set({ ...request, fromUserId: 'other', toUserId: 'restricted' }));
+    await assertFails(user.ref('rooms/124567/players/restricted').set(seat));
+    await assertFails(user.ref('rooms/555555').set({ hostId: 'restricted' }));
+    await assertFails(user.ref('sessions/party').set({ hostId: 'restricted' }));
+    await db.ref('users/restricted/banned').remove();
+    expect((await search(lookup)).results[0].username).toBe('Robin');
+    await assertSucceeds(user.ref('friendRequests/link').set(request));
+    await assertSucceeds(user.ref('rooms/124567/players/restricted').set(seat));
+  });
+
   test('clients cannot delete server wallet, receipts, invite markers or the user root', async () => {
     const uid = 'security_owner';
     const protectedFields = {
@@ -781,10 +806,40 @@ describe('Account Deletion Ownership-Safe Cleanup', () => {
     sendMail.mockReset();
     jest.spyOn(require('nodemailer'), 'createTransport').mockReturnValue({ sendMail });
   });
+  const recent = uid => ({ uid, token: { auth_time: Math.floor(Date.now() / 1000) } });
   const remove = () => testEnv.wrap(functions.deleteAccount)({
-    auth: { uid: 'receipt_owner' }, data: { email: 'injected@example.com' },
+    auth: recent('receipt_owner'), data: { email: 'injected@example.com' },
   });
   const verified = { email: 'owner@example.com', emailVerified: true };
+
+  test('deletion removes only this user’s incoming/outgoing requests and telemetry', async () => {
+    const db = admin.database();
+    await db.ref('friendRequests').set({
+      one: { fromUserId: 'receipt_owner', toUserId: 'other' },
+      two: { fromUserId: 'other', toUserId: 'receipt_owner' },
+      three: { fromUserId: 'other', toUserId: 'third' },
+    });
+    await db.ref('users/receipt_owner/banned').set({ at: Date.now() });
+    await db.ref('telemetry').set({ a: { userId: 'other' }, b: { userId: 'receipt_owner' } });
+    await remove();
+    expect((await db.ref('friendRequests').get()).val()).toEqual({ three: { fromUserId: 'other', toUserId: 'third' } });
+    expect((await db.ref('telemetry').get()).val()).toEqual({ a: { userId: 'other' } });
+    expect((await db.ref('users/receipt_owner').get()).exists()).toBe(false);
+  });
+
+  test.each([undefined, -601, 3600, 'invalid'])('rejects missing or stale login (%s) before changing data', async delta => {
+    const uid = 'older_session';
+    const profile = admin.database().ref('users/' + uid);
+    await profile.set({ username: 'Keep' });
+    const now = Math.floor(Date.now() / 1000);
+    const auth_time = typeof delta === 'number' ? now + delta : delta;
+    await expect(testEnv.wrap(functions.deleteAccount)({
+      auth: { uid, token: { auth_time, iat: now } }, data: { auth_time: now },
+    })).rejects.toMatchObject({ code: 'failed-precondition', details: { reason: 'recent-login-required' } });
+    expect((await profile.once('value')).val()).toEqual({ username: 'Keep' });
+    expect(admin.auth().deleteUser).not.toHaveBeenCalled();
+    expect(sendMail).not.toHaveBeenCalled();
+  });
 
   test('sends only to the verified owner after deletion', async () => {
     admin.auth().getUser.mockResolvedValueOnce(verified);
@@ -818,7 +873,7 @@ describe('Account Deletion Ownership-Safe Cleanup', () => {
   test('Firestore failure keeps authentication available for a deletion retry', async () => {
     admin.firestore().recursiveDelete.mockRejectedValueOnce(new Error('Firestore unavailable'));
     const wrappedDelete = testEnv.wrap(functions.deleteAccount);
-    await expect(wrappedDelete({ data: {}, auth: { uid: 'deletion_retry' } })).rejects.toThrow('Firestore unavailable');
+    await expect(wrappedDelete({ data: {}, auth: recent('deletion_retry') })).rejects.toThrow('Firestore unavailable');
     expect(admin.auth().deleteUser).not.toHaveBeenCalled();
   });
 
@@ -830,7 +885,7 @@ describe('Account Deletion Ownership-Safe Cleanup', () => {
     await admin.database().ref('inviteCodes/DELCODE').set(uid);
 
     const wrappedDelete = testEnv.wrap(functions.deleteAccount);
-    await wrappedDelete({ data: {}, auth: { uid } });
+    await wrappedDelete({ data: {}, auth: recent(uid) });
 
     const userSnap = await admin.database().ref(`users/${uid}`).once('value');
     expect(userSnap.exists()).toBe(false);
@@ -850,7 +905,7 @@ describe('Account Deletion Ownership-Safe Cleanup', () => {
     await admin.database().ref('inviteCodes/CONFLICT').set(legitimateOwner);
 
     const wrappedDelete = testEnv.wrap(functions.deleteAccount);
-    await wrappedDelete({ data: {}, auth: { uid: deletingUid } });
+    await wrappedDelete({ data: {}, auth: recent(deletingUid) });
 
     // deletingUid user node is removed
     const userSnap = await admin.database().ref(`users/${deletingUid}`).once('value');

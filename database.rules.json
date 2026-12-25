@@ -42,7 +42,7 @@
         ".read":  "auth != null && auth.uid == $uid",
         "$friendUid": {
           ".write": "auth != null && (auth.uid == $uid || auth.uid == $friendUid) && (!newData.exists() || (!root.child('blockedUsers').child($uid).hasChild($friendUid) && !root.child('blockedUsers').child($friendUid).hasChild($uid) && newData.parent().parent().parent().child('friendRequests').child(newData.child('requestId').val()).child('status').val() == 'accepted' && newData.parent().parent().parent().child('friendRequests').child(newData.child('requestId').val()).child('toUserId').val() == auth.uid && ((newData.parent().parent().parent().child('friendRequests').child(newData.child('requestId').val()).child('fromUserId').val() == $uid && auth.uid == $friendUid) || (newData.parent().parent().parent().child('friendRequests').child(newData.child('requestId').val()).child('fromUserId').val() == $friendUid && auth.uid == $uid))))",
-          ".validate": "newData.hasChildren(['requestId', 'since', 'status'])",
+          ".validate": "newData.hasChildren(['requestId', 'since', 'status']) && !root.child('users').child($uid).child('banned').exists() && !root.child('users').child($friendUid).child('banned').exists()",
           "requestId": { ".validate": "newData.isString() && newData.val().length <= 128" },
           "since": { ".validate": "newData.isNumber()" },
           "status": { ".validate": "newData.val() == 'active'" },
@@ -57,7 +57,7 @@
       "$rid": {
         ".read":  "auth != null && (data.child('toUserId').val() == auth.uid || data.child('fromUserId').val() == auth.uid)",
         ".write": "auth != null && ((!newData.exists() && (data.child('fromUserId').val() == auth.uid || data.child('toUserId').val() == auth.uid)) || (newData.exists() && !root.child('blockedUsers').child(newData.child('toUserId').val()).hasChild(newData.child('fromUserId').val()) && !root.child('blockedUsers').child(newData.child('fromUserId').val()).hasChild(newData.child('toUserId').val()) && ((!data.exists() && !root.child('friendships').child(auth.uid).hasChild(newData.child('toUserId').val()) && root.child('friendRequests').child(auth.uid + ':' + newData.child('toUserId').val()).child('status').val() != 'pending' && root.child('friendRequests').child(newData.child('toUserId').val() + ':' + auth.uid).child('status').val() != 'pending' && newData.child('fromUserId').val() == auth.uid && newData.child('toUserId').val() != auth.uid && newData.child('status').val() == 'pending') || (data.child('toUserId').val() == auth.uid && data.child('status').val() == 'pending' && (newData.child('status').val() == 'accepted' || newData.child('status').val() == 'declined')))))",
-        ".validate": "newData.hasChildren(['fromUserId', 'toUserId', 'status', 'createdAt'])",
+        ".validate": "newData.hasChildren(['fromUserId', 'toUserId', 'status', 'createdAt']) && !root.child('users').child(newData.child('fromUserId').val()).child('banned').exists() && !root.child('users').child(newData.child('toUserId').val()).child('banned').exists()",
         "fromUserId": { ".validate": "newData.isString() && newData.val().length <= 128 && (!data.exists() || newData.val() == data.val())" },
         "toUserId":   { ".validate": "newData.isString() && newData.val().length <= 128 && (!data.exists() || newData.val() == data.val())" },
         "status":     { ".validate": "newData.val() == 'pending' || newData.val() == 'accepted' || newData.val() == 'declined'" },
@@ -69,7 +69,7 @@
     "rooms": {
       "$code": {
         ".read":  "auth != null && data.child('players').hasChild(auth.uid)",
-        ".write": "auth != null && ((!data.exists() && newData.child('hostId').val() == auth.uid) || (data.exists() && data.child('hostId').val() == auth.uid && data.child('players').hasChild(auth.uid)) || (data.exists() && newData.child('hostId').val() == auth.uid && data.child('players').hasChild(auth.uid) && !data.child('players').hasChild(data.child('hostId').val())))",
+        ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && ((!data.exists() && newData.child('hostId').val() == auth.uid) || (data.exists() && data.child('hostId').val() == auth.uid && data.child('players').hasChild(auth.uid)) || (data.exists() && newData.child('hostId').val() == auth.uid && data.child('players').hasChild(auth.uid) && !data.child('players').hasChild(data.child('hostId').val())))",
         ".validate": "$code.matches(/^[0-9]{6}$/)",
 
         "roomCode":       { ".validate": "newData.isString()" },
@@ -78,13 +78,13 @@
         "status":         { ".validate": "newData.isString() && (newData.val() == 'waiting' || newData.val() == 'playing' || newData.val() == 'closed')" },
         "createdAt":      { ".validate": "newData.isNumber()" },
         "lastActivityAt": {
-          ".write": "auth != null && (data.parent().child('players').hasChild(auth.uid) || (!data.exists() && newData.parent().child('hostId').val() == auth.uid))",
+          ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && (data.parent().child('players').hasChild(auth.uid) || (!data.exists() && newData.parent().child('hostId').val() == auth.uid))",
           ".validate": "newData.isNumber()"
         },
 
         "players": {
           "$pid": {
-            ".write": "auth != null && ((auth.uid == $pid && ((!data.exists() && data.parent().parent().exists() && data.parent().parent().child('status').val() == 'waiting' && !root.child('blockedUsers').child(auth.uid).hasChild(data.parent().parent().child('hostId').val()) && !root.child('blockedUsers').child(data.parent().parent().child('hostId').val()).hasChild(auth.uid)) || data.exists())) || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))",
+            ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && ((auth.uid == $pid && ((!data.exists() && data.parent().parent().exists() && data.parent().parent().child('status').val() == 'waiting' && !root.child('blockedUsers').child(auth.uid).hasChild(data.parent().parent().child('hostId').val()) && !root.child('blockedUsers').child(data.parent().parent().child('hostId').val()).hasChild(auth.uid)) || data.exists())) || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))",
             ".validate": "newData.hasChildren(['id','displayName']) || !newData.exists()",
             "id":          { ".validate": "newData.val() == $pid" },
             "displayName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32 && !newData.val().toLowerCase().matches(/.*(https?:|www[.]|@|fuck|shit|bitch|nigg[ae]r?|faggot|kill yourself|کیر|جنده|کص|orospu|siktir).*/)" },
@@ -95,7 +95,7 @@
         },
 
         "gameState": {
-          ".write": "auth != null && data.parent().child('hostId').val() == auth.uid && data.parent().child('players').hasChild(auth.uid)",
+          ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && data.parent().child('hostId').val() == auth.uid && data.parent().child('players').hasChild(auth.uid)",
           "version":       { ".validate": "newData.isNumber() && (!data.exists() || newData.val() >= data.val())" },
           "phase":         { ".validate": "newData.isString() && newData.val().length <= 32" },
           "lastUpdatedAt": { ".validate": "newData.isNumber()" },
@@ -113,7 +113,7 @@
           // Watermark of action keys the host has drained, so a freshly
           // promoted host doesn't replay them. Host-only writes; values are
           // numeric server timestamps.
-          ".write": "auth != null && data.parent().child('hostId').val() == auth.uid && data.parent().child('players').hasChild(auth.uid)",
+          ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && data.parent().child('hostId').val() == auth.uid && data.parent().child('players').hasChild(auth.uid)",
           "$actionKey": {
             ".validate": "newData.isNumber()"
           }
@@ -122,7 +122,7 @@
         "actions": {
           ".read": "auth != null && data.parent().child('players').hasChild(auth.uid)",
           "$actionKey": {
-            ".write": "auth != null && ((!newData.exists() && (data.child('playerId').val() == auth.uid || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))) || (newData.exists() && data.parent().parent().child('players').hasChild(auth.uid) && ((!data.exists() && newData.child('playerId').val() == auth.uid && newData.child('type').isString() && newData.child('type').val().length <= 64) || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))))",
+            ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && ((!newData.exists() && (data.child('playerId').val() == auth.uid || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))) || (newData.exists() && data.parent().parent().child('players').hasChild(auth.uid) && ((!data.exists() && newData.child('playerId').val() == auth.uid && newData.child('type').isString() && newData.child('type').val().length <= 64) || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))))",
             "playerId": { ".validate": "newData.val() == auth.uid" },
             "type":     { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64" },
             "ts":       { ".validate": "newData.isNumber()" }
@@ -131,7 +131,7 @@
 
         "presence": {
           "$pid": {
-            ".write": "auth != null && ((auth.uid == $pid && data.parent().parent().child('players').hasChild(auth.uid)) || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))",
+            ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && ((auth.uid == $pid && data.parent().parent().child('players').hasChild(auth.uid)) || (data.parent().parent().child('hostId').val() == auth.uid && data.parent().parent().child('players').hasChild(auth.uid)))",
             ".validate": "newData.hasChildren(['online', 'lastSeen'])",
             "online":   { ".validate": "newData.isBoolean()" },
             "lastSeen": { ".validate": "newData.isNumber()" },
@@ -144,7 +144,7 @@
     "sessions": {
       "$sid": {
         ".read":  "auth != null && data.child('players').hasChild(auth.uid)",
-        ".write": "auth != null && ((!data.exists() && newData.child('hostId').val() == auth.uid) || (data.exists() && data.child('hostId').val() == auth.uid && data.child('players').hasChild(auth.uid)))",
+        ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && ((!data.exists() && newData.child('hostId').val() == auth.uid) || (data.exists() && data.child('hostId').val() == auth.uid && data.child('players').hasChild(auth.uid)))",
         ".validate": "newData.hasChild('hostId')",
 
         "hostId":    { ".validate": "newData.isString()" },
@@ -155,7 +155,7 @@
         "players": {
           "$pid": {
             // Host membership management is granted at the session root.
-            ".write": "auth != null && auth.uid == $pid && data.exists()",
+            ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && auth.uid == $pid && data.exists()",
             ".validate": "newData.hasChildren(['id','displayName']) || !newData.exists()",
             "id":          { ".validate": "newData.val() == $pid" },
             "displayName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32" }
@@ -163,13 +163,14 @@
         },
 
         "state": {
-          ".write": "auth != null && data.parent().child('hostId').val() == auth.uid && data.parent().child('players').hasChild(auth.uid)",
+          ".write": "auth != null && (!newData.exists() || !root.child('users').child(auth.uid).child('banned').exists()) && data.parent().child('hostId').val() == auth.uid && data.parent().child('players').hasChild(auth.uid)",
           ".validate": "!newData.isString() || newData.val().length <= 16384"
         }
       }
     },
 
     "telemetry": {
+      ".indexOn": ["userId"],
       ".read": false,
       "$eid": {
         ".write": "auth != null && !data.exists() && newData.child('userId').val() == auth.uid",

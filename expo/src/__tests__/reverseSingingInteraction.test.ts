@@ -146,11 +146,13 @@ test('source playback remains available while the mimic is being processed', asy
 test('a playback failure is visible and the same button can be retried', async () => {
   await record(1);
   mockContext.createBufferSource.mockImplementationOnce(() => {
-    throw new Error('Audio output temporarily unavailable');
+    throw new Error('Audio output temporarily unavailable: file:///private/voice.wav');
   });
   await press('p1-play-reverse');
   expect(button('mic-error')).toBeDefined();
-  expect(JSON.stringify(screen.toJSON())).toContain('Audio output temporarily unavailable');
+  const message = JSON.stringify(button('mic-error').findByType('Text').props.children);
+  expect(message).toContain('Could not play this recording. Tap Play to try again.');
+  expect(message).not.toContain('file:///private/voice.wav');
   await press('p1-play-reverse');
   expect(screen.root.findAllByProps({ testID: 'reverse-singing-mic-error' })).toHaveLength(0);
   expect(mockSources.at(-1).start).toHaveBeenCalled();

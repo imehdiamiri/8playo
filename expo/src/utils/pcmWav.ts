@@ -17,3 +17,22 @@ export function pcm16ToWav(chunks: Uint8Array[], sampleRate: number, channels: n
   for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.length; }
   return result;
 }
+
+/** Only for the canonical 44-byte PCM16 header written above. Call after saving the original. */
+export function reversePcmFramesInPlace(wav: Uint8Array, channels: number): void {
+  if (!Number.isInteger(channels) || channels < 1 || wav.length <= 44 || (wav.length - 44) % (2 * channels)) {
+    throw new Error('Incomplete PCM frames');
+  }
+  const frames = new Uint16Array(wav.buffer, wav.byteOffset + 44, (wav.length - 44) / 2);
+  if (channels === 1) {
+    frames.reverse();
+    return;
+  }
+  for (let i = 0, j = frames.length - channels; i < j; i += channels, j -= channels) {
+    for (let c = 0; c < channels; c++) {
+      const sample = frames[i + c];
+      frames[i + c] = frames[j + c];
+      frames[j + c] = sample;
+    }
+  }
+}

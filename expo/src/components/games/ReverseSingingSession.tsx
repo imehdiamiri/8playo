@@ -14,13 +14,11 @@ import { shareRecording } from '@/src/utils/shareRecording';
 import { isWeb } from '@/src/utils/platform';
 import { AudioManager } from '@/src/services/AudioManager';
 import { WebAudioRecorder, isWebMediaRecorderSupported, revokeWebAudioUrl } from '@/src/utils/browserMediaAdapter';
-import { slowVoiceWav } from '@/src/utils/slowVoiceWav';
+import type { NativeVoiceTake } from '@/src/services/NativeVoiceTake';
 import { canStartReverseTake } from '@/src/utils/reverseSingingFlow';
 
 // Platform-safe imports
 let Audio: any = null;
-let FileSystem: any = null;
-let FileSystemEncoding: any = { Base64: 'base64', UTF8: 'utf8' };
 let Sharing: any = null;
 
 if (Platform.OS !== 'web') {
@@ -28,22 +26,6 @@ if (Platform.OS !== 'web') {
     const av = require('@/src/services/GameAudio');
     Audio = av.Audio;
   } catch {}
-  try {
-    // SDK 54+: legacy API path for readAsStringAsync/writeAsStringAsync/getInfoAsync
-    const fs = require('expo-file-system/legacy');
-    FileSystem = fs;
-    if (fs.EncodingType) {
-      FileSystemEncoding = fs.EncodingType;
-    }
-  } catch {
-    try {
-      const fs = require('expo-file-system');
-      FileSystem = fs;
-      if (fs.EncodingType) {
-        FileSystemEncoding = fs.EncodingType;
-      }
-    } catch {}
-  }
   try { Sharing = require('expo-sharing'); } catch {}
 }
 
@@ -52,181 +34,12 @@ interface Props {
 }
 
 const MAX_RECORD_SECONDS = 60;
-const WAVEFORM_BARS = [7, 40, 16, 13, 10, 18, 38, 14, 42, 16, 8, 21, 32, 44, 17, 9, 19, 12, 25, 34, 42, 27, 9, 22, 14, 17, 32, 39, 20, 10];
 
-// ─── Audio Reversal (Pure JS, no WebView) ─────────────────
-
-/**
- * Reverses audio data from a recorded file and outputs a WAV.
- * Supports WAV (RIFF/WAVE), CAF (iOS), and raw PCM fallback.
- * Uses native Hermes atob/btoa for performance.
- */
-async function reverseAudioFile(inputUri: string): Promise<{ uri: string | null; error?: string }> {
-  if (!FileSystem) return { uri: null, error: 'FileSystem not available' };
-
+async function restoreAudioMode() {
   try {
-    // 1. Read file as base64
-    const b64 = await FileSystem.readAsStringAsync(inputUri, {
-      encoding: FileSystemEncoding.Base64,
-    });
-    if (!b64 || b64.length < 100) return { uri: null, error: `File too small (${b64?.length || 0} chars)` };
-
-    // 2. Decode base64 → bytes
-    const raw = atob(b64);
-    const len = raw.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) bytes[i] = raw.charCodeAt(i);
-
-    // 3. Detect format and locate PCM data
-    const magic = len > 4 ? String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) : '';
-    const wavId = len > 12 ? String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]) : '';
-
-    let dataStart = 0;
-    let dataLen = 0;
-    let sampleRate = 44100;
-    let channels = 1;
-    let bitDepth = 16;
-    let format = 'raw';
-
-    if (magic === 'RIFF' && wavId === 'WAVE') {
-      // ── WAV ──
-      format = 'wav';
-      let off = 12;
-      while (off < len - 8) {
-        const id = String.fromCharCode(bytes[off], bytes[off+1], bytes[off+2], bytes[off+3]);
-        const sz = (bytes[off+4] | (bytes[off+5] << 8) | (bytes[off+6] << 16) | (bytes[off+7] << 24)) >>> 0;
-        if (id === 'fmt ' && sz >= 16) {
-          channels = bytes[off+10] | (bytes[off+11] << 8);
-          sampleRate = (bytes[off+12] | (bytes[off+13] << 8) | (bytes[off+14] << 16) | (bytes[off+15] << 24)) >>> 0;
-          bitDepth = bytes[off+22] | (bytes[off+23] << 8);
-        } else if (id === 'data') {
-          dataStart = off + 8;
-          dataLen = Math.min(sz, len - dataStart);
-          break;
-        }
-        off += 8 + sz + (sz % 2);
-        if (off <= 12) break;
-      }
-    } else if (magic === 'caff') {
-      // ── CAF (iOS) ──
-      format = 'caf';
-      let off = 8;
-      while (off < len - 12) {
-        const id = String.fromCharCode(bytes[off], bytes[off+1], bytes[off+2], bytes[off+3]);
-        const szHi = ((bytes[off+4] << 24) | (bytes[off+5] << 16) | (bytes[off+6] << 8) | bytes[off+7]) >>> 0;
-        const szLo = ((bytes[off+8] << 24) | (bytes[off+9] << 16) | (bytes[off+10] << 8) | bytes[off+11]) >>> 0;
-        const isInf = szHi === 0xFFFFFFFF && szLo === 0xFFFFFFFF;
-        const chunkLen = isInf ? (len - off - 12) : szLo;
-
-        if (id === 'desc' && chunkLen >= 32) {
-          const d = off + 12;
-          // CAF Audio Description: sampleRate(f64) formatID(4) formatFlags(4) bytesPerPacket(4) framesPerPacket(4) channelsPerFrame(4) bitsPerChannel(4)
-          try {
-            const buf = new ArrayBuffer(8);
-            const dv = new DataView(buf);
-            for (let i = 0; i < 8; i++) dv.setUint8(i, bytes[d + i]);
-            sampleRate = Math.round(dv.getFloat64(0, false));
-          } catch {}
-          // channelsPerFrame at offset 24, bitsPerChannel at offset 28
-          channels = ((bytes[d+24] << 24) | (bytes[d+25] << 16) | (bytes[d+26] << 8) | bytes[d+27]) >>> 0;
-          bitDepth = ((bytes[d+28] << 24) | (bytes[d+29] << 16) | (bytes[d+30] << 8) | bytes[d+31]) >>> 0;
-        } else if (id === 'data') {
-          dataStart = off + 12 + 4; // +4 for editCount
-          dataLen = isInf ? (len - dataStart) : Math.max(0, chunkLen - 4);
-          dataLen = Math.min(dataLen, len - dataStart);
-          break;
-        }
-        off += 12 + chunkLen;
-        if (chunkLen <= 0 && !isInf) break;
-      }
-    }
-
-    // Raw PCM fallback: if we couldn't find data in any known format,
-    // just skip the first 44 bytes (likely a header) and treat rest as PCM
-    if (dataLen <= 0) {
-      format = 'raw-fallback';
-      dataStart = Math.min(44, len);
-      dataLen = len - dataStart;
-      sampleRate = 44100;
-      channels = 1;
-      bitDepth = 16;
-    }
-
-    // 4. Sanity
-    if (channels <= 0) channels = 1;
-    if (bitDepth <= 0) bitDepth = 16;
-    if (sampleRate <= 0) sampleRate = 44100;
-    const blockAlign = channels * (bitDepth / 8);
-    if (blockAlign <= 0 || dataLen <= 0 || dataStart >= len) {
-      return { uri: null, error: `Bad audio: fmt=${format} magic=${magic} dataStart=${dataStart} dataLen=${dataLen} len=${len}` };
-    }
-    dataLen = Math.min(dataLen, len - dataStart);
-
-    const rawSize = Math.floor(dataLen / blockAlign) * blockAlign;
-    const numSamples = Math.floor(rawSize / blockAlign);
-    if (numSamples <= 0) {
-      return { uri: null, error: `No samples: fmt=${format} rawSize=${rawSize} blockAlign=${blockAlign}` };
-    }
-
-    // 5. Build reversed WAV
-    const outLen = 44 + rawSize;
-    const out = new Uint8Array(outLen);
-
-    // WAV header
-    const s = (o: number, str: string) => { for (let i = 0; i < str.length; i++) out[o+i] = str.charCodeAt(i); };
-    const u16 = (o: number, v: number) => { out[o] = v & 0xFF; out[o+1] = (v >> 8) & 0xFF; };
-    const u32 = (o: number, v: number) => { out[o] = v & 0xFF; out[o+1] = (v >> 8) & 0xFF; out[o+2] = (v >> 16) & 0xFF; out[o+3] = (v >> 24) & 0xFF; };
-
-    s(0, 'RIFF');
-    u32(4, 36 + rawSize);
-    s(8, 'WAVE');
-    s(12, 'fmt ');
-    u32(16, 16);
-    u16(20, 1); // PCM
-    u16(22, channels);
-    u32(24, sampleRate);
-    u32(28, sampleRate * blockAlign);
-    u16(32, blockAlign);
-    u16(34, bitDepth);
-    s(36, 'data');
-    u32(40, rawSize);
-
-    // Reverse samples
-    for (let i = 0; i < numSamples; i++) {
-      const src = dataStart + i * blockAlign;
-      const dst = 44 + (numSamples - 1 - i) * blockAlign;
-      for (let b = 0; b < blockAlign; b++) {
-        out[dst + b] = bytes[src + b];
-      }
-    }
-
-    // 6. Encode to base64 (chunked — CHUNK must be multiple of 3 to avoid padding in middle!)
-    let outB64 = '';
-    const CHUNK = 24576; // 3 × 8192 — ensures no '=' padding between chunks
-    for (let i = 0; i < outLen; i += CHUNK) {
-      let bin = '';
-      const end = Math.min(i + CHUNK, outLen);
-      for (let j = i; j < end; j++) bin += String.fromCharCode(out[j]);
-      outB64 += btoa(bin);
-    }
-
-    // 7. Write output
-    const outputUri = inputUri.replace(/\.[^.]+$/, '_reversed.wav');
-    await FileSystem.writeAsStringAsync(outputUri, outB64, {
-      encoding: FileSystemEncoding.Base64,
-    });
-
-    // 8. Verify
-    const info = await FileSystem.getInfoAsync(outputUri);
-    if (!info.exists) return { uri: null, error: 'Output file not found after write' };
-    return { uri: outputUri };
-
-  } catch (err: any) {
-    return { uri: null, error: err?.message || String(err) };
-  }
+    await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true, playThroughEarpieceAndroid: false });
+  } catch { /* Playback also requests the speaker route before starting. */ }
 }
-
-
 // ─── Component ───────────────────────────────────────────
 
 export function ReverseSingingSession({ session }: Props) {
@@ -258,6 +71,14 @@ export function ReverseSingingSession({ session }: Props) {
   const soundRef = useRef<any>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
+  const takes = useRef<Partial<Record<1 | 2, NativeVoiceTake>>>({});
+  function releaseTakes(from: 1 | 2 = 1) {
+    for (const player of [1, 2] as const) {
+      if (player < from) continue;
+      takes.current[player]?.dispose();
+      delete takes.current[player];
+    }
+  }
   const p1RecRef = useRef<any>(null);
   const p2RecRef = useRef<any>(null);
   const webRecorderRef = useRef<WebAudioRecorder | null>(null);
@@ -315,6 +136,7 @@ export function ReverseSingingSession({ session }: Props) {
       setShareOpen(false);
       setTrack(null); setWaves({});
       revokeAllTrackedUrls();
+      releaseTakes();
       webRecorderRef.current?.revokeAllCreatedUrls();
       setP1Uri(null); setP1ReversedUri(null); setP1Duration(0);
       setP2Uri(null); setP2ReversedUri(null); setP2Duration(0);
@@ -323,44 +145,18 @@ export function ReverseSingingSession({ session }: Props) {
     } finally { captureOperation.current = false; setCaptureBusy(false); }
   }
 
-  // ── Request mic permission ──
+  // Stop at the deadline even if a busy frame delayed the visible counter.
   useEffect(() => {
-    if (isWeb) return;
-    if (!Audio) return;
-    (async () => {
-      const { granted } = await Audio.requestPermissionsAsync();
-      if (!granted) {
-        Alert.alert('Microphone Access Needed', 'Please enable microphone access in Settings.');
-      }
-    })();
-  }, []);
-
-  // ── Recording timer ──
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (p1Recording) {
-      interval = setInterval(() => {
-        setP1Duration(prev => {
-          if (prev >= MAX_RECORD_SECONDS) { stopRecording(1); return prev; }
-          return prev + 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [p1Recording]);
-
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (p2Recording) {
-      interval = setInterval(() => {
-        setP2Duration(prev => {
-          if (prev >= MAX_RECORD_SECONDS) { stopRecording(2); return prev; }
-          return prev + 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [p2Recording]);
+    if (!p1Recording && !p2Recording) return;
+    const player = p1Recording ? 1 : 2;
+    const update = p1Recording ? setP1Duration : setP2Duration;
+    const start = Date.now();
+    const interval = setInterval(() => {
+      update(Math.min(MAX_RECORD_SECONDS, Math.floor((Date.now() - start) / 1000)));
+    }, 250);
+    const deadline = setTimeout(() => { void stopRecording(player); }, MAX_RECORD_SECONDS * 1000);
+    return () => { clearInterval(interval); clearTimeout(deadline); };
+  }, [p1Recording, p2Recording]);
 
   // ── Stop recording on background ──
   useEffect(() => {
@@ -380,9 +176,11 @@ export function ReverseSingingSession({ session }: Props) {
     return () => {
       mounted.current = false;
       playbackGeneration.current++;
-      if (p1RecRef.current) try { p1RecRef.current.stopAndUnloadAsync(); } catch {}
-      if (p2RecRef.current) try { p2RecRef.current.stopAndUnloadAsync(); } catch {}
+      p1RecRef.current?.discard();
+      p2RecRef.current?.discard();
+      if (p1RecRef.current || p2RecRef.current) void restoreAudioMode();
       if (soundRef.current) { void soundRef.current.unloadAsync().catch(() => {}); soundRef.current = null; }
+      releaseTakes();
       if (webRecorderRef.current) {
         try {
           webRecorderRef.current.cleanup();
@@ -402,6 +200,7 @@ export function ReverseSingingSession({ session }: Props) {
     setCaptureBusy(true);
     try {
     await stopPlayback();
+    if (!mounted.current) return;
     if (isWeb) {
       AudioManager.stopWebEffects();
       setShareOpen(false);
@@ -414,9 +213,10 @@ export function ReverseSingingSession({ session }: Props) {
         if (!webRecorderRef.current) {
           webRecorderRef.current = new WebAudioRecorder();
         }
-        await webRecorderRef.current.start();
-        if (mounted.current) setTrack(null);
-        if (!mounted.current) { webRecorderRef.current?.cleanup(); return; }
+        const recorder = webRecorderRef.current;
+        await recorder.start();
+        if (!mounted.current || AppState.currentState === 'background') { recorder.cleanup(); return; }
+        setTrack(null);
         if (player === 1) {
           if (p1Uri) revokeTrackedUrl(p1Uri);
           if (p1ReversedUri) revokeTrackedUrl(p1ReversedUri);
@@ -439,8 +239,8 @@ export function ReverseSingingSession({ session }: Props) {
           setP2ReversedUri(null);
           setP2Duration(0);
         }
-      } catch (err: any) {
-        setMicError(err?.message || 'Could not start recording. Please allow microphone access in your browser.');
+      } catch {
+        if (mounted.current) setMicError('Could not start recording. Check microphone access in your browser and try again.');
       }
       return;
     }
@@ -450,35 +250,26 @@ export function ReverseSingingSession({ session }: Props) {
       return;
     }
     try {
+      setMicError(null);
+      const { granted } = await Audio.requestPermissionsAsync();
+      if (!mounted.current || AppState.currentState === 'background') return;
+      if (!granted) {
+        setMicError('Microphone access is off. Enable it in Settings, then tap Record again.');
+        return;
+      }
       await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
-
-      const recordingOptions = {
-        isMeteringEnabled: false,
-        android: {
-          extension: '.wav',
-          // GameAudio records real PCM WAV on both platforms; no compressed encoder.
-          sampleRate: 44100,
-          numberOfChannels: 1,
-          bitRate: 128000,
-        },
-        ios: {
-          extension: '.wav',
-          outputFormat: 'lpcm',
-          audioQuality: 127,
-          sampleRate: 44100,
-          numberOfChannels: 1,
-          bitRate: 705600,
-          linearPCMBitDepth: 16,
-          linearPCMIsBigEndian: false,
-          linearPCMIsFloat: false,
-        },
-        web: {},
-      };
-
-      const { recording } = await Audio.Recording.createAsync(recordingOptions);
-      if (mounted.current) setTrack(null);
-      if (!mounted.current) { await recording.stopAndUnloadAsync(); return; }
-
+      if (!mounted.current || AppState.currentState === 'background') {
+        await restoreAudioMode();
+        return;
+      }
+      const { recording } = await Audio.Recording.createAsync();
+      if (!mounted.current || AppState.currentState === 'background') {
+        recording.discard();
+        await restoreAudioMode();
+        return;
+      }
+      releaseTakes(player);
+      setTrack(null);
       if (player === 1) {
         setP1Recording(recording);
         p1RecRef.current = recording;
@@ -496,7 +287,8 @@ export function ReverseSingingSession({ session }: Props) {
         setP2Duration(0);
       }
     } catch (err: any) {
-      Alert.alert('Audio Error', 'Could not start recording. Please try again.');
+      await restoreAudioMode();
+      if (mounted.current) setMicError('Could not start recording. Please try again.');
     }
     } finally {
       captureOperation.current = false;
@@ -536,8 +328,8 @@ export function ReverseSingingSession({ session }: Props) {
           setP2Duration(durSec);
           setP2Recording(null);
         }
-      } catch (err: any) {
-        setMicError(err?.message || 'Failed to process audio. Please record again.');
+      } catch {
+        if (mounted.current) setMicError('Could not process the recording. Record a little longer and try again.');
       } finally {
         if (player === 1) setP1Reversing(false);
         else setP2Reversing(false);
@@ -550,49 +342,25 @@ export function ReverseSingingSession({ session }: Props) {
       if (!rec) return;
 
       await rec.stopAndUnloadAsync();
-
-      const uri = rec.getURI();
-      if (uri && mounted.current) saveWave(player, uri, rec.wave);
-      if (!mounted.current) return;
-
+      if (!mounted.current) { rec.discard(); return; }
+      const take: NativeVoiceTake | undefined = rec.take;
+      if (!take) throw new Error('Could not save this recording. Try again.');
+      takes.current[player] = take;
+      saveWave(player, take.uri, rec.wave);
+      const duration = Math.max(1, Math.round(rec.wave?.seconds || 0));
       if (player === 1) {
-        setP1Uri(uri);
-        setP1Recording(null);
-        p1RecRef.current = null;
+        setP1Uri(take.uri);
+        setP1ReversedUri(take.reversedUri);
+        setP1Duration(duration);
       } else {
-        setP2Uri(uri);
-        setP2Recording(null);
-        p2RecRef.current = null;
+        setP2Uri(take.uri);
+        setP2ReversedUri(take.reversedUri);
+        setP2Duration(duration);
       }
-
-      // Switch to playback mode BEFORE reversal
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true, playThroughEarpieceAndroid: false });
-
-      // Reverse the audio
-      if (uri) {
-        if (player === 1) setP1Reversing(true);
-        else setP2Reversing(true);
-
-        try {
-          const result = await reverseAudioFile(uri);
-          if (!mounted.current) return;
-          if (player === 1) setP1ReversedUri(result.uri);
-          else setP2ReversedUri(result.uri);
-
-          if (!result.uri) {
-            Alert.alert('Reverse Failed', result.error || 'Unknown error');
-          }
-        } catch (e: any) {
-          if (player === 1) setP1ReversedUri(null);
-          else setP2ReversedUri(null);
-          Alert.alert('Reverse Error', `${e?.message || 'Unknown error'}`);
-        }
-
-        if (player === 1) setP1Reversing(false);
-        else setP2Reversing(false);
-      }
-    } catch (err: any) {
-      setMicError(err?.message || 'Could not finish the recording. Please try again.');
+    } catch {
+      if (mounted.current) setMicError('Could not save the recording. Check your available space and try again.');
+    } finally {
+      await restoreAudioMode();
     }
     } finally {
       captureOperation.current = false;
@@ -625,10 +393,10 @@ export function ReverseSingingSession({ session }: Props) {
           if (mounted.current && generation === playbackGeneration.current) setIsPlaying(false);
         }, fraction);
         if (mounted.current && generation === playbackGeneration.current) setIsPlaying(started);
-      } catch (error: any) {
+      } catch {
         if (mounted.current && generation === playbackGeneration.current) {
           setIsPlaying(false);
-          setMicError(error?.message || 'Could not play this recording. Tap Play to try again.');
+          setMicError('Could not play this recording. Tap Play to try again.');
         }
       }
       return;
@@ -643,17 +411,9 @@ export function ReverseSingingSession({ session }: Props) {
       await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true, playThroughEarpieceAndroid: false });
       let playbackUri = uri;
       if (rate === 0.5) {
-        const slowUri = uri.replace(/\.wav$/i, '_slow_pitch_v2.wav');
-        if (!(await FileSystem.getInfoAsync(slowUri)).exists) {
-          const raw = atob(await FileSystem.readAsStringAsync(uri, { encoding: FileSystemEncoding.Base64 }));
-          const bytes = slowVoiceWav(Uint8Array.from(raw, char => char.charCodeAt(0)));
-          let encoded = '';
-          for (let offset = 0; offset < bytes.length; offset += 24576) {
-            encoded += btoa(String.fromCharCode(...bytes.subarray(offset, offset + 24576)));
-          }
-          await FileSystem.writeAsStringAsync(slowUri, encoded, { encoding: FileSystemEncoding.Base64 });
-        }
-        playbackUri = slowUri;
+        const take = takes.current[1];
+        if (!take || take.reversedUri !== uri) return;
+        playbackUri = await take.slowUri();
       }
       if (generation !== playbackGeneration.current || !mounted.current) return;
 
@@ -683,10 +443,13 @@ export function ReverseSingingSession({ session }: Props) {
         if (status.didJustFinish && generation === playbackGeneration.current && mounted.current) setIsPlaying(false);
       });
       await newSound.playAsync();
-    } catch (err: any) {
+    } catch {
       if (generation === playbackGeneration.current && mounted.current) {
+        const failedSound = soundRef.current;
+        soundRef.current = null;
+        if (failedSound) void failedSound.unloadAsync().catch(() => {});
         setIsPlaying(false);
-        setMicError(err?.message || 'Could not play this recording. Tap Play to try again.');
+        setMicError('Could not play this recording. Tap Play to try again.');
       }
     }
   }
