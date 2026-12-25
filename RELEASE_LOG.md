@@ -1,5 +1,15 @@
 # Release log
 
+### December 25, 2026 - public readiness candidate 0d36430
+
+- Base `2e4d27f`, local checkpoint `codex/checkpoint-20261225-audit`. The release stays free, with the existing package IDs. User data exports and credentials remain outside Git.
+- Deferred web translations and Firestore, removed unused Storage initialization, and packaged lossless WebP brand assets. Local Expo entry went from 10,316,668 to 6,482,773 bytes (gzip 2,008,956 to 1,390,644). The two onboarding images and wordmark went from 2,812,824 to 1,687,810 bytes. These are byte counts, not device timing claims.
+- Reverse Singing reverses captured PCM frames directly and cleans up takes. A local Node comparison with in-memory file I/O against `2e4d27f` yielded identical mono WAV bytes for 1, 10 and 60 seconds. On 60 s the isolated median across five trials was 95.0 ms before and 0.71 ms after. This excludes real device I/O, codec and playback latency.
+- Added password recovery, Apple web popup resolution, invite continuity across registration, explicit invite redemption and a recent-login requirement before deletion. Restricted social accounts keep private functions. Indexed cleanup includes telemetry and friend requests. Client Firestore history writes closed. Public App Links certificates from Play Console committed for the registered ID, with direct-host auto-verification in the next Android binary.
+- Local checks passed: Expo typecheck, 68 Jest suites (502 tests before the additional Android manifest assertion, then 53 focused checks), 96 backend tests via Firebase emulators, 11 scope/dependency regression tests, npm ci dry runs and audit (zero reported in all three trees), Next.js admin production build, Expo web and local iOS/Android exports, and source guard. Scoped Firebase CLI deploy dry-run passed. Active RTDB rules matched the base revision.
+- Isolated browser checks used a simulated identity. Covered all 20 web game journeys in Chromium and WebKit, 69 setup/viewport cases, 36 card transitions, six tools, account screens at four dimensions, mocked deletion, invite redemption and translation failure/retry. WebKit on Windows used simulated audio controls. These checks are not physical device tests or real OAuth or SMTP confirmation.
+- Candidate only at this point. Hosting target https://8playo.com. Backend targets limited to database rules, Firestore rules, searchUsers and deleteAccount. No store release, paid build or incompatible OTA. Play Console showed build 18 at 100% in 178 territories. Apple session expired. Last known TestFlight build 19 predates this change. Fresh signed binaries, device verification, Apple login/deletion and the requested review video remain separate gates.
+
 ### December 22, 2026 - iOS build request from 60640aa
 
 - EAS CLI 24.8.0 build --platform ios --profile production --non-interactive --no-wait verified signing and uploaded the archive. Expo reserved 21 then rejected the request due to the free iOS quota until January 1, 2027. No build ID, IPA, TestFlight submission, public release or purchase. Build 19 remains latest. Next build may use a higher number.
