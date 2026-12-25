@@ -1,5 +1,11 @@
 # Release log
 
+### December 25, 2026 - review follow-up for PR #27 at 530ca0b
+
+- Shorter results for small screens and groups. At four players the replay and share controls now fit above the fold in both browser fixtures. Unsupported Web Share falls back to explicit copy or selectable results. A cancelled share does not trigger a copy.
+- Invitation codes are available independently of statistics. Disconnected reads offer retry after 12 seconds while preserving the incoming code. Covered by the isolated account journey.
+- Expo typecheck and seven focused Jest tests passed. Compared with the same baseline as below, the final local web entry is 6,484,415 bytes (gzip 1,391,265). Browser tests use mocked identities and clipboard. No user data was shared. Release receipts follow after deployment.
+
 ### December 25, 2026 - public readiness candidate 0d36430
 
 - Base `2e4d27f`, local checkpoint `codex/checkpoint-20261225-audit`. The release stays free, with the existing package IDs. User data exports and credentials remain outside Git.

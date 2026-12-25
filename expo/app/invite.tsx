@@ -37,33 +37,35 @@ function SignedInInvite({ incoming }: { incoming: string }) {
   const [code, setCode] = useState('');
   const [notice, setNotice] = useState('');
   const [shareNotice, setShareNotice] = useState('');
-  const [stats, setStats] = useState({ totalInvites: 0, starsEarned: 0 });
+  const [stats, setStats] = useState<{ totalInvites: number; starsEarned: number }>();
+  const [attempt, setAttempt] = useState(0);
   const [redeemCode, setRedeemCode] = useState(incoming);
   const [isLoading, setIsLoading] = useState(true);
   const [isRedeeming, setIsRedeeming] = useState(false);
 
   useEffect(() => {
-    loadData();
-  }, []);
-
-  useEffect(() => {
     setRedeemCode(incoming);
   }, [incoming]);
 
-  const loadData = async () => {
+  useEffect(() => {
+    // Never block sharing your own code on a separate statistics read.
+    let active = true;
     setIsLoading(true);
     setShareNotice('');
-    try {
-      const fetchedCode = await InviteService.getMyInviteCode();
-      const fetchedStats = await InviteService.getInviteStats().catch(() => ({ totalInvites: 0, starsEarned: 0 }));
-      setCode(fetchedCode);
-      setStats(fetchedStats);
-    } catch (e) {
-      setCode('');
-    } finally {
+    const timeout = setTimeout(() => {
+      if (active) setIsLoading(false);
+    }, 12000);
+    void InviteService.getMyInviteCode().catch(() => '').then(value => {
+      if (!active) return;
+      clearTimeout(timeout);
+      setCode(value);
       setIsLoading(false);
-    }
-  };
+    });
+    void InviteService.getInviteStats().then(value => {
+      if (active) setStats(value);
+    }).catch(() => {});
+    return () => { active = false; clearTimeout(timeout); };
+  }, [attempt]);
 
   const copyCode = async () => {
     if (!code) return;
@@ -176,7 +178,7 @@ function SignedInInvite({ incoming }: { incoming: string }) {
               <ActivityIndicator color="#fff" />
             ) : (
               code ? <Text selectable style={styles.codeText}>{code}</Text> :
-              <TouchableOpacity accessibilityRole="button" style={{ padding: 14 }} onPress={() => void loadData()}>
+              <TouchableOpacity testID="invite-retry" accessibilityRole="button" style={{ padding: 14 }} onPress={() => setAttempt(n => n + 1)}>
                 <Text style={{ color: 'white' }}>Code unavailable · Retry</Text>
               </TouchableOpacity>
             )}
@@ -203,7 +205,7 @@ function SignedInInvite({ incoming }: { incoming: string }) {
               <Ionicons name="people" size={20} color={Colors.green} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.statValue}>{stats.totalInvites}</Text>
+              <Text style={styles.statValue}>{stats?.totalInvites ?? '—'}</Text>
               <Text style={styles.statLabel}>Friends Joined</Text>
             </View>
           </View>
@@ -215,7 +217,7 @@ function SignedInInvite({ incoming }: { incoming: string }) {
               <Ionicons name="star" size={20} color={Colors.orange} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.statValue}>{stats.starsEarned}</Text>
+              <Text style={styles.statValue}>{stats?.starsEarned ?? '—'}</Text>
               <Text style={styles.statLabel}>Stars Earned</Text>
             </View>
           </View>

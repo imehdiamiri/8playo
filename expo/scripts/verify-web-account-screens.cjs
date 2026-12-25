@@ -113,6 +113,12 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
         await ready('invite-code');
         assert.equal(await page.$eval(byId('invite-code'), el => el.value), 'ABC123');
         assert.equal(calls.includes('/redeemInvite'), false);
+        if (width === 390) {
+          // RTDB is intentionally disconnected. Receiving a code still works.
+          await page.waitForSelector(byId('invite-retry'), {visible:true,timeout:16000});
+          await click('invite-retry');
+          assert.equal(await page.$eval(byId('invite-code'), el => el.value), 'ABC123');
+        }
         await capture('invite', ['invite-code', 'invite-redeem']);
         await click('invite-redeem');
         await page.waitForFunction(() => document.body.innerText.includes('Redeemed!'));
