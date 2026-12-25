@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { WebDesign } from '@/src/theme/WebDesign';
-import translations from '@/src/content/translationBank';
+import { useTranslationBank } from '@/src/content/useTranslationBank';
 
 export const CARD_LANGUAGES = [
   { code: 'fa', label: 'فارسی', rtl: true },
@@ -11,10 +11,6 @@ export const CARD_LANGUAGES = [
   { code: 'ar', label: 'العربية', rtl: true },
 ] as const;
 export type CardLanguage = typeof CARD_LANGUAGES[number]['code'];
-const bank = translations as Record<string, Record<CardLanguage, string>>;
-export function translatedCard(cardId: string, language: CardLanguage): string | undefined {
-  return bank[cardId]?.[language];
-}
 
 export function CardLanguageButtons({ selected, onSelect, active = true }: { selected: CardLanguage | null; onSelect: (language: CardLanguage | null) => void; active?: boolean }) {
   const { width } = useWindowDimensions();
@@ -33,15 +29,19 @@ export function CardLanguageButtons({ selected, onSelect, active = true }: { sel
   </View>;
 }
 export function CardTranslationText({ cardId, language, active = true, compact = false }: { cardId: string; language: CardLanguage | null; active?: boolean; compact?: boolean }) {
+  const { bank, failed, retry } = useTranslationBank();
   if (!language) return null;
-  const text = translatedCard(cardId, language);
+  if (failed) return <Pressable accessibilityRole="button" disabled={!active} onPress={retry}
+    testID={active ? 'retry-card-translation' : undefined} style={[styles.translation, { minHeight: 48 }]}>
+    <Text style={styles.text}>Translations unavailable. Tap to retry.</Text>
+  </Pressable>;
+  const text = bank?.[cardId]?.[language];
   const rtl = CARD_LANGUAGES.find(l => l.code === language)?.rtl;
   return <View style={[styles.translation, compact && { marginTop: 8, paddingTop: 8 }]}>
-    {text && !compact && <Text style={styles.note}>Translation · preview</Text>}
     <Text testID={active ? 'card-translation-text' : undefined} accessibilityLiveRegion={active ? 'polite' : 'none'}
       style={[styles.text, compact && { fontSize: 16, lineHeight: 23 }, { writingDirection: text && rtl ? 'rtl' : 'ltr' },
         !!text && language === 'fa' && styles.persian]}>
-      {text || 'Offline translations are available for built-in cards only.'}
+      {text || (bank ? 'Translations are available for built-in cards only.' : 'Loading translation…')}
     </Text>
   </View>;
 }
@@ -56,5 +56,4 @@ const styles = StyleSheet.create({
   selectedLabel: { color: 'white' },
   translation: { marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderColor: '#D5DAE2', width: '100%' },
   text: { color: '#334155', fontSize: 18, lineHeight: 28, textAlign: 'center' },
-  note: { color: '#667085', fontSize: 11, textAlign: 'center', marginBottom: 8 },
 });

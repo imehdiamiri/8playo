@@ -3,9 +3,8 @@
  *
  * Services initialized:
  *  - Auth (with AsyncStorage persistence on RN)
- *  - Firestore (user profiles, game history)
+ *  - Firestore (profile mirror, loaded after sign-in)
  *  - Realtime Database (live sessions, lobbies, presence, economy)
- *  - Storage (avatars, generated content)
  *  - Functions (server-validated mutations)
  *
  * Config is read from EXPO_PUBLIC_FIREBASE_* env vars. There is no hardcoded
@@ -17,9 +16,7 @@ import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
 import { publicPlayerName } from '../utils/socialNames';
 // @ts-ignore: getReactNativePersistence is valid at runtime in RN context
 import { initializeAuth, getReactNativePersistence, getAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, Auth } from 'firebase/auth';
-import { getFirestore, Firestore, doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { getDatabase, Database, ref, set as fbSet, update as fbUpdate, onDisconnect } from 'firebase/database';
-import { getStorage, FirebaseStorage } from 'firebase/storage';
+import { getDatabase, Database, ref, set as fbSet, update as fbUpdate, onDisconnect, serverTimestamp as presenceTime } from 'firebase/database';
 import { getFunctions, Functions } from 'firebase/functions';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -78,9 +75,7 @@ try {
   }
 }
 
-const db: Firestore = getFirestore(app);
 const rtdb: Database = getDatabase(app);
-const storage: FirebaseStorage = getStorage(app);
 const functions: Functions = getFunctions(app);
 
 // ─── User Profile Sync ───
@@ -111,7 +106,11 @@ async function syncUserProfile(data: UserProfileData): Promise<void> {
       updatedAt: now,
     });
 
-    await setDoc(doc(db, 'users', data.uid), {
+    // Keep Firestore out of first paint. Games, friends and rooms use RTDB
+    // or local state. Preserve the full SDK's write retry behavior on reconnect.
+    const { getFirestore, doc, setDoc, serverTimestamp } = await import('firebase/firestore');
+    if (auth.currentUser?.uid !== data.uid) return;
+    await setDoc(doc(getFirestore(app), 'users', data.uid), {
       username,
       email: data.email || null,
       provider: data.provider,
@@ -120,50 +119,56 @@ async function syncUserProfile(data: UserProfileData): Promise<void> {
       updatedAt: serverTimestamp(),
     }, { merge: true });
   } catch (e) {
-    console.warn('Firebase: syncUserProfile failed', e);
+    if (__DEV__) console.warn('Firebase: syncUserProfile failed', e);
   }
 }
 
 // ─── Presence System ───
 
+let presenceVersion = 0;
+
+function cancelDeletedPresence(uid: string) {
+  ++presenceVersion;
+  // Deletion already removed the record. Cancel the queued disconnect write
+  // as well, without holding up sign-out if the connection is unavailable.
+  void onDisconnect(ref(rtdb, `presence/${uid}`)).cancel().catch(() => {});
+}
+
 async function setUserOnline(uid: string): Promise<void> {
+  const version = ++presenceVersion;
   try {
     const presenceRef = ref(rtdb, `presence/${uid}`);
-    await fbSet(presenceRef, {
-      online: true,
-      lastSeen: Date.now(),
-    });
-    // Auto-clear presence on disconnect (server-side timer).
-    onDisconnect(presenceRef).set({
-      online: false,
-      lastSeen: Date.now(),
-    });
+    // Register cleanup first. A slow acknowledgement must not undo sign-out
+    // or a more recent background event.
+    await onDisconnect(presenceRef).set({ online: false, lastSeen: presenceTime() });
+    if (version !== presenceVersion || auth.currentUser?.uid !== uid) return;
+    await fbSet(presenceRef, { online: true, lastSeen: presenceTime() });
   } catch (e) {
-    console.warn('Firebase: setUserOnline failed', e);
+    if (__DEV__) console.warn('Firebase: setUserOnline failed', e);
   }
 }
 
 async function setUserOffline(uid: string): Promise<void> {
+  ++presenceVersion;
   try {
     const presenceRef = ref(rtdb, `presence/${uid}`);
     await fbSet(presenceRef, {
       online: false,
-      lastSeen: Date.now(),
+      lastSeen: presenceTime(),
     });
   } catch (e) {
-    console.warn('Firebase: setUserOffline failed', e);
+    if (__DEV__) console.warn('Firebase: setUserOffline failed', e);
   }
 }
 
 export {
   app,
   auth,
-  db,
   rtdb,
-  storage,
   functions,
   firebaseConfig,
   syncUserProfile,
   setUserOnline,
   setUserOffline,
+  cancelDeletedPresence,
 };

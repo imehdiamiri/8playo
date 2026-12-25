@@ -2,11 +2,34 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve('website/public');
+const { android, ios } = require('../../expo/app.json').expo;
+const links = JSON.parse(fs.readFileSync(path.join(root, '.well-known/assetlinks.json'), 'utf8'));
+const [link] = links;
+const certs = link?.target?.sha256_cert_fingerprints;
+if (links.length !== 1 || link?.target?.namespace !== 'android_app' || link.target.package_name !== android.package ||
+    link.relation?.length !== 1 || link.relation[0] !== 'delegate_permission/common.handle_all_urls' ||
+    !Array.isArray(certs) || !certs.length || certs.some(cert => !/^([A-F0-9]{2}:){31}[A-F0-9]{2}$/.test(cert))) {
+  throw new Error('Invalid Android invite association');
+}
+const apple = JSON.parse(fs.readFileSync(path.join(root, '.well-known/apple-app-site-association'), 'utf8'));
+if (!apple.applinks?.details?.some(app => app.appID === ios.appleTeamId + '.' + ios.bundleIdentifier && app.paths?.includes('/invite'))) {
+  throw new Error('Missing Apple invite association');
+}
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const match = html.match(/src="(\/_expo\/static\/js\/web\/entry-[^"\s]+\.js)"/);
 if (!match) throw new Error('Exported entry bundle missing');
 const entry = path.resolve(root, '.' + match[1]);
 if (!entry.startsWith(root + path.sep) || !fs.existsSync(entry)) throw new Error('Entry outside artifact or missing');
+const entryBytes = fs.readFileSync(entry);
+const chunks = [...new Set(entryBytes.toString('utf8').match(/\/_expo\/static\/js\/web\/[\w-]+-[a-f0-9]{32}\.js/g) || [])]
+  .filter(url => url !== match[1]).sort();
+if (!chunks.some(url => url.includes('/translationBank-'))) throw new Error('Split translation bank missing from entry');
+const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+const lazy = chunks.map(url => {
+  const bytes = fs.readFileSync(path.resolve(root, '.' + url));
+  if (!bytes.length) throw new Error('Empty lazy bundle: ' + url);
+  return { url, sha256: digest(bytes) };
+});
 for (const file of ['app.html', 'privacy.html', 'terms.html', 'app-ads.txt', 'ads.txt', 'manifest.webmanifest', '8playo-icon.png', '8playo-install-icon.png']) {
   if (!fs.existsSync(path.join(root, file))) throw new Error(`Missing required route/asset: ${file}`);
 }
@@ -25,7 +48,7 @@ function checkAudioAssets(dir) {
   }
 }
 checkAudioAssets(path.join(root, 'assets'));
-const receipt = { commit: process.env.GITHUB_SHA, entry: match[1], sha256: crypto.createHash('sha256').update(fs.readFileSync(entry)).digest('hex') };
+const receipt = { commit: process.env.GITHUB_SHA, entry: match[1], sha256: digest(entryBytes), lazy };
 if (!/^[a-f0-9]{40}$/.test(receipt.commit || '')) throw new Error('Missing source revision');
 fs.writeFileSync(path.join(root, 'ci-release.json'), JSON.stringify(receipt));
 console.log(`Web artifact verified for ${receipt.commit}.`);

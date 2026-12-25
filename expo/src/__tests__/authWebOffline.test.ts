@@ -36,6 +36,8 @@ jest.mock('../lib/firebase', () => ({
   auth: {},
   syncUserProfile: jest.fn(),
   setUserOnline: jest.fn(),
+  setUserOffline: jest.fn(),
+  cancelDeletedPresence: jest.fn(),
 }));
 
 // Mock firebase/auth functions to throw if ever invoked
@@ -45,6 +47,7 @@ jest.mock('firebase/auth', () => ({
   }),
   signInWithEmailAndPassword: jest.fn(),
   createUserWithEmailAndPassword: jest.fn(),
+  sendPasswordResetEmail: jest.fn(),
   signOut: jest.fn(),
   onAuthStateChanged: jest.fn(),
   signInWithRedirect: jest.fn(),
@@ -126,6 +129,52 @@ describe('Web real account authentication', () => {
     expect(useAuthStore.getState().currentUser).toBe(registeredUser);
   });
 
+  test.each(['auth/wrong-password', 'auth/user-not-found', 'auth/invalid-credential'])('sign in %s does not disclose account existence', async code => {
+    firebaseAuth.signInWithEmailAndPassword.mockRejectedValueOnce({ code, message: 'private details' });
+    await useAuthStore.getState().signIn('test@example.com', 'wrong');
+    expect(useAuthStore.getState().errorMessage).toBe('Wrong username or password.');
+  });
+
+  test('email is not used as the display name and raw SDK messages stay private', async () => {
+    await useAuthStore.getState().signUp('Test@Example.com', 'secret123');
+    expect(useAuthStore.getState().authAccount?.username).not.toContain('@');
+    firebaseAuth.signInWithEmailAndPassword.mockRejectedValueOnce(new Error('private details'));
+    await useAuthStore.getState().signIn('Test@Example.com', 'wrong');
+    expect(useAuthStore.getState().errorMessage).not.toMatch(/private/);
+  });
+
+  test.each(['onlyname', 'name@partygames.app', 'NAME@PARTYGAMES.APP ', 'bad@@example.com'])('reset excludes undeliverable address %s', async name => {
+    expect(await useAuthStore.getState().requestPasswordReset(name)).toBe(false);
+    expect(firebaseAuth.sendPasswordResetEmail).not.toHaveBeenCalled();
+  });
+
+  test('password reset is explicit, normalized and safe for unknown addresses', async () => {
+    firebaseAuth.sendPasswordResetEmail.mockRejectedValueOnce({ code: 'auth/user-not-found' });
+    const first = useAuthStore.getState().requestPasswordReset(' Name@Example.com ');
+    expect(await useAuthStore.getState().requestPasswordReset('name@example.com')).toBe(false);
+    expect(await first).toBe(true);
+    expect(firebaseAuth.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+    expect(firebaseAuth.sendPasswordResetEmail).toHaveBeenCalledWith({}, 'name@example.com');
+    expect(useAuthStore.getState().errorMessage).toBeNull();
+    expect(useAuthStore.getState().isBusy).toBe(false);
+    expect(useAuthStore.getState().currentUser).toBeNull();
+  });
+
+  test('a failed reset allows another attempt', async () => {
+    firebaseAuth.sendPasswordResetEmail.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
+    expect(await useAuthStore.getState().requestPasswordReset('test@example.com')).toBe(false);
+    expect(useAuthStore.getState().errorMessage).toContain('connection');
+    expect(await useAuthStore.getState().requestPasswordReset('test@example.com')).toBe(true);
+    expect(useAuthStore.getState().errorMessage).toBeNull();
+  });
+
+  test('clearing a deleted account does not recreate presence', async () => {
+    useAuthStore.setState({ currentUser: registeredUser });
+    await useAuthStore.getState().signOut({ deleted: true });
+    expect(require('../lib/firebase').setUserOffline).not.toHaveBeenCalled();
+    expect(require('../lib/firebase').cancelDeletedPresence).toHaveBeenCalledWith(registeredUser.uid);
+  });
+
   test('incorrect password stays signed out and displays an error', async () => {
     firebaseAuth.signInWithEmailAndPassword.mockRejectedValueOnce({ code: 'auth/invalid-credential' });
     await useAuthStore.getState().signIn('Player', 'wrong');
@@ -137,6 +186,7 @@ describe('Web real account authentication', () => {
   test('signout ends the Firebase session and clears the local account', async () => {
     useAuthStore.setState({ currentUser: registeredUser });
     await useAuthStore.getState().signOut();
+    expect(require('../lib/firebase').setUserOffline).toHaveBeenCalledWith(registeredUser.uid);
     expect(firebaseAuth.signOut).toHaveBeenCalledWith({});
     expect(useAuthStore.getState().currentUser).toBeNull();
     expect(useAuthStore.getState().authAccount).toBeNull();

@@ -63,7 +63,25 @@ function audioControlsFixture(){
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
    };
    const ready=async()=>{await tap('game-ready-button')};
-   const replay=async()=>{await visible('final-results');await shot('results');await btn('Play Again');await loc('final-results').waitFor({state:'hidden'})};
+   if(game==='imposter')await p.evaluate(()=>{
+    Object.defineProperty(navigator,'share',{configurable:true,value:undefined});
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async message=>{window.copiedResult=message}}});
+   });
+   const replay=async()=>{
+    await visible('final-results');await shot('results');
+    if(game==='imposter'){
+     for(const key of ['results-play-again','results-share']){
+      assert(await loc(key).evaluate(el=>{
+       const rect=el.getBoundingClientRect();
+       return rect.top>=0 && rect.bottom<=innerHeight && rect.height>=44;
+      }),key+' must fit without scrolling with four players');
+     }
+     assert.equal(await p.evaluate(()=>window.copiedResult),undefined);
+     await tap('results-share');
+     assert.match(await p.evaluate(()=>window.copiedResult),/8Playo/);
+    }
+    await btn('Play Again');await loc('final-results').waitFor({state:'hidden'});
+   };
    await tap('game-card-touch-'+game);
    await visible('game-detail-hero');
    const players=group[game];

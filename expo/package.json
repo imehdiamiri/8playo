@@ -88,6 +88,15 @@
       "@grpc/grpc-js": "1.13.6"
     },
     "braces": "$braces",
+    "react-native-svg": {
+      "css-select": "7.0.0"
+    },
+    "@expo/ngrok": {
+      "uuid": "11.1.1"
+    },
+    "glob@>=9": "14.0.6",
+    "minimatch@>=7": "11.0.26",
+    "semver@7": "7.8.6",
     "node-forge": "$node-forge",
     "re2js": "2.8.7",
     "@expo/cli": {

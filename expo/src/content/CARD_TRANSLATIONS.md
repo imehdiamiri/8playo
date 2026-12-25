@@ -13,7 +13,9 @@ The 44 standalone questions in `discussionPrompts.json` and 76 in
 Psychology and Relationships, Act and Challenges add 100 each, and Couple adds 76.
 The deck looks ahead up to 32 cards to space similar prompts when possible.
 It remembers up to 64 viewed IDs per deck locally to keep both ends fresh.
-English remains visible. Selecting a language performs a synchronous local lookup.
+English remains visible. Native builds include all translations offline. Web loads
+the translation module when opening a deck and keeps it for the page lifetime.
+The first web load requires connectivity. All language changes then use a local lookup.
 No translation endpoint, API key, paid service, network request, or model is used
 by the app. Custom user-written cards are not sent anywhere and do not receive
 automatic translations. An initially downloaded web app is still required;

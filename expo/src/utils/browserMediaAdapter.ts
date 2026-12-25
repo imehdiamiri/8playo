@@ -162,10 +162,11 @@ export function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
   view.setUint32(40, dataSize, true);
 
   // Interleave and write 16-bit PCM samples
+  const channels = Array.from({ length: numChannels }, (_, c) => buffer.getChannelData(c));
   let offset = 44;
   for (let i = 0; i < numSamples; i++) {
     for (let channel = 0; channel < numChannels; channel++) {
-      let sample = buffer.getChannelData(channel)[i];
+      let sample = channels[channel][i];
       // Clamp sample to [-1, 1]
       sample = Math.max(-1, Math.min(1, sample));
       const intSample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
@@ -194,6 +195,8 @@ export class WebAudioRecorder {
   }
 
   private stream: MediaStream | null = null;
+  private generation = 0;
+  private cancelStop?: () => void;
   private chunks: Blob[] = [];
   private activeSource: AudioBufferSourceNode | null = null;
   private createdUrls = new Map<string, Blob>();
@@ -208,13 +211,20 @@ export class WebAudioRecorder {
       throw new Error('Microphone recording is not supported in this browser.');
     }
 
+    if (this.stream || this.cancelStop) throw new Error('Recording already in progress.');
+    const generation = ++this.generation;
     this.chunks = [];
     this.originalBuffer = null;
     this.reversedBuffer = null;
 
     try {
       setBrowserAudioSession('play-and-record');
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: false, noiseSuppression: false, echoCancellation: false } });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: false, noiseSuppression: false, echoCancellation: false } });
+      if (generation !== this.generation) {
+        stream.getTracks().forEach(track => track.stop());
+        throw new Error('Recording cancelled.');
+      }
+      this.stream = stream;
       const MR = (typeof window !== 'undefined' ? (window as any).MediaRecorder : (globalThis as any).MediaRecorder);
       const options = MR?.isTypeSupported?.('audio/webm')
         ? { mimeType: 'audio/webm' }
@@ -224,7 +234,7 @@ export class WebAudioRecorder {
 
       const recorder = new MR(this.stream, options);
       recorder.ondataavailable = (e: any) => {
-        if (e.data && e.data.size > 0) {
+        if (generation === this.generation && e.data && e.data.size > 0) {
           this.chunks.push(e.data);
         }
       };
@@ -241,7 +251,7 @@ export class WebAudioRecorder {
       } catch { /* Meter support is optional. */ }
       this.mediaRecorder = recorder;
     } catch (err: any) {
-      this.cleanup();
+      if (generation === this.generation) this.cleanup();
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
         throw new Error('Microphone permission denied. Please allow microphone access in your browser settings.');
       }
@@ -261,19 +271,39 @@ export class WebAudioRecorder {
         return;
       }
 
-      this.mediaRecorder.onstop = async () => {
+      const recorder = this.mediaRecorder;
+      const generation = this.generation;
+      const deadline = setTimeout(() => {
+        if (generation === this.generation) this.cleanup();
+      }, 15000);
+      this.cancelStop = () => {
+        clearTimeout(deadline);
+        reject(new Error('Recording interrupted.'));
+      };
+      const finish = () => {
+        clearTimeout(deadline);
+        this.cancelStop = undefined;
+        this.cleanup();
+      };
+      recorder.onerror = () => {
+        if (generation === this.generation) this.cleanup();
+      };
+      recorder.onstop = async () => {
+        if (generation !== this.generation) return;
         try {
-          const rawBlob = new Blob(this.chunks, { type: this.mediaRecorder?.mimeType || 'audio/webm' });
+          const rawBlob = new Blob(this.chunks, { type: recorder.mimeType || 'audio/webm' });
           // MediaRecorder has delivered its last chunk. Release the microphone
           // before decoding, so playback cannot inherit a quiet capture route.
           this.releaseMicrophone();
           const arrayBuffer = await rawBlob.arrayBuffer();
+          if (generation !== this.generation) return;
 
           const ctx = getWebAudioContext();
           if (!ctx) throw new Error('AudioContext unavailable.');
 
           // Decode audio data to AudioBuffer
           const decoded = await ctx.decodeAudioData(arrayBuffer);
+          if (generation !== this.generation) return;
           normalizeVoiceChannels(Array.from({ length: decoded.numberOfChannels }, (_, c) => decoded.getChannelData(c)), decoded.sampleRate);
           this.originalBuffer = decoded;
 
@@ -287,9 +317,8 @@ export class WebAudioRecorder {
           for (let c = 0; c < decoded.numberOfChannels; c++) {
             const srcData = decoded.getChannelData(c);
             const dstData = reversed.getChannelData(c);
-            for (let i = 0; i < srcData.length; i++) {
-              dstData[i] = srcData[srcData.length - 1 - i];
-            }
+            dstData.set(srcData);
+            dstData.reverse();
           }
           this.reversedBuffer = reversed;
 
@@ -297,21 +326,27 @@ export class WebAudioRecorder {
           const reversedBlob = audioBufferToWavBlob(reversed);
 
           const originalWavUri = URL.createObjectURL(originalBlob);
-          const reversedWavUri = URL.createObjectURL(reversedBlob);
           this.createdUrls.set(originalWavUri, originalBlob);
+          const reversedWavUri = URL.createObjectURL(reversedBlob);
           this.createdUrls.set(reversedWavUri, reversedBlob);
 
           const durationMs = Math.round(decoded.duration * 1000);
 
-          this.cleanup();
+          finish();
           resolve({ durationMs, originalWavUri, reversedWavUri });
         } catch (e) {
-          this.cleanup();
+          if (generation !== this.generation) return;
+          finish();
           reject(e);
         }
       };
 
-      this.mediaRecorder.stop();
+      try {
+        recorder.stop();
+      } catch (error) {
+        finish();
+        reject(error);
+      }
     });
   }
 
@@ -358,6 +393,7 @@ export class WebAudioRecorder {
   }
 
   revokeAllCreatedUrls(): void {
+    this.originalBuffer = this.reversedBuffer = null;
     for (const url of this.createdUrls.keys()) {
       revokeWebAudioUrl(url);
     }
@@ -376,6 +412,16 @@ export class WebAudioRecorder {
   }
 
   cleanup(): void {
+    this.generation++;
+    this.cancelStop?.();
+    this.cancelStop = undefined;
+    if (this.mediaRecorder) {
+      this.mediaRecorder.ondataavailable = null;
+      this.mediaRecorder.onstop = this.mediaRecorder.onerror = null;
+      if (this.mediaRecorder.state !== 'inactive') {
+        try { this.mediaRecorder.stop(); } catch { /* Release the stream below. */ }
+      }
+    }
     this.releaseMicrophone();
     this.stopPlayback();
     this.mediaRecorder = null;

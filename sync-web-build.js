@@ -145,11 +145,4 @@ if (fs.existsSync(jsDir)) {
   });
 }
 
-// Remove the erroneous expo/website directory if it exists
-const wrongExpoWebsite = path.join(projectRoot, 'expo', 'website');
-if (fs.existsSync(wrongExpoWebsite)) {
-  fs.rmSync(wrongExpoWebsite, { recursive: true, force: true });
-  console.log('Cleaned up incorrect expo/website directory');
-}
-
 console.log('All web assets successfully synced and patched!');

@@ -5,18 +5,21 @@ The repository is the common source for desktop and Cloud work. Local previews,
 credentials, ignored files and chat history do not travel with a Git checkout.
 Check the latest instructions and `RELEASE_LOG.md` before acting on this snapshot.
 
-## Decisions as of December 18, 2026
+## Decisions as of December 25, 2026
 
 - The owner requested the web and mobile release. Keep it free, with no
   Stars sales. Retain the registered app IDs. See RELEASE_LOG.md for the
   latest exact receipts and MAC_SETUP.md for the local iOS build route.
   Check for an in-flight Android build or Play draft before creating another.
-  Do not send the old 16-game iOS binary for review as the 19-game release.
-- The current catalog has 4,008 English cards and five offline translations
+  The source has 20 games including Finger Count. Native app-link metadata
+  and package locks changed. Build fresh binaries and verify them on devices.
+  The Apple review video and device approval are still required before submission.
+- The current catalog has 4,008 English cards and five translations
   per card, 25 subtypes including Talk / Discussion (1,000), Psychology (200)
-  and Relationships (200), and 287 in Couple. Keep stable card IDs.
-- Follow `DESIGN_GUIDE.md`. The 19 games use Guide A, 17 use gameplay A,
-  Pass & Guess uses B and Reverse Singing keeps its studio. The shared dialog
+  and Relationships (200), and 287 in Couple. Keep stable card IDs. Native
+  bundles include translations. Web fetches the bank when a deck opens.
+- Follow `DESIGN_GUIDE.md`. All games use Guide A. Finger Count has its own
+  touch surface, Pass & Guess uses B and Reverse Singing keeps its studio. The shared dialog
   mockups are pending selection. Reuse the approved recurring cast and the same
   artwork in the grid and guide. Persian translations use Vazir.
 - The three new games run on one device. Review `PartySession.tsx`,

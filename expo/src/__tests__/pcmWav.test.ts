@@ -1,4 +1,18 @@
-import { pcm16ToWav } from '../utils/pcmWav';
+import { pcm16ToWav, reversePcmFramesInPlace } from '../utils/pcmWav';
+
+test.each([1, 2, 3])('reverse only complete frames, preserving header and channel order (%i channels)', channels => {
+  const input = Uint8Array.from({ length: 2 * channels * 5 }, (_, i) => i);
+  const wav = pcm16ToWav([input], 48000, channels);
+  const original = wav.slice();
+  reversePcmFramesInPlace(wav, channels);
+  expect(wav.slice(0, 44)).toEqual(original.slice(0, 44));
+  for (let i = 0; i < 5; i++) {
+    const stride = channels * 2;
+    expect(wav.slice(44 + stride * i, 44 + stride * (i + 1))).toEqual(input.slice((4 - i) * stride, (5 - i) * stride));
+  }
+  reversePcmFramesInPlace(wav, channels);
+  expect(wav).toEqual(original);
+});
 
 test('PCM WAV preserves frames and the actual capture sample rate/channels', () => {
   const wav = pcm16ToWav([new Uint8Array([1, 2]), new Uint8Array([3, 4])], 48000, 2);

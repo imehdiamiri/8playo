@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, Share } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import { useResultShare } from '@/src/hooks/useResultShare';
 import { useSliderDrag } from '@/src/hooks/useSliderDrag';
 import { GameDesign as D } from '@/src/theme/GameDesign';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -97,23 +98,16 @@ export function MatchPreview({ color }: { color: string }) {
 
 export function MatchShare({ game, score, total }: { game: string; score: number; total?: string }) {
   const message = `${game} · ${score.toFixed(2)}/10 on 8Playo!\nhttps://8playo.com`;
-  const [copied, setCopied] = useState(false);
-  const share = async () => {
-    try {
-      if (Platform.OS === 'web' && !navigator.share) {
-        await navigator.clipboard.writeText(message);
-        setCopied(true);
-      } else await Share.share({ message });
-    } catch { /* The share sheet can be dismissed. */ }
-  };
+  const { share, copyOnly, copied, manual } = useResultShare(message);
   return <View style={{ alignItems: 'center' }}>
     {!!total && <Text style={{ color: D.text }}>Total · {total}</Text>}
     <Pressable onPress={share} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 24 }}>
       <View style={s.iconLabel}>
-        {isWeb && <IconSymbol name={copied ? 'checkmark' : 'square.and.arrow.up'} color={D.text} size={17} />}
-        <Text style={{ color: D.text, fontWeight: '600' }}>{copied ? 'Copied' : 'Share result'}</Text>
+        {isWeb && <IconSymbol name={copied ? 'checkmark' : copyOnly ? 'doc.on.doc' : 'square.and.arrow.up'} color={D.text} size={17} />}
+        <Text accessibilityLiveRegion="polite" style={{ color: D.text, fontWeight: '600' }}>{copied ? 'Copied' : copyOnly ? 'Copy result' : 'Share result'}</Text>
       </View>
     </Pressable>
+    {manual && <Text selectable accessibilityLiveRegion="polite" style={{ color: D.text }}>Select to copy:{'\n'}{message}</Text>}
   </View>;
 }
 

@@ -59,16 +59,6 @@
             },
             {
               "scheme": "https",
-              "host": "www.8playo.com",
-              "pathPrefix": "/invite"
-            },
-            {
-              "scheme": "https",
-              "host": "www.partybot.games",
-              "pathPrefix": "/invite"
-            },
-            {
-              "scheme": "https",
               "host": "partybot.games",
               "pathPrefix": "/invite"
             }

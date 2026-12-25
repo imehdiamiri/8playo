@@ -3,6 +3,7 @@ import {
   User,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   GoogleAuthProvider,
@@ -12,8 +13,7 @@ import {
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
-import * as AuthSession from 'expo-auth-session';
-import { auth, syncUserProfile, setUserOnline } from '../lib/firebase';
+import { auth, syncUserProfile, setUserOnline, setUserOffline, cancelDeletedPresence } from '../lib/firebase';
 import { isWeb, isIOS } from '../utils/platform';
 import { finishGoogleRedirect, googleSignInError, hasPendingGoogleRedirect, startGoogleRedirect } from '../services/webGoogleAuth';
 
@@ -47,10 +47,12 @@ interface AuthState {
   initialize: () => (() => void);
   signUp: (username: string, password: string) => Promise<void>;
   signIn: (username: string, password: string) => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<boolean>;
+  clearError: () => void;
   signInWithGoogle: () => Promise<void>;
   signInWithApple: () => Promise<void>;
   signInAnonymously: () => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: (options?: { deleted?: boolean }) => Promise<void>;
 }
 
 const normalizeUsername = (username: string) => {
@@ -63,12 +65,30 @@ const getEmailForUsername = (username: string) => {
   return username.includes('@') ? username : `${username}@partygames.app`;
 };
 
+// Never display SDK error bodies (identifiers, OAuth responses, diagnostic URLs).
+function credentialError(error: unknown, fallback: string) {
+  switch ((error as {code?: string} | null)?.code) {
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':
+    case 'auth/user-disabled':
+      return 'Wrong username or password.';
+    case 'auth/invalid-email': return 'Check your username or email and try again.';
+    case 'auth/email-already-in-use': return 'Try signing in or choose another username or email.';
+    case 'auth/weak-password': return 'Password must be at least 6 characters.';
+    case 'auth/too-many-requests': return 'Too many attempts. Please wait and try again.';
+    case 'auth/network-request-failed': return 'Check your connection and try again.';
+    default: return fallback;
+  }
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   currentUser: null,
   authAccount: null,
   isBusy: false,
   isInitialized: false,
   errorMessage: null,
+  clearError: () => set({ errorMessage: null }),
 
   initialize: () => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -124,6 +144,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signUp: async (username: string, password: string) => {
+    if (get().isBusy) return;
     set({ isBusy: true, errorMessage: null });
     try {
       const normalized = normalizeUsername(username);
@@ -136,23 +157,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         currentUser: user,
         authAccount: {
           id: user.uid,
-          username: normalized,
+          username: user.displayName || normalized.split('@')[0],
           email: user.email ?? undefined,
           provider: 'username',
         },
         isBusy: false,
       });
-    } catch (err: any) {
-      const message = err.code === 'auth/email-already-in-use'
-        ? 'This username is already taken.'
-        : err.code === 'auth/weak-password'
-          ? 'Password must be at least 6 characters.'
-          : err.message;
-      set({ errorMessage: message, isBusy: false });
+    } catch (err) {
+      set({ errorMessage: credentialError(err, 'Could not create an account. Please try again.'), isBusy: false });
     }
   },
 
   signIn: async (username: string, password: string) => {
+    if (get().isBusy) return;
     set({ isBusy: true, errorMessage: null });
     try {
       const normalized = normalizeUsername(username);
@@ -165,19 +182,36 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         currentUser: user,
         authAccount: {
           id: user.uid,
-          username: normalized,
+          username: user.displayName || normalized.split('@')[0],
           email: user.email ?? undefined,
           provider: 'username',
         },
         isBusy: false,
       });
-    } catch (err: any) {
-      const message = err.code === 'auth/invalid-credential'
-        ? 'Wrong username or password.'
-        : err.code === 'auth/user-not-found'
-          ? 'No account found with this username.'
-          : err.message;
-      set({ errorMessage: message, isBusy: false });
+    } catch (err) {
+      set({ errorMessage: credentialError(err, 'Could not sign in. Please try again.'), isBusy: false });
+    }
+  },
+
+  requestPasswordReset: async (input: string) => {
+    if (get().isBusy) return false;
+    const email = input.trim().toLowerCase();
+    // Username-only identities have no delivery address. Do not send to an alias.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith('@partygames.app')) {
+      set({ errorMessage: 'Enter the email you registered with. Username-only accounts have no recovery email.' });
+      return false;
+    }
+    set({ isBusy: true, errorMessage: null });
+    try {
+      await sendPasswordResetEmail(auth, email);
+      return true;
+    } catch (err) {
+      // Use the same response with or without email enumeration protection.
+      if (['auth/user-not-found', 'auth/user-disabled'].includes((err as {code?: string})?.code ?? '')) return true;
+      set({ errorMessage: credentialError(err, 'Could not request a reset link. Please try again.') });
+      return false;
+    } finally {
+      set({ isBusy: false });
     }
   },
 
@@ -194,8 +228,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signInWithGoogle: async () => {
+    if (get().isBusy) return;
     if (isWeb) {
-      if (get().isBusy) return;
       set({ isBusy: true, errorMessage: null });
       try {
         await startGoogleRedirect(auth);
@@ -226,7 +260,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       // Safe to import outside Expo Go — native module is available
-      const { GoogleSignin, statusCodes } = require('@react-native-google-signin/google-signin');
+      const { GoogleSignin } = require('@react-native-google-signin/google-signin');
 
       // Configure Google Sign-In (idempotent — safe to call multiple times)
       GoogleSignin.configure({
@@ -238,6 +272,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       // Trigger the native Google Sign-In flow
       const signInResult = await GoogleSignin.signIn();
+      if (signInResult.type === 'cancelled') {
+        set({ isBusy: false });
+        return;
+      }
       const idToken =
         signInResult.data?.idToken ?? (signInResult as any).idToken;
 
@@ -291,12 +329,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return;
       }
 
-      set({ errorMessage: err.message, isBusy: false });
-      throw err;
+      set({ errorMessage: googleSignInError(err), isBusy: false });
     }
   },
 
   signInWithApple: async () => {
+    if (get().isBusy) return;
     if (isWeb) {
       set({
         errorMessage: 'Apple Sign-In is available on the iOS app. Use username/email and password on web.',
@@ -351,20 +389,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
     } catch (err: any) {
       if (err.code !== 'ERR_REQUEST_CANCELED') {
-        set({ errorMessage: err.message, isBusy: false });
-        throw err;
+        set({ errorMessage: 'Could not sign in with Apple. Please try again.', isBusy: false });
+        return;
       }
       set({ isBusy: false });
     }
   },
 
-  signOut: async () => {
-    set({ isBusy: true });
+  signOut: async (options) => {
+    set({ isBusy: true, errorMessage: null });
     try {
+      const user = get().currentUser;
+      // The deletion service already removed presence. Never recreate it.
+      if (user && !user.isAnonymous) {
+        if (options?.deleted) cancelDeletedPresence(user.uid);
+        else void setUserOffline(user.uid);
+      }
       await firebaseSignOut(auth);
       set({ authAccount: null, currentUser: null });
-    } catch (err: any) {
-      set({ errorMessage: err.message });
+    } catch {
+      set({ errorMessage: 'Could not sign out. Please try again.' });
     } finally {
       set({ isBusy: false });
     }

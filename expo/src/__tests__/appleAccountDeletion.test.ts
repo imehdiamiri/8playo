@@ -4,9 +4,19 @@ jest.mock('../lib/firebase', () => ({ auth: mockAuth }));
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 jest.mock('expo-crypto', () => ({ getRandomBytesAsync: async () => new Uint8Array(32), digestStringAsync: async () => 'hash', CryptoDigestAlgorithm: { SHA256: 'sha256' } }));
 jest.mock('expo-apple-authentication', () => ({ signInAsync: jest.fn(async () => ({ identityToken: 'identity', authorizationCode: 'code' })) }));
-jest.mock('firebase/auth', () => ({ OAuthProvider: class { credential(value: unknown) { return value; } }, reauthenticateWithCredential: jest.fn(async () => ({})) }));
+jest.mock('firebase/auth', () => ({
+  OAuthProvider: class {
+    credential(value: unknown) { return value; }
+    static credentialFromResult(result: unknown) { return result; }
+  },
+  reauthenticateWithCredential: jest.fn(async () => ({})),
+  browserPopupRedirectResolver: 'web-resolver',
+  reauthenticateWithPopup: jest.fn(async () => ({ accessToken: 'test-access' })),
+  revokeAccessToken: jest.fn(),
+}));
 import { revokeAppleBeforeDeletion } from '../services/AppleAccountDeletion';
-import { reauthenticateWithCredential } from 'firebase/auth';
+import { reauthenticateWithCredential, reauthenticateWithPopup, revokeAccessToken } from 'firebase/auth';
+import { Platform } from 'react-native';
 import { signInAsync } from 'expo-apple-authentication';
 
 beforeEach(() => {
@@ -34,4 +44,18 @@ test('non-Apple account needs no Apple prompt', async () => {
   await revokeAppleBeforeDeletion();
   expect(signInAsync).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
+});
+test('web Apple reauthentication supplies the deferred popup resolver and revokes only with a confirmed token', async () => {
+  const platform = Platform as { OS: string };
+  const original = platform.OS;
+  try {
+    platform.OS = 'web';
+    (reauthenticateWithPopup as jest.Mock).mockResolvedValueOnce({});
+    await expect(revokeAppleBeforeDeletion()).rejects.toThrow('verification failed');
+    expect(revokeAccessToken).not.toHaveBeenCalled();
+    await revokeAppleBeforeDeletion();
+    expect(reauthenticateWithPopup).toHaveBeenCalledWith(mockUser, expect.anything(), 'web-resolver');
+    expect(revokeAccessToken).toHaveBeenCalledWith(mockAuth, 'test-access');
+    expect(fetch).not.toHaveBeenCalled();
+  } finally { platform.OS = original; }
 });

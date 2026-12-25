@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import { consumeInvite } from '@/src/utils/pendingInvite';
 import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, useRef } from 'react';
@@ -35,6 +36,15 @@ import { WebInstallGate } from '@/src/components/WebInstallGate';
 export const unstable_settings = {
   initialRouteName: '(tabs)',
 };
+
+function ResumeInvite() {
+  const router = useRouter();
+  useEffect(() => {
+    const code = consumeInvite();
+    if (code) router.push({ pathname: '/invite', params: { code } });
+  }, [router]);
+  return null;
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -207,12 +217,14 @@ export default function RootLayout() {
                 <Stack.Screen name="game/[id]/lobby/create" />
                 <Stack.Screen name="lobby/join" />
                 <Stack.Screen name="lobby/[roomCode]" />
-                <Stack.Screen name="invite" />
               </Stack.Protected>
               <Stack.Screen name="play" />
               <Stack.Screen name="+not-found" />
               </Stack.Protected>
+              {/* Invite itself gates wallet access, saving a code across first sign-in. */}
+              <Stack.Screen name="invite" />
             </Stack>
+            {registered && <ResumeInvite />}
             <StatusBar style="light" />
             <ToastOverlay />
           </ThemeProvider>

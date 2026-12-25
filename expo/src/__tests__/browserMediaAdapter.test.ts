@@ -131,7 +131,9 @@ describe('Browser Media Adapter', () => {
     const data = buffer.getChannelData(0);
     for (let i = 0; i < length; i++) data[i] = 0.5;
 
+    const read = jest.spyOn(buffer, 'getChannelData');
     const wavBlob = audioBufferToWavBlob(buffer as any);
+    expect(read).toHaveBeenCalledTimes(1);
     expect(wavBlob).toBeDefined();
     expect(wavBlob.type).toBe('audio/wav');
     // 44 header bytes + 100 samples * 2 bytes = 244 bytes
@@ -148,6 +150,56 @@ describe('Browser Media Adapter', () => {
 
     revokeWebAudioUrl(null);
     expect((global as any).URL.revokeObjectURL).toHaveBeenCalledTimes(1);
+  });
+
+  test('leaving during the permission prompt stops a late stream without recording', async () => {
+    let grant!: (stream: unknown) => void;
+    const stop = jest.fn();
+    const create = jest.fn();
+    (global as any).navigator = {
+      audioSession: { type: 'playback' },
+      mediaDevices: { getUserMedia: () => new Promise(resolve => { grant = resolve; }) },
+    };
+    (global as any).window.MediaRecorder = create;
+    const recorder = new WebAudioRecorder();
+    const pending = recorder.start();
+    recorder.cleanup();
+    grant({ getTracks: () => [{ stop }] });
+    await expect(pending).rejects.toThrow('cancelled');
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(create).not.toHaveBeenCalled();
+    expect((global as any).navigator.audioSession.type).toBe('playback');
+  });
+
+  test.each(['throws', 'stalls', 'exit'])('release the mic if stop %s', async failure => {
+    jest.useFakeTimers();
+    try {
+      const stop = jest.fn();
+      (global as any).navigator = {
+        audioSession: { type: 'playback' },
+        mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop }] }) },
+      };
+      (global as any).window.MediaRecorder = class {
+        state = 'inactive';
+        start() { this.state = 'recording'; }
+        stop() {
+          this.state = 'inactive';
+          if (failure === 'throws') throw new Error('stop unavailable');
+        }
+      };
+      const recorder = new WebAudioRecorder();
+      await recorder.start();
+      const pending = expect(recorder.stop()).rejects.toThrow();
+      if (failure === 'exit') recorder.cleanup();
+      if (failure === 'stalls') await jest.advanceTimersByTimeAsync(15001);
+      await pending;
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect((global as any).navigator.audioSession.type).toBe('playback');
+      expect((global as any).URL.createObjectURL).not.toHaveBeenCalled();
+      await recorder.start();
+      recorder.cleanup();
+      expect(stop).toHaveBeenCalledTimes(2);
+    } finally { jest.useRealTimers(); }
   });
 
   test('WebAudioRecorder start and stop creates reversed audio buffer and manages URLs', async () => {
@@ -219,6 +271,8 @@ describe('Browser Media Adapter', () => {
 
     // Test revoking remaining URLs on unmount / cleanup
     recorder.revokeAllCreatedUrls();
+    expect(recorder.originalBuffer).toBeNull();
+    expect(recorder.reversedBuffer).toBeNull();
     expect((global as any).URL.revokeObjectURL).toHaveBeenCalledWith(result.reversedWavUri);
 
     recorder.cleanup();

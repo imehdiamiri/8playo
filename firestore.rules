@@ -30,11 +30,11 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Game history is append-only by the owning user.
+    // Preserve owner access to historical records. The current app keeps
+    // game results locally; no client needs to create arbitrary documents.
     match /users/{uid}/history/{eventId} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow create: if request.auth != null && request.auth.uid == uid;
-      allow update, delete: if false;
+      allow write: if false;
     }
 
     // Anything else: deny.

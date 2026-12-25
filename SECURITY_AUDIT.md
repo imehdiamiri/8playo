@@ -1,4 +1,47 @@
-# Security review — November 19, 2026
+# Security review — December 25, 2026
+
+The current review covers first-party source, local dependency locks, offline
+UI journeys, database emulator tests, release configuration and public Hosting.
+See RELEASE_LOG.md for the actual deployment scope. Older findings below
+describe the November snapshot and may have since been resolved.
+
+```json
+{
+  "score": 4,
+  "summary": "Focused rules review. Private Firestore documents are owner-readable. Profile writes are field-limited on create and update. Client writes to historical results are closed.",
+  "findings": [
+    {
+      "check": "Storage bounds",
+      "severity": "minor",
+      "issue": "Legacy history accepted arbitrary owner-authored documents without any current app writer.",
+      "recommendation": "Keep client writes disabled and retain private reads. A future writer needs an explicit schema."
+    },
+    {
+      "check": "Operational limits",
+      "severity": "minor",
+      "issue": "Nested multiplayer state and total event volume have no verified aggregate budget.",
+      "recommendation": "Track database usage, cost and error rates in production before tightening limits."
+    }
+  ]
+}
+```
+
+- Realtime Database checks the server-owned restriction marker when adding
+  friends and participating in rooms or sessions. Restricted accounts remain
+  able to sign in, delete their data and use private features. User search
+  omits restricted profiles and refuses restricted callers.
+- Account deletion checks authenticated sign-in time before any mutation.
+  Indexed lookups remove both directions of friend requests and associated
+  telemetry. Apple-linked accounts still require authorization and revocation
+  in the client. Real Apple authorization and email relay require device QA.
+- Public Android invite association statements use the Play Console certificates.
+  The release check compares direct JSON responses for both mobile platforms.
+  Inspect secondary domains and app link status in Play Console after publication.
+- Local npm audits for Expo, Functions and the admin app each reported zero
+  advisories at review time. Existing deployed functions outside the deployment
+  scope keep their current packages until separately built.
+
+## Historical snapshot — November 19, 2026
 
 ## Findings and disposition
 

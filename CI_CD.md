@@ -5,14 +5,20 @@
 - **8Playo CI** runs on relevant pushes to `main`, pull requests, and manual
   dispatch. Documentation-only and historical benchmark changes do not trigger it.
   It checks tracked source for targeted credential patterns, runs TypeScript and
-  app tests, audits production dependency trees at high/critical severity, exports
+  app tests, audits locked dependencies including development tools at high/critical severity, exports
   the web app, and tests backend authorization on temporary Firebase emulators.
 - No 100/1,000-user benchmark, load test, scheduled load job or AI/API agent is
   included. Historical benchmark files are retained only as an audit record.
 - **Web deployment** consumes the exact web artifact produced by the successful
   app job, requires both app and backend jobs, runs only on current `main`, and
   publishes Firebase **Hosting only** to `partyplay-8`. It checks the live release
-  receipt and entry bundle reference. Artifacts expire after seven days.
+  receipt, SHA-256 of the entry and deferred bundles, and the Android and Apple
+  invite associations on the canonical domain. Artifacts expire after seven days.
+- Keep the public certificate fingerprints from Play Console in
+  `website/public/.well-known/assetlinks.json`. Verify a direct JSON response on
+  each declared Android host after certificate rotation. The www aliases are
+  accepted by the router but excluded from Android auto-verification because
+  they redirect or lack valid HTTPS. Never put private signing files in Hosting.
 - Backend/rules-only pushes still run the ordinary app/backend regression gates,
   but skip Expo web export, artifact upload and Hosting deployment. A full Git
   before/after diff includes deleted/renamed paths. Mixed, unknown, CI/config

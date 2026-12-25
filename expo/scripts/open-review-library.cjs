@@ -4,7 +4,7 @@ const path = require('path');
 const root = path.resolve(process.env.EXPO_REVIEW_DIR || '.expo/layout-review');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function openReviewPage(browser, phone) {
+async function openReviewPage(browser, phone, { handleCallable } = {}) {
   const page = phone ? await browser.newPage({ ...phone, serviceWorkers: 'block' }) : await browser.newPage();
   if (!phone) await page.setViewport({ width: 390, height: 844 });
   const errors = [], warnings = [], authRequests = [];
@@ -12,6 +12,13 @@ async function openReviewPage(browser, phone) {
   page.on('console', message => { if (message.text().includes('No route named')) warnings.push(message.text()); });
   function intercept(request) {
     const url = new URL(request.url());
+    if (handleCallable && url.hostname.endsWith('.cloudfunctions.net')) {
+      const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+      if (request.method() === 'OPTIONS') return request.respond({ status: 200, headers });
+      const mock = handleCallable(url.pathname);
+      if (!mock) return request.abort();
+      return request.respond({ status: mock.error ? 400 : 200, headers, contentType: 'application/json', body: JSON.stringify(mock) });
+    }
     if (url.hostname === 'identitytoolkit.googleapis.com') {
       authRequests.push({ path: url.pathname, method: request.method() });
       const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
