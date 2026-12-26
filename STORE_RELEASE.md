@@ -4,12 +4,16 @@
 
 Android [19](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/0da3e62d-13bc-4659-94a2-742f6711e95b) is available to the existing
 [internal testers](https://play.google.com/apps/internaltest/4701728947947322522).
-Production remains on 18. Check Play's latest track state first. Install the
-signed version from Play and verify the version code, a cold invite through
-sign-in, logout and return, Memory Grid, microphone refusal and retry, multi-touch
-in Finger Count, reporting and blocking with a consenting tester and deletion
-with a disposable account. Check the email receipt. Record the outcome before
-promoting the tested bundle. Never use the reviewer's account for deletion.
+The owner confirmed the physical Android checks. [Google Play](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing)
+listed the production change for 19 (1.4.0) under **Changes in review**.
+The rollout is set to 100% in all targeted countries. Managed publishing
+is off. Check Production for availability before announcing the update.
+Build 18 was the last verified public version. Do not resubmit during review.
+
+For subsequent builds, test the signed Play version on a phone. Check an invite
+through sign-in, logout and return, gameplay, microphone refusal and retry,
+multi-touch, reporting and blocking, and deletion with a disposable account.
+Check the email receipt. Never use the reviewer's account for deletion.
 
 The [Expo Go preview](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/d15e1679-b544-40f2-a7d1-22404f041e5e)
 covers both platforms for UI checks. Native sign-in and app links require
