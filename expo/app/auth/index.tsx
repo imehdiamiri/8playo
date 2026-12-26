@@ -47,6 +47,33 @@ export default function AuthScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [recovery, setRecovery] = useState<'entry' | 'sent' | null>(null);
   const passwordRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  const formScroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const formBounds = React.useRef({ y: 0, height: 0 });
+
+  // On edge-to-edge devices the keyboard can cover the submit button even
+  // when the focused field is still visible. Bring the whole card into view.
+  React.useEffect(() => {
+    if (isWeb) return;
+    let frame: number | undefined;
+    const show = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) => {
+      if (frame != null) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const { y, height } = formBounds.current;
+        const visible = endCoordinates.screenY - insets.top;
+        const offset = Math.min(y - 8, y + height + 8 - visible);
+        formScroll.current?.scrollTo({ y: Math.max(0, offset), animated: true });
+      });
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      if (frame != null) cancelAnimationFrame(frame);
+      formScroll.current?.scrollTo({ y: 0, animated: true });
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+      if (frame != null) cancelAnimationFrame(frame);
+    };
+  }, [insets.top]);
   
   const {
     isBusy,
@@ -114,13 +141,14 @@ export default function AuthScreen() {
       style={styles.container} 
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-        <View style={styles.container}>
+        <View style={[styles.container, !isWeb && { paddingTop: insets.top }]}>
           <AppBackgroundView variant="simple" />
 
           <ScrollView
+            ref={formScroll}
             contentContainerStyle={[
               styles.scrollContent,
-              { paddingTop: insets.top + (compact ? 4 : 16), paddingBottom: insets.bottom + (compact ? 8 : 24) },
+              { paddingTop: (isWeb ? insets.top : 0) + (compact ? 4 : 16), paddingBottom: insets.bottom + (compact ? 8 : 24) },
             ]}
             keyboardShouldPersistTaps="always"
             showsVerticalScrollIndicator={false}
@@ -192,7 +220,8 @@ export default function AuthScreen() {
             </View>}
 
             {/* Form Card */}
-            {recovery !== 'sent' && <View style={!isWeb && styles.formCard}>
+            {recovery !== 'sent' && <View style={!isWeb && styles.formCard}
+              onLayout={isWeb ? undefined : event => { formBounds.current = event.nativeEvent.layout; }}>
               {!isWeb && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 24, overflow: 'hidden' }]}>
                 {Platform.OS === 'ios' && BlurView ? (
                   <BlurView tint="dark" intensity={40} style={StyleSheet.absoluteFill} />
@@ -218,6 +247,7 @@ export default function AuthScreen() {
                     textContentType={recovery ? 'emailAddress' : 'username'}
                     keyboardType={recovery ? 'email-address' : 'default'}
                     autoComplete={recovery ? 'email' : isWeb ? 'username' : undefined}
+                    submitBehavior={isWeb || recovery ? undefined : 'submit'}
                     onSubmitEditing={recovery ? handleSubmit : () => passwordRef.current?.focus()}
                     value={username}
                     onChangeText={value => { setUsername(value); if (errorMessage) clearError(); }}
