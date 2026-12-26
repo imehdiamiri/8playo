@@ -5,14 +5,18 @@ The repository is the common source for desktop and Cloud work. Local previews,
 credentials, ignored files and chat history do not travel with a Git checkout.
 Check the latest instructions and `RELEASE_LOG.md` before acting on this snapshot.
 
-## Decisions as of December 25, 2026
+## Decisions as of December 26, 2026
 
 - The owner requested the web and mobile release. Keep it free, with no
   Stars sales. Retain the registered app IDs. See RELEASE_LOG.md for the
   latest exact receipts and MAC_SETUP.md for the local iOS build route.
-  Check for an in-flight Android build or Play draft before creating another.
-  The source has 20 games including Finger Count. Native app-link metadata
-  and package locks changed. Build fresh binaries and verify them on devices.
+  Production web and scoped Firebase changes for PR #27 were verified.
+  Play showed Android build 18 live. Check for a newer in-flight Android
+  build or Play draft before creating another. The source has 20 games
+  including Finger Count. Both platforms now resolve to `1.4.0-free.1`.
+  Android omits the billing SDK, overlay permission and cloud auto-backup.
+  Native app-link metadata and package locks changed. Build fresh binaries
+  and verify them on devices. Do not send this bundle to Android build 18.
   The Apple review video and device approval are still required before submission.
 - The current catalog has 4,008 English cards and five translations
   per card, 25 subtypes including Talk / Discussion (1,000), Psychology (200)

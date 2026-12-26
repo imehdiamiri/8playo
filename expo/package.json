@@ -78,7 +78,8 @@
         "exclude": ["expo-location", "react-native-purchases", "react-native-google-mobile-ads"]
       },
       "exclude": [
-        "expo-location"
+        "expo-location",
+        "react-native-purchases"
       ]
     }
   },

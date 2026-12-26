@@ -8,7 +8,14 @@ module.exports = ({ config }) => {
       process.env.EAS_BUILD_PLATFORM !== 'ios' || plugin[0] !== 'react-native-google-mobile-ads'),
     extra: { ...config.extra, adsTestMode: process.env.APP_VARIANT !== 'production' },
   };
-  return process.env.APP_VARIANT === 'expo-go'
-    ? { ...configured, runtimeVersion: { policy: 'sdkVersion' } }
-    : { ...configured, ios: { ...config.ios, runtimeVersion: config.version + '-free.1' } };
+  if (process.env.APP_VARIANT === 'expo-go') {
+    return { ...configured, runtimeVersion: { policy: 'sdkVersion' } };
+  }
+  // Android now omits native billing. Keep older appVersion binaries isolated.
+  const runtimeVersion = config.version + '-free.1';
+  return {
+    ...configured,
+    ios: { ...config.ios, runtimeVersion },
+    android: { ...config.android, runtimeVersion },
+  };
 };

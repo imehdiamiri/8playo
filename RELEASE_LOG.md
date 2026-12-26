@@ -1,5 +1,19 @@
 # Release log
 
+### December 26, 2026 - public web and Firebase verification for df8f301
+
+- [PR #27](https://github.com/imehdiamiri/8playo/pull/27) merged after [candidate CI](https://github.com/imehdiamiri/8playo/actions/runs/51866971910). [Main CI and Hosting](https://github.com/imehdiamiri/8playo/actions/runs/51867463869) published `df8f30148d744132e77af652501f37d1eeb39d5c` to https://8playo.com. The entry `entry-7913590f6ff24bf25cc1dcf120c3a048.js` and three split files matched the release SHA-256 receipts. All 17 sampled public paths returned 200. Verified production sign-in navigation and password recovery entry without sending a real email.
+- Expo typecheck, 504 Jest tests in 68 suites and 96 backend tests passed. The three dependency audits reported no known vulnerabilities at review time. Local Chromium and WebKit runs covered all 20 games with fixtures, 69 setup and viewport cases, the six tools, deck navigation and account screens. These tests do not establish real phone audio, actual external sign-in, email delivery or real account deletion.
+- Ran Firebase CLI dry run and deploy with `--only database,firestore:rules,functions:deleteAccount,functions:searchUsers --project partyplay-8`. Database and Firestore rules were confirmed deployed. Both scoped Gen 2 functions were ACTIVE on Node 22 in us-central1. Re-read the deployed RTDB rules and matched all 19 top-level keys. Firebase CLI recommends a future major firebase-functions upgrade. Treat it as a separate migration.
+- Play Console reported Android build 18 at full rollout in 178 markets. Verified both `8playo.com` and `partybot.games` direct App Links. The canonical www alias redirects with the invite query intact. Registered the missing `www.partybot.games` Firebase Hosting redirect to `8playo.com`. Its separate TLS certificate was still provisioning at the first recheck.
+- Latest confirmed mobile archives remain Android 18 (`00caf99`) and iOS 19 (`ee0e052`). No paid build, store upload or OTA in this batch. The December 21 App Store Connect check showed Prepare for Submission and an outstanding Guideline 2.1 request. The session expired before a live recheck. Keep the owner's free-build preference. A fresh iPhone build, on-device Apple sign-in and revocation, deletion receipt check, reporting/blocking video and review confirmation remain required.
+
+### December 26, 2026 - Android free-release safeguards from df8f301
+
+- Local checkpoint `codex/checkpoint-20261226-android-manifest`. The isolated Android prebuild showed an unnecessary overlay permission and automatic OS backup despite local Firebase authentication persistence. Disabled cloud auto-backup and blocked overlays, shared-storage and billing permissions. Removed RevenueCat from Android autolinking. The iOS exclusions and Expo Go SDK 58 track are unchanged. No previous user export was staged.
+- The Android and iOS dynamic native configs now resolve to `1.4.0-free.1`. The preview guard rejects absent or mismatched platform runtimes before a publish. Never deliver this Android update to the `1.4.0` binaries. Native changes require a fresh build.
+- Five focused release and invite suites (35 tests) and seven isolated mobile workflow scenarios passed. Generated Android configuration contained the expected runtime, permission removal directives and backup setting. Signed store checks and release receipts remain separate.
+
 ### December 25, 2026 - review follow-up for PR #27 at 530ca0b
 
 - Shorter results for small screens and groups. At four players the replay and share controls now fit above the fold in both browser fixtures. Unsupported Web Share falls back to explicit copy or selectable results. A cancelled share does not trigger a copy.
