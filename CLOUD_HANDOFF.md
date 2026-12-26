@@ -10,14 +10,17 @@ Check the latest instructions and `RELEASE_LOG.md` before acting on this snapsho
 - The owner requested the web and mobile release. Keep it free, with no
   Stars sales. Retain the registered app IDs. See RELEASE_LOG.md for the
   latest exact receipts and MAC_SETUP.md for the local iOS build route.
-  Production web and scoped Firebase changes for PR #27 were verified.
-  Play showed Android build 18 live. Check for a newer in-flight Android
-  build or Play draft before creating another. The source has 20 games
-  including Finger Count. Both platforms now resolve to `1.4.0-free.1`.
+  Verified production web at `55fbf5b`, the scoped Firebase deployment
+  from PR #27 and both Expo Go previews on `expo-go-sdk58`. Android 19
+  is available for [internal testing](https://play.google.com/apps/internaltest/4701728947947322522).
+  Production stays on Android 18. Test 19 on hardware before promoting it.
+  The source has 20 games including Finger Count. Both signed mobile
+  targets resolve to `1.4.0-free.1`.
   Android omits the billing SDK, overlay permission and cloud auto-backup.
-  Native app-link metadata and package locks changed. Build fresh binaries
-  and verify them on devices. Do not send this bundle to Android build 18.
-  The Apple review video and device approval are still required before submission.
+  Native app-link metadata and package locks changed. Do not send this
+  bundle to Android build 18. The last iOS archive is an older build 19.
+  Recheck the free quota January 1, 2027 and use [store checks](STORE_RELEASE.md)
+  for the new iOS build, physical device tests and Apple review video.
 - The current catalog has 4,008 English cards and five translations
   per card, 25 subtypes including Talk / Discussion (1,000), Psychology (200)
   and Relationships (200), and 287 in Couple. Keep stable card IDs. Native

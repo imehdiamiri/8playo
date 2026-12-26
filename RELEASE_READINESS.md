@@ -1,5 +1,13 @@
 # Release and advertising readiness
 
+## December 26, 2026 handoff
+
+For current evidence use [Release log](RELEASE_LOG.md), [store checks](STORE_RELEASE.md)
+and [cloud handoff](CLOUD_HANDOFF.md). Web and the scoped backend have shipped.
+Keep sales disabled and do not add tracking or ads to this iOS candidate.
+The dated advertising dashboard snapshots below are historical. They do not
+establish current approval or delivery.
+
 ## Advertising follow-up — 2026-10-23
 
 - Live AdSense 8playo.com remains Getting ready / Review requested. Site ownership
