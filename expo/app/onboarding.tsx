@@ -6,6 +6,7 @@ import {
   NativeSyntheticEvent,
   Image,
   Keyboard,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -201,11 +202,12 @@ export default function OnboardingScreen() {
   const onLastPage = currentPage === 2;
   const activeAccent = THEMES[currentPage].accent;
   const webNameStep = isWeb && onLastPage;
+  const editingName = !isWeb && onLastPage && keyboardVisible;
 
   return (
     <View style={styles.container}>
       <AppBackgroundView />
-      <View style={styles.container}>
+      <KeyboardAvoidingView style={styles.container} enabled={!isWeb} behavior="padding">
         <Animated.ScrollView
           ref={scrollViewRef}
           horizontal
@@ -231,7 +233,7 @@ export default function OnboardingScreen() {
                   <Image source={brandAssets.logo} style={styles.brandLogo} resizeMode="contain" />
                 </View>
 
-                <View style={[styles.stageContainer, i === 2 && keyboardVisible && { flex: 0, minHeight: 160 }]}>
+                <View style={styles.stageContainer}>
                   {i === 2
                       ? <NameSticker active={currentPage === 2} name={name} setName={setName} inputRef={inputRef} accent={theme.accent} />
                       : <ArtStage active={currentPage === i} art={theme.art} accent={theme.accent} glow={theme.glow} />}
@@ -250,8 +252,8 @@ export default function OnboardingScreen() {
           ))}
         </Animated.ScrollView>
 
-        <View style={[styles.bottomControls, isWeb && styles.webFooter, { paddingBottom: insets.bottom + (isWeb ? 16 : 24) }]}>
-          {!webNameStep && <View style={styles.indicators}>
+        <View style={[styles.bottomControls, isWeb && styles.webFooter, { paddingBottom: editingName ? 12 : insets.bottom + (isWeb ? 16 : 24) }]}>
+          {!webNameStep && !editingName && <View style={styles.indicators}>
             {PAGES.map((i) => <IndicatorBar key={i} index={i} scrollX={scrollX} accent={THEMES[i].accent} width={width} />)}
           </View>}
 
@@ -297,7 +299,7 @@ export default function OnboardingScreen() {
             </Pressable>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }

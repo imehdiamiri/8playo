@@ -1,3 +1,15 @@
+# The native build is self-contained under expo/. Keep release documents,
+# store screenshots and unrelated project files out of the build workspace.
+/docs/
+/.github/
+/scripts/
+/*.md
+/test-task*.js
+/database.rules.json
+/firestore.rules
+/firebase*.json
+/sync-web-build.js
+/fix-web-assets.js
 node_modules/
 .git/
 .env
@@ -30,6 +42,7 @@ Thumbs.db
 /expo/ios/
 /expo/android/
 /expo/website/
+/expo/expo-env.d.ts
 /expo/desktop_play_frame.png
 /expo/memory_grid*.png
 /expo/screenshot*.png

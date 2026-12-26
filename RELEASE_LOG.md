@@ -1,5 +1,12 @@
 # Release log
 
+### December 26, 2026 - native Android rehearsal and mobile workflow follow-up
+
+- [PR #28](https://github.com/imehdiamiri/8playo/pull/28) passed its checks and [main CI](https://github.com/imehdiamiri/8playo/actions/runs/51870816922) published `2caec06` to https://8playo.com. Firebase finished issuing the legacy certificate. A fresh HTTPS request to `www.partybot.games/invite?code=TEST42` returned 301 to the exact matching path and query on 8playo.com.
+- Checkpoint `codex/checkpoint-20261226-eas-native`. Isolated Expo prebuild and Gradle `:app:assembleRelease` for x86_64 passed. Used a local test signature, a short Windows scratch directory and CMake unity batch size one for long gesture-handler object paths in that directory only. The package passed `apksigner verify` and `zipalign -c -P 16 4`. The manifest had no billing, shared storage, overlay, location or camera permission. Tested cold launch and pre-auth invitation routing on an isolated API 37 emulator with 16 KiB pages. Explicit package routing is not a real Play App Links verification.
+- The emulator reproduced the keyboard covering the nickname and signup actions. Moved navigation above the keyboard, retained edit focus on soft Next and kept the authentication card clear of the status bar. Checked nickname on 320×711 and 320×569 device layouts. Account flow tests passed at four browser sizes. Expo typecheck and 56 targeted tests passed. No real account or email was used.
+- Corrected the runtime gate after comparing the actual EAS 24.8 and 28.4 response schema. Accept matching nested `runtime.version` or flat `runtimeVersion` only, reject missing and conflicting values. Deployment scope tests and isolated CLI fixtures passed. Local `eas build:inspect` excluded about 23 MiB of store assets and documentation while retaining both Firebase client config files and the mobile source. No mobile publication in this commit.
+
 ### December 26, 2026 - public web and Firebase verification for df8f301
 
 - [PR #27](https://github.com/imehdiamiri/8playo/pull/27) merged after [candidate CI](https://github.com/imehdiamiri/8playo/actions/runs/51866971910). [Main CI and Hosting](https://github.com/imehdiamiri/8playo/actions/runs/51867463869) published `df8f30148d744132e77af652501f37d1eeb39d5c` to https://8playo.com. The entry `entry-7913590f6ff24bf25cc1dcf120c3a048.js` and three split files matched the release SHA-256 receipts. All 17 sampled public paths returned 200. Verified production sign-in navigation and password recovery entry without sending a real email.

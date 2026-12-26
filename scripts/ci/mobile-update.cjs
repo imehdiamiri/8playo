@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const { spawnSync, execFileSync } = require('node:child_process');
+const { matchesNativeRuntime } = require('./native-runtime.cjs');
 const track = process.env.UPDATE_TRACK;
 if (!['expo-go-sdk58', 'native-preview'].includes(track)) throw new Error('Unknown update track');
 const expoGo = track === 'expo-go-sdk58';
@@ -25,7 +26,7 @@ if (expoGo) {
     const build = builds[0];
     if (!build || build.appVersion !== config.version || !build.gitCommitHash) throw new Error(`No verified ${platform} preview build matches ${config.version}`);
     const expectedRuntime = config[platform]?.runtimeVersion;
-    if (typeof expectedRuntime !== 'string' || !expectedRuntime || build.runtimeVersion !== expectedRuntime) {
+    if (!matchesNativeRuntime(build, expectedRuntime)) {
       throw new Error(`Missing or incompatible ${platform} preview runtime. Build a matching binary first.`);
     }
     execFileSync('git', ['cat-file', '-e', `${build.gitCommitHash}^{commit}`]);
