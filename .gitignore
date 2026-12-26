@@ -57,3 +57,4 @@ gha-creds-*.json
 
 # Local Play Console data safety export
 /docs/store-assets/android/data_safety_export.csv
+/data_safety_export.csv

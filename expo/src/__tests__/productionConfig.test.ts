@@ -17,11 +17,27 @@ test('preview strips unverified keys while preserving separate Expo Go runtime',
   expect(resolveConfig({ config: {} }).runtimeVersion.policy).toBe('sdkVersion');
   expect(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS).toBe('');
 });
-test('free production strips even public SDK keys and keeps Android runtime', () => {
+test('free production strips public SDK keys and isolates Android from legacy binaries', () => {
   process.env.APP_VARIANT = 'production';
   process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS = 'appl_fixture';
   process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_ANDROID = 'goog_fixture';
-  expect(resolveConfig({ config: { runtimeVersion: { policy: 'appVersion' } } }).runtimeVersion.policy).toBe('appVersion');
+  const config = require('../../app.json').expo;
+  const { android } = resolveConfig({ config });
+  expect(android.runtimeVersion).toBe(config.version + '-free.1');
+  expect(android.package).toBe(config.android.package);
+  expect(android.allowBackup).toBe(false);
+  expect(android.permissions).toContain('android.permission.RECORD_AUDIO');
+  expect(android.blockedPermissions).toEqual(expect.arrayContaining([
+    'android.permission.SYSTEM_ALERT_WINDOW',
+    'android.permission.READ_EXTERNAL_STORAGE',
+    'android.permission.WRITE_EXTERNAL_STORAGE',
+    'com.android.vending.BILLING',
+  ]));
+  expect(require('../../package.json').expo.autolinking.exclude).toContain('react-native-purchases');
+  process.env.APP_VARIANT = 'expo-go';
+  const preview = resolveConfig({ config });
+  expect(preview.android.runtimeVersion).toBeUndefined();
+  expect(preview.runtimeVersion).toEqual({ policy: 'sdkVersion' });
   expect(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS).toBe('');
   expect(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_ANDROID).toBe('');
 });

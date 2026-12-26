@@ -26,13 +26,16 @@
   or automatic backend deployments are introduced.
 - **Mobile update** is manual, main-only, and requires successful CI for the exact
   commit. Choose `expo-go-sdk58` or `native-preview`; the default only inspects
-  compatibility. Set `publish=true` to send the update. Expo Go is SDK 58; custom
-  native binaries use appVersion. Native OTA requires a finished matching preview
+  compatibility. Set `publish=true` to send the update. Expo Go is SDK 58.
+  Native OTA requires a finished matching preview
   build for both platforms and unchanged native configuration/dependencies since
   those builds. Missing/rewritten build Git history fails closed; create a new
   compatible binary rather than bypassing the guard. Store submission and native
   signing are intentionally separate from OTA.
-  SDK 58 uses native appVersion/runtime 1.4.0; old 1.3.0 binaries remain on SDK 57.
+  SDK 58 uses app version 1.4.0 with platform runtimes `1.4.0-free.1`.
+  The release omits native billing on Android and iOS. Android store build 18
+  uses the legacy `1.4.0` runtime. Do not publish this update to that runtime.
+  Older 1.3.0 binaries remain on SDK 57.
   The historical expo-go-sdk57 branch/channel is preserved and is not repointed.
 
 Open https://github.com/imehdiamiri/8playo/actions for results and manual runs.
