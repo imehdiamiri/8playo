@@ -51,17 +51,20 @@ explicitly target `--project partyplay-8` because `.firebaserc` is local.
 
 ## iOS continuation
 
-As of December 18 the free store candidate targets SDK 58, app 1.4.0,
+As of December 26 the free store candidate targets SDK 58, app 1.4.0,
 iOS runtime 1.4.0-free.1, existing bundle ID com.partybot. Keep ads and
 purchases disabled on iOS. RevenueCat is not required for this free release.
-The 19-game catalog has 4,008 cards including 287 Couple cards. The Tools
-tab uses the die and playing card. Do not submit 16-game build 19 as this version.
+The 20-game catalog includes Finger Count and 4,008 cards, including 287 Couple
+cards. The Tools tab uses the die and playing card. Do not submit the older
+16-game iPhone build 19 as this version. Android version codes are independent.
 
 Check the latest RELEASE_LOG.md, STORE_RELEASE.md and EAS state before building.
-Build 19 was processed by Apple. EAS reserved number 20 but rejected the
-cloud build for exhausted monthly iOS quota. Check remote numbering before
-creating another build. Use the existing production profile and signing
-credentials. If quota is still exhausted, run a local EAS build on the Mac.
+Apple processed iOS build 19. On December 26 the latest completed production
+build in EAS was still 19 and the remote iOS build counter was 21. A reserved
+number does not prove that an archive exists. Check EAS and TestFlight before
+creating another build. The owner chose to wait for the free January allocation.
+Do not buy credits. Use the existing production profile and signing credentials.
+The following is the optional local path if the owner chooses Mac builds.
 Install Xcode and its components, CocoaPods and fastlane first. Recover the
 production public variables from the EAS production environment. Do not build
 a production archive from preview overrides. Keep the output outside Git.

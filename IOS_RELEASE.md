@@ -1,5 +1,14 @@
 # 8Playo iOS release
 
+## Current handoff, December 26, 2026
+
+Start with [the store checklist](STORE_RELEASE.md) and [Mac setup](MAC_SETUP.md).
+The latest verified iOS archive is 1.4.0 (19), while the source now has 20 games.
+The EAS counter reads 21. Do not submit build 19 or use an OTA to deliver native
+changes. Recheck the latest build, account session, release log and review message
+before resuming. Keep the free iOS configuration without ads or purchases.
+The October sections describe past states only.
+
 ## October 21, 2026 update
 
 This section supersedes historical notes below. Source version/runtime is 1.3.0.

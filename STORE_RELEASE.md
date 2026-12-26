@@ -1,5 +1,23 @@
 # 8Playo store publication
 
+## December 26, 2026 mobile handoff
+
+Android [19](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/0da3e62d-13bc-4659-94a2-742f6711e95b) is available to the existing
+[internal testers](https://play.google.com/apps/internaltest/4701728947947322522).
+Production remains on 18. Check Play's latest track state first. Install the
+signed version from Play and verify the version code, a cold invite through
+sign-in, logout and return, Memory Grid, microphone refusal and retry, multi-touch
+in Finger Count, reporting and blocking with a consenting tester and deletion
+with a disposable account. Check the email receipt. Record the outcome before
+promoting the tested bundle. Never use the reviewer's account for deletion.
+
+The [Expo Go preview](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/d15e1679-b544-40f2-a7d1-22404f041e5e)
+covers both platforms for UI checks. Native sign-in and app links require
+the store builds. Apple build 19 predates these changes. Reopen App Store
+Connect to verify the current draft and review message before resuming the
+checklist below. Recheck free EAS capacity on January 1, 2027. The remote iOS
+counter of 21 does not establish that build 21 exists. See [release log](RELEASE_LOG.md).
+
 ## December 20, 2026 — iOS 1.4.0 review preparation
 
 The [November 29 rejection](https://appstoreconnect.apple.com/apps/6825284815/distribution/reviewsubmissions/details/dd1a7922-8d4b-44a3-b45b-7b773ba28082) remains unresolved under Guideline 2.1. The [draft](https://appstoreconnect.apple.com/apps/6825284815/distribution/ios/version/inflight) still selects 19. Review Notes now cover requests 2–6 without a stale build number or game count. Preserve them. Do not use the historical notes below as a replacement.
