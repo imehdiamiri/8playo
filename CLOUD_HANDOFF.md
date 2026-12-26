@@ -13,7 +13,10 @@ Check the latest instructions and `RELEASE_LOG.md` before acting on this snapsho
   Verified production web at `55fbf5b`, the scoped Firebase deployment
   from PR #27 and both Expo Go previews on `expo-go-sdk58`. Android 19
   is available for [internal testing](https://play.google.com/apps/internaltest/4701728947947322522).
-  Production stays on Android 18. Test 19 on hardware before promoting it.
+  The owner confirmed testing 19 on a physical device. Google Play lists
+  its [full rollout](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing)
+  under review. Android 18 was the last confirmed public release. Check
+  the current track before taking further action. Do not send a duplicate.
   The source has 20 games including Finger Count. Both signed mobile
   targets resolve to `1.4.0-free.1`.
   Android omits the billing SDK, overlay permission and cloud auto-backup.

@@ -1,5 +1,12 @@
 # Release log
 
+### December 26, 2026 - Android 19 production request
+
+- The owner confirmed physical Android testing of Play build 19 (1.4.0) on December 26 before submission. Their checks covered sign-in and sign-out, invitations, gameplay, audio, multi-touch, reporting and disposable account deletion. This is owner-reported device evidence. Release checkpoint `codex/checkpoint-20261226-play19` at `89342bd`.
+- Promoted the unchanged signed `com.partybot` [Android build 19](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/0da3e62d-13bc-4659-94a2-742f6711e95b) from the internal track, app 1.4.0, source `55fbf5b`, runtime `1.4.0-free.1`. PowerShell `Get-FileHash -Algorithm SHA256` matched the earlier AAB receipt. Play preview showed only version code 19, no phone or tablet support losses, 100% rollout in all targeted countries and the existing English release notes.
+- On December 26 at 11:12 Istanbul time, [Publishing overview](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) showed one Production change under **Changes in review** for **19 (1.4.0) Start full rollout**. Managed publishing was off. At 11:13 the quick checks cleared and Google confirmed “Your changes are now in review.” Confirm approval and availability before announcing a public release. Version 18 was the last confirmed public release.
+- No new build, tester edits, country changes, OTA, Hosting or backend deployment. The owner paused iOS until the free Expo quota refreshes. This submission does not change the iOS archive.
+
 ### December 26, 2026 - production web verification and mobile handoff
 
 - [PR #29](https://github.com/imehdiamiri/8playo/pull/29) passed [candidate CI](https://github.com/imehdiamiri/8playo/actions/runs/51872717459). [Main CI](https://github.com/imehdiamiri/8playo/actions/runs/51873186100) published `55fbf5b4b8c103c30fa5892f000b96a322109955` to [8playo.com](https://8playo.com). Documentation checkpoint `codex/checkpoint-20261226-verified`. The three reviewed changes are PRs #27, #28 and #29. The scoped server deployment from #27 remains active.
