@@ -221,7 +221,8 @@ export default function AndroidToss({ kind }: { kind: TossKind }) {
           pointerEvents="none"
           style={[
             s.group,
-            { width: count === 1 ? size : size * 2 + gap + 2, gap, paddingTop: size * (coin ? 0.82 : 0.66) },
+            // Leave room for the lift while keeping all four landed dice inside the dial.
+            { width: count === 1 ? size : size * 2 + gap + 2, gap, paddingTop: size * (coin ? 0.82 : count > 2 ? 0.08 : 0.35) },
           ]}
         >
           {faces.map((face, i) => {
