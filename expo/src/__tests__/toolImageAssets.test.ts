@@ -20,7 +20,7 @@ test('tool images have unique Android drawable names across image formats', () =
   expect(new Set(resourceNames).size).toBe(files.length);
 });
 
-test.each(['dice','bottle','hourglass','coin','teams','wheel'])('%s is a small bundled RGBA PNG on every platform', name => {
+test.each(['dice','bottle','hourglass','coin','teams','wheel'])('%s retains its small RGBA cutout for iOS', name => {
   const bytes = fs.readFileSync(path.join(__dirname, '../../assets/images/tools', `${name}.png`));
   expect(bytes.readUInt32BE(16)).toBe(256);
   expect(bytes.readUInt32BE(20)).toBe(256);

@@ -1,5 +1,10 @@
 # Release log
 
+### December 27, 2026 - Android artwork parity
+
+- Source checkpoint `codex/checkpoint-20261227-android-artwork` (6b76034), branch `codex/android-web-artwork`. Android now shares web tool illustrations, guide covers, card styling, Memory Grid symbols and Color Match controls. Native dice and coin rendering use the web toss model. Keep device selection, room creation, consent-gated banners and native gestures.
+- TypeScript and targeted Jest checks for game guides, memory, color, tools, toss and card interactions passed. No new native dependencies or app config changes. Target only Android production 19, runtime `1.4.0-free.1`. No iOS release. This entry tracks source only, pending the EAS and Play receipts.
+
 ### December 27, 2026 - Android AdMob verification and review
 
 - Checkpoint `codex/checkpoint-20261227-android-admob` at `0c7bbe4`. Linked the existing [8Playo Android AdMob app](https://admob.google.com/v2/apps/6209477204/settings) to [Google Play](https://play.google.com/store/apps/details?id=com.partybot) using the exact store URL and confirmed package `com.partybot`. AdMob confirmed successful verification and **Getting ready / Review in progress / Limited ad serving** with one active banner. Approval and actual impression delivery are separate follow-up checks.

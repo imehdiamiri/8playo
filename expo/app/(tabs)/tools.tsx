@@ -19,7 +19,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { CardCategoriesList, ALL_CARDS } from '@/src/models/CardModels';
 import { PartyToolsSection } from '@/src/components/tools/PartyToolsSection';
 
-const web = Platform.OS === 'web';
+const libraryLayout = Platform.OS === 'web' || Platform.OS === 'android';
 
 export default function ToolsScreen() {
   const insets = useSafeAreaInsets();
@@ -33,7 +33,7 @@ export default function ToolsScreen() {
       <ScrollView testID="tools-scroll" contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 6, paddingBottom: tabContentBottom(insets.bottom) }]}>
         
         {/* Header */}
-        <View testID="page-toolbar" style={[styles.header, screenLayout.toolbar, web && { marginBottom: 16 }]}>
+        <View testID="page-toolbar" style={[styles.header, screenLayout.toolbar, libraryLayout && styles.libraryHeader]}>
           <View style={styles.headerTextContainer}>
             <Text style={styles.headerTitle}>Tools</Text>
           </View>
@@ -46,24 +46,24 @@ export default function ToolsScreen() {
 
         {/* Cards Section — distinct container */}
         <View style={styles.cardsSectionWrapper}>
-          {!web && <LinearGradient
+          {!libraryLayout && <LinearGradient
             colors={['rgba(255,90,140,0.10)', 'rgba(120,80,255,0.06)', 'rgba(255,255,255,0.02)']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
           />}
-          {!web && <View style={styles.cardsSectionBorder} pointerEvents="none" />}
+          {!libraryLayout && <View style={styles.cardsSectionBorder} pointerEvents="none" />}
 
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
               <View style={styles.titleIconBadge}>
-                <IconSymbol name="rectangle.fill.on.rectangle.angled.fill" size={web ? 20 : 14} color={web ? WebDesign.success : '#FF5A8C'} weight="bold" />
+                <IconSymbol name="rectangle.fill.on.rectangle.angled.fill" size={libraryLayout ? 20 : 14} color={libraryLayout ? WebDesign.success : '#FF5A8C'} weight="bold" />
               </View>
               <Text style={styles.sectionTitle}>Ready to Use Cards</Text>
             </View>
             <View style={{ flex: 1 }} />
             <View style={styles.totalBadge}>
-              <Text style={styles.totalBadgeText}>{web ? totalCardsCount.toLocaleString('en-US') : totalCardsCount}</Text>
+              <Text style={styles.totalBadgeText}>{libraryLayout ? totalCardsCount.toLocaleString('en-US') : totalCardsCount}</Text>
             </View>
           </View>
 
@@ -93,16 +93,16 @@ export default function ToolsScreen() {
                       </LinearGradient>
                     </BlurView>
                   ) : (
-                    <View style={[styles.categoryRow, { backgroundColor: web ? WebDesign.panel.backgroundColor : 'rgba(20,20,30,0.92)' }]}>
+                    <View style={[styles.categoryRow, { backgroundColor: libraryLayout ? WebDesign.panel.backgroundColor : 'rgba(20,20,30,0.92)' }]}>
                       <LinearGradient colors={['rgba(255,255,255,0.04)', 'rgba(255,255,255,0.00)']} style={styles.categoryBackground}>
                         <View style={[styles.categoryIconContainer, { backgroundColor: category.accentColor + '20' }]}>
                           <IconSymbol name={category.icon as any} size={18} color={category.accentColor} />
                         </View>
                         <View style={styles.categoryTextContainer}>
-                          <Text style={[styles.categoryTitle, !web && { color: category.accentColor }]}>{category.title}</Text>
+                          <Text style={[styles.categoryTitle, !libraryLayout && { color: category.accentColor }]}>{category.title}</Text>
                           <Text style={styles.categorySubtitle}>{category.subtitle}</Text>
                         </View>
-                        <IconSymbol name="chevron.right" size={16} color={web ? '#AAB8CD' : 'rgba(255,255,255,0.3)'} />
+                        <IconSymbol name="chevron.right" size={16} color={libraryLayout ? '#AAB8CD' : 'rgba(255,255,255,0.3)'} />
                       </LinearGradient>
                     </View>
                   )}
@@ -133,6 +133,10 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     gap: 10,
   },
+  libraryHeader: {
+    minHeight: WebDesign.touchSize,
+    marginBottom: 16,
+  },
   headerTextContainer: {
     gap: 2,
   },
@@ -154,7 +158,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: 'rgba(255,255,255,0.02)',
     gap: 14,
-    ...(web && { marginTop: 24, padding: 0, gap: 12, borderRadius: 0, backgroundColor: 'transparent' }),
+    ...(libraryLayout && { marginTop: 24, padding: 0, gap: 12, borderRadius: 0, backgroundColor: 'transparent' }),
   },
   cardsSectionBorder: {
     ...StyleSheet.absoluteFill,
@@ -182,25 +186,25 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,90,140,0.15)',
     borderWidth: 1,
     borderColor: 'rgba(255,90,140,0.25)',
-    ...(web && { backgroundColor: 'transparent', borderWidth: 0, width: 24 }),
+    ...(libraryLayout && { backgroundColor: 'transparent', borderWidth: 0, width: 24 }),
   },
   sectionTitle: {
     flexShrink: 1,
     fontFamily: 'Viral-Black',
-    fontSize: web ? 20 : 16,
+    fontSize: libraryLayout ? 20 : 16,
     color: 'white',
   },
   totalBadge: {
-    backgroundColor: web ? '#163032' : 'rgba(255,255,255,0.08)',
+    backgroundColor: libraryLayout ? '#163032' : 'rgba(255,255,255,0.08)',
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
   totalBadgeText: {
-    fontSize: web ? 13 : 11,
+    fontSize: libraryLayout ? 13 : 11,
     fontWeight: '900',
-    color: web ? WebDesign.success : 'rgba(255,255,255,0.55)',
-    ...(web && WebDesign.numbers),
+    color: libraryLayout ? WebDesign.success : 'rgba(255,255,255,0.55)',
+    ...(libraryLayout && WebDesign.numbers),
   },
   cardsList: {
     gap: 10,
@@ -208,7 +212,7 @@ const styles = StyleSheet.create({
   rowContainer: {
     borderRadius: 18,
     overflow: 'hidden',
-    ...(Platform.OS === 'web' && WebDesign.rowOutline),
+    ...(libraryLayout && WebDesign.rowOutline),
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
@@ -219,9 +223,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   categoryRow: {
-    borderRadius: Platform.OS === 'web' ? 17 : 18,
+    borderRadius: libraryLayout ? 17 : 18,
     overflow: 'hidden',
-    borderWidth: Platform.OS === 'web' ? 0 : 1,
+    borderWidth: libraryLayout ? 0 : 1,
     borderColor: 'rgba(255,255,255,0.05)',
   },
   categoryBackground: {
@@ -229,18 +233,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     gap: 16,
-    ...(web && { paddingVertical: 8, paddingHorizontal: 12, gap: 12 }),
+    ...(libraryLayout && { paddingVertical: 8, paddingHorizontal: 12, gap: 12 }),
   },
   categoryIconContainer: {
-    width: web ? 40 : 44,
-    height: web ? 40 : 44,
+    width: libraryLayout ? 40 : 44,
+    height: libraryLayout ? 40 : 44,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   categoryTextContainer: {
     flex: 1,
-    gap: web ? 2 : 4,
+    gap: libraryLayout ? 2 : 4,
   },
   categoryTitle: {
     fontFamily: 'Viral-Black',
@@ -250,6 +254,6 @@ const styles = StyleSheet.create({
   categorySubtitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: web ? '#BFC9DC' : 'rgba(255,255,255,0.5)',
+    color: libraryLayout ? '#BFC9DC' : 'rgba(255,255,255,0.5)',
   },
 });

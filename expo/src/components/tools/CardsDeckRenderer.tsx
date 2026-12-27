@@ -14,7 +14,7 @@ import { WebDesign } from '@/src/theme/WebDesign';
 import { AudioManager } from '@/src/services/AudioManager';
 
 const deckPicker = new CardDeckPicker(AsyncStorage);
-const web = Platform.OS === 'web';
+const sharedDeckStyle = Platform.OS !== 'ios';
 
 // One-time index by category so we don't scan all 800+ cards on every filter change.
 const CARDS_BY_CATEGORY: Record<string, PartyCard[]> = (() => {
@@ -184,8 +184,8 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const baseW = windowWidth > 0 ? windowWidth : 390;
   const baseH = windowHeight > 0 ? windowHeight : 844;
-  const shortScreen = baseH < (web ? 510 : 600);
-  const deckInset = web ? (baseH < 730 ? 32 : 48) : 64;
+  const shortScreen = baseH < (sharedDeckStyle ? 510 : 600);
+  const deckInset = sharedDeckStyle ? (baseH < 730 ? 32 : 48) : 64;
   const maxCardHeight = Math.max(180, availableDeckHeight > 0 ? availableDeckHeight - deckInset : baseH - 364);
   // Intentional bounded portrait card with aspect ratio ~ 1 : 1.38, max width 460px on desktop
   const cardWidth = Math.min(baseW - 64, 460);
@@ -199,7 +199,7 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
     if (transitionRef.current) return;
     const nextIndex = navigateCardIndex(currentIndex, deckLengthRef.current, direction, fromEnd);
     const commit = () => {
-      if (web) void AudioManager.play('deckFlick', .24);
+      if (Platform.OS === 'web') void AudioManager.play('deckFlick', .24);
       setFromEnd(nextIndex !== 0 && (fromEnd || (currentIndex === 0 && direction === 'right')));
       setCurrentIndex(nextIndex);
     };
@@ -423,7 +423,7 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
         >
           <CardFace card={card} category={category} language={language} onLanguage={setLanguage} active={active}
             saved={isCardSaved(card.id)} onSave={handleSave} locked={isTransitioning}
-            compact={web && cardHeight < (language ? 520 : 340)} />
+            compact={sharedDeckStyle && cardHeight < (language ? 520 : 340)} />
           {active && <Animated.View pointerEvents="none" style={[styles.stamp, styles.stampLike, { opacity: nextOpacity }]}>
             <Text style={styles.stampText}>NEXT</Text>
           </Animated.View>}
@@ -476,9 +476,9 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
         <View style={styles.actionBar}>
           <Pressable accessibilityRole="button" accessibilityLabel="Previous card" testID="deck-previous-button"
             disabled={isTransitioning || total < 2}
-            style={[styles.nextButton, web && styles.previousWeb, baseW < 360 && styles.narrowNav, { flex: 1, opacity: total < 2 ? 0.3 : 1 }]}
+            style={[styles.nextButton, sharedDeckStyle && styles.previousAction, baseW < 360 && styles.narrowNav, { flex: 1, opacity: total < 2 ? 0.3 : 1 }]}
             onPress={() => forceSwipe('right')}>
-            <IconSymbol name="arrow.left" size={18} color={web ? 'white' : 'black'} />
+            <IconSymbol name="arrow.left" size={18} color={sharedDeckStyle ? 'white' : 'black'} />
             <Text style={[styles.nextButtonText, baseW < 360 && { fontSize: 14 }]} numberOfLines={1} adjustsFontSizeToFit>Previous</Text>
           </Pressable>
           {shuffle}
@@ -490,7 +490,7 @@ export function CardsDeckRenderer({ categoryId, renderHeader }: Props) {
             onPress={() => forceSwipe('left')}
           >
             <Text style={[styles.nextButtonText, baseW < 360 && { fontSize: 14 }]}>Next</Text>
-            <IconSymbol name="arrow.right" size={18} color={web ? 'white' : 'black'} />
+            <IconSymbol name="arrow.right" size={18} color={sharedDeckStyle ? 'white' : 'black'} />
           </Pressable>
         </View>
       </View>
@@ -587,7 +587,7 @@ function CardFace({ card, category, language, onLanguage, active, saved, onSave,
   onLanguage: (language: CardLanguage | null) => void; active: boolean; saved: boolean; onSave: () => void; locked: boolean; compact: boolean;
 }) {
   const languages = <CardLanguageButtons selected={language} onSelect={onLanguage} active={active} />;
-  const illustrated = web && !compact && card.category === CardCategory.Act && card.text.length <= 100 && !language;
+  const illustrated = sharedDeckStyle && !compact && card.category === CardCategory.Act && card.text.length <= 100 && !language;
   return (
     <View style={styles.cardContainer} testID={`card-face-${card.id}`}>
       <View style={[styles.cardAccent, { backgroundColor: category.accentColor }]} />
@@ -608,7 +608,7 @@ function CardFace({ card, category, language, onLanguage, active, saved, onSave,
       </ScrollView>
       {/* Keep the same content/controls mounted behind the front card: adding
           this row only on promotion would shrink the text area and snap it up. */}
-      {!web && languages}
+      {!sharedDeckStyle && languages}
       {!(compact && language) && <View style={styles.cardFooter} pointerEvents="none">
         <View style={styles.swipeHint}>
           <IconSymbol name="chevron.left" size={13} color="#535B6B" />
@@ -617,7 +617,7 @@ function CardFace({ card, category, language, onLanguage, active, saved, onSave,
           <IconSymbol name="chevron.right" size={13} color="#535B6B" />
         </View>
       </View>}
-      {web && languages}
+      {sharedDeckStyle && languages}
       <View pointerEvents="none" style={styles.watermark}>
         <IconSymbol name={category.icon as any} size={140} color={category.accentColor + '0E'} />
       </View>
@@ -698,8 +698,8 @@ const styles = StyleSheet.create({
   },
   cardContainer: {
     flex: 1,
-    backgroundColor: web ? '#FBFAFF' : '#FAFAFA',
-    ...(Platform.OS === 'web' && WebDesign.deckOutline),
+    backgroundColor: sharedDeckStyle ? '#FBFAFF' : '#FAFAFA',
+    ...(sharedDeckStyle && WebDesign.deckOutline),
     borderRadius: 26,
     overflow: 'hidden',
     shadowColor: '#000',
@@ -709,8 +709,8 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   cardBack: {
-    backgroundColor: web ? '#E5D9FF' : '#E8ECF2',
-    borderWidth: Platform.OS === 'web' ? WebDesign.deckOutline.borderWidth : 1.5,
+    backgroundColor: sharedDeckStyle ? '#E5D9FF' : '#E8ECF2',
+    borderWidth: sharedDeckStyle ? WebDesign.deckOutline.borderWidth : 1.5,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.18,
     shadowRadius: 5,
@@ -725,12 +725,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardAccent: {
-    height: web ? 0 : 6,
+    height: sharedDeckStyle ? 0 : 6,
     width: '100%',
   },
   cardCorner: {
-    marginTop: web ? 8 : 12,
-    marginHorizontal: web ? 12 : 16,
+    marginTop: sharedDeckStyle ? 8 : 12,
+    marginHorizontal: sharedDeckStyle ? 12 : 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -747,7 +747,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     color: 'rgba(0,0,0,0.5)',
     flex: 1,
-    ...(web && { color: '#534482' }),
+    ...(sharedDeckStyle && { color: '#534482' }),
   },
   saveButton: {
     width: WebDesign.touchSize, height: WebDesign.touchSize, backgroundColor: '#FFF',
@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: web ? 4 : 12,
+    paddingBottom: sharedDeckStyle ? 4 : 12,
     zIndex: 3,
   },
   swipeHint: {
@@ -864,8 +864,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   actionButton: {
-    width: web ? WebDesign.touchSize : 44,
-    height: web ? WebDesign.touchSize : 44,
+    width: sharedDeckStyle ? WebDesign.touchSize : 44,
+    height: sharedDeckStyle ? WebDesign.touchSize : 44,
     borderRadius: 26,
     backgroundColor: 'rgba(255,255,255,0.08)',
     alignItems: 'center',
@@ -888,15 +888,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
-    ...(web && { ...WebDesign.action, minHeight: 56 }),
+    ...(sharedDeckStyle && { ...WebDesign.action, minHeight: 56 }),
   },
   narrowNav: { paddingHorizontal: 4, gap: 4 },
-  previousWeb: { backgroundColor: WebDesign.panel.backgroundColor, ...WebDesign.rowOutline },
+  previousAction: { backgroundColor: WebDesign.panel.backgroundColor, ...WebDesign.rowOutline },
   nextButtonText: {
     flexShrink: 1,
     fontSize: 16,
     fontWeight: '600',
-    color: web ? 'white' : 'black',
+    color: sharedDeckStyle ? 'white' : 'black',
     letterSpacing: 0.2,
   },
   modalOverlay: {
