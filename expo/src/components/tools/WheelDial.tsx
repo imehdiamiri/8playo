@@ -56,6 +56,20 @@ function Caption({ index, size, options, rotation }: Pick<DialProps, 'size' | 'o
   );
 }
 
+// On Android each SVG resolves its own gradients. The fixed hub and pointer
+// sit outside the spinning face, so each needs a local definition.
+function brass(id: string) {
+  return (
+    <LinearGradient id={id} x1="0%" y1="0%" x2="70%" y2="100%">
+      <Stop offset="0" stopColor="#845326" />
+      <Stop offset="0.2" stopColor="#FFEBBB" />
+      <Stop offset="0.48" stopColor="#99612F" />
+      <Stop offset="0.8" stopColor="#F7D89A" />
+      <Stop offset="1" stopColor="#7B4824" />
+    </LinearGradient>
+  );
+}
+
 export const WheelDial = React.memo(function WheelDial({ size, options, rotation, winner, spinning, onSpin }: DialProps) {
   const rotor = useAnimatedStyle(() => ({ transform: [{ rotate: `${rotation.value}deg` }] }));
   const step = 360 / options.length;
@@ -66,13 +80,7 @@ export const WheelDial = React.memo(function WheelDial({ size, options, rotation
       <Animated.View pointerEvents="none" testID="wheel-rotor" style={[StyleSheet.absoluteFill, rotor]}>
         <Svg width={size} height={size} viewBox="0 0 400 400">
           <Defs>
-            <LinearGradient id="dial-brass" x1="0%" y1="0%" x2="70%" y2="100%">
-              <Stop offset="0" stopColor="#845326" />
-              <Stop offset="0.2" stopColor="#FFEBBB" />
-              <Stop offset="0.48" stopColor="#99612F" />
-              <Stop offset="0.8" stopColor="#F7D89A" />
-              <Stop offset="1" stopColor="#7B4824" />
-            </LinearGradient>
+            {brass('dial-brass')}
             <RadialGradient id="dial-bevel" cx="50%" cy="50%" r="50%">
               <Stop offset="0" stopColor="#1D0A03" stopOpacity="0.52" />
               <Stop offset="0.33" stopColor="#1D0A03" stopOpacity="0" />
@@ -100,7 +108,8 @@ export const WheelDial = React.memo(function WheelDial({ size, options, rotation
         disabled={spinning} onPress={onSpin}
         style={({ pressed }) => [styles.hub, { width: hub, height: hub }, pressed && { opacity: .9 }]}>
         <Svg width={hub} height={hub} viewBox="0 0 100 100">
-          <Circle cx="50" cy="50" r="49" fill="url(#dial-brass)" stroke="#371F12" strokeWidth="2" />
+          <Defs>{brass('hub-brass')}</Defs>
+          <Circle cx="50" cy="50" r="49" fill="url(#hub-brass)" stroke="#371F12" strokeWidth="2" />
           <Circle cx="50" cy="50" r="40" fill="#141214" stroke="#FCE4B2" strokeWidth="2" />
           <Path d="M50 49 C27 42 35 27 50 27 C65 27 73 42 50 49 C23 57 33 74 50 74 C67 74 77 57 50 49 Z"
             fill="none" stroke="#FFF0D6" strokeWidth="8" />
@@ -109,8 +118,9 @@ export const WheelDial = React.memo(function WheelDial({ size, options, rotation
       <View testID="wheel-pointer" pointerEvents="none"
         style={[styles.pointer, { width: pointer, height: pointer, left: (size - pointer) / 2, top: -pointer * .2 }]}>
         <Svg width={pointer} height={pointer} viewBox="0 0 48 48">
+          <Defs>{brass('pointer-brass')}</Defs>
           <Path d="M5 3 H43 Q47 3 45 8 L27 43 Q24 48 21 43 L3 8 Q1 3 5 3 Z"
-            fill="url(#dial-brass)" stroke="#301C14" strokeWidth="2" />
+            fill="url(#pointer-brass)" stroke="#301C14" strokeWidth="2" />
           <Circle cx="24" cy="15" r="6" fill={winner ? '#0B7779' : '#291719'} stroke="#FFE5BA" strokeWidth="2" />
         </Svg>
       </View>

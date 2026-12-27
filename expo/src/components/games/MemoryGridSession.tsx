@@ -1,12 +1,11 @@
 import { memoryTileSize } from '@/src/utils/mobileLayout';
-import { isWeb } from '@/src/utils/platform';
-import { WebMemoryGrid } from './WebMemoryBoard';
+import type { WebMemoryGrid } from './WebMemoryBoard';
 import { SecondaryPlayerLabel, useGameActivity, GAME_UI } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
 import { AudioManager } from '@/src/services/AudioManager';
 import { elapsedMs } from '@/src/utils/partyRounds';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions, ActivityIndicator, Platform } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate, Extrapolation } from 'react-native-reanimated';
 import { GameSession } from '@/src/store/useGameStore';
 import { GameMode } from '@/src/models/AppModels';
@@ -25,6 +24,11 @@ import {
 } from '@/src/models/CompetitiveRound';
 import { useCompetitiveRound } from '@/src/hooks/useCompetitiveRound';
 import { getServerNow } from '@/src/services/ServerClock';
+
+// Both updated boards own the player label. Keep iOS on its original tile view.
+const MemoryBoard: typeof WebMemoryGrid | null = Platform.OS === 'android'
+  ? require('./AndroidMemoryGrid').AndroidMemoryGrid
+  : Platform.OS === 'web' ? require('./WebMemoryBoard').WebMemoryGrid : null;
 
 interface Props {
   session: GameSession;
@@ -170,7 +174,7 @@ function MemoryGridMultiplayerSession({ session }: Props) {
   });
 
   // Frozen authoritative grid dimensions from host snapshot
-  useGameActivity(isWeb && compRound.phase === 'playing' ? undefined : players.find(p => p.id === compRound.localPlayerId)?.displayName, compRound.isLocallyCompleted ? 'complete' : compRound.phase);
+  useGameActivity(MemoryBoard && compRound.phase === 'playing' ? undefined : players.find(p => p.id === compRound.localPlayerId)?.displayName, compRound.isLocallyCompleted ? 'complete' : compRound.phase);
   const { cols, rows } = getAuthoritativeGridDims(compRound.roundState, rawDims.cols, rawDims.rows);
   const PAIR_COUNT = Math.floor((cols * rows) / 2);
 
@@ -446,7 +450,7 @@ function MemoryGridMultiplayerSession({ session }: Props) {
     const localPlayer = players.find(p => p.id === compRound.localPlayerId) || players[0];
     const multiProgress = PAIR_COUNT > 0 ? multiMatchedPairs / PAIR_COUNT : 0;
 
-    if (isWeb) return <WebMemoryGrid player={localPlayer?.displayName} cols={cols} rows={rows}
+    if (MemoryBoard) return <MemoryBoard player={localPlayer?.displayName} cols={cols} rows={rows}
       time={formatTime(multiElapsedSecs)} pairs={multiMatchedPairs} moves={multiMoveCount}
       tiles={multiTiles} resolving={multiIsResolving} onFlip={handleMultiTileFlip}/>;
 
@@ -578,7 +582,7 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
   useEffect(() => () => { if (mismatchTimer.current) clearTimeout(mismatchTimer.current); }, []);
 
   const currentPlayer = players[currentPlayerIndex];
-  useGameActivity(isWeb ? undefined : currentPlayer?.displayName, phase);
+  useGameActivity(MemoryBoard ? undefined : currentPlayer?.displayName, phase);
 
   // Timer for single-device pass-and-play
   useEffect(() => {
@@ -809,7 +813,7 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
 
   // ──────────── PLAYING VIEW ────────────
   if (phase === 'playing') {
-    if (isWeb) return <WebMemoryGrid player={players.length > 1 ? currentPlayer.displayName : undefined}
+    if (MemoryBoard) return <MemoryBoard player={players.length > 1 ? currentPlayer.displayName : undefined}
       cols={cols} rows={rows} time={formatTime(elapsedSeconds)} pairs={matchedPairs}
       moves={moveCount} tiles={tiles} resolving={isResolving} onFlip={handleTileFlip}/>;
     return (

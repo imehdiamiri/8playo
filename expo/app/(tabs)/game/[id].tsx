@@ -27,15 +27,18 @@ export default function GameDetailScreen() {
   const gameKey = id ? Object.keys(Games).find(key => Games[key].id === id) : null;
   const game = gameKey ? Games[gameKey] : null;
   const gameDef = id ? GamesDefinitions.find(def => def.id.id === id) : undefined;
+  const supportsRooms = !!game?.supportedModes.includes(GameMode.multiDevice);
+  const androidRooms = Platform.OS === 'android' && supportsRooms;
+  const useSharedGuide = isWeb || Platform.OS === 'android' || !supportsRooms;
 
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [heroAspectRatio, setHeroAspectRatio] = useState(1672 / 941);
 
   const onHeroLoad = useCallback(() => setHeroLoaded(true), []);
 
-  // Only the native hero set needs runtime measurements.
+  // Guide A renders the library cover at a known aspect ratio.
   useEffect(() => {
-    if (isWeb || !game || !game.supportedModes.includes(GameMode.multiDevice)) return;
+    if (useSharedGuide || !game) return;
 
     if (game.heroImageLocal) {
       // For local assets, use resolveAssetSource if available
@@ -62,7 +65,7 @@ export default function GameDetailScreen() {
         setHeroAspectRatio(1672 / 941);
       }
     }
-  }, [game?.id]);
+  }, [game?.id, useSharedGuide]);
 
   if (!game || !gameDef) {
     return (
@@ -103,19 +106,22 @@ export default function GameDetailScreen() {
 
   const handleModeSelect = (mode: GameMode) => {
     if (mode === GameMode.multiDevice) {
-      if (useAuthStore.getState().currentUser?.isAnonymous) { router.push('/auth'); return; }
+      const user = useAuthStore.getState().currentUser;
+      if (!user || user.isAnonymous) { router.push('/auth'); return; }
       router.push(`/game/${id}/lobby/create` as any);
     } else {
       router.push(`/game/${id}/setup?mode=singleDevice` as any);
     }
   };
 
-  if (isWeb || !game.supportedModes.includes(GameMode.multiDevice)) {
+  if (useSharedGuide) {
     return <View style={styles.container}>
       <AppBackgroundView />
       <WebGameGuide key={game.id} definition={gameDef} onSolo={playSolo}
-        onBack={() => router.replace('/(tabs)' as any)}
-        onSetup={() => router.push({ pathname: '/game/[id]/setup',
+        onBack={() => androidRooms && router.canGoBack() ? router.back() : router.replace('/(tabs)' as any)}
+        onCreateRoom={androidRooms ? () => handleModeSelect(GameMode.multiDevice) : undefined}
+        banner={androidRooms ? <AdBanner /> : undefined}
+        onSetup={() => androidRooms ? handleModeSelect(GameMode.singleDevice) : router.push({ pathname: '/game/[id]/setup',
           params: { id: game.id, mode: GameMode.singleDevice, group: '1' } })} />
     </View>;
   }

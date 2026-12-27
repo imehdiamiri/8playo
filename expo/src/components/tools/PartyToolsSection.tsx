@@ -33,6 +33,7 @@ interface PartyToolsSectionProps {
 }
 
 const toolRows = [PARTY_TOOLS.slice(0, 3), PARTY_TOOLS.slice(3)];
+const libraryLayout = Platform.OS === 'web' || Platform.OS === 'android';
 
 export function PartyToolsSection({ showsHeader = true }: PartyToolsSectionProps) {
   const router = useRouter();
@@ -63,7 +64,7 @@ export function PartyToolsSection({ showsHeader = true }: PartyToolsSectionProps
                 onPress={() => handlePress(tool.id)}
               >
                 <LiquidGlass variant="low" radius={22} shadow={false} style={styles.card}
-                  tintColor={Platform.OS === 'web' ? tool.tint + '10' : undefined}>
+                  tintColor={libraryLayout ? tool.tint + '10' : undefined}>
                   <ToolIllustration tool={tool.id} />
                   <View style={styles.labelSlot}>
                     <Text adjustsFontSizeToFit numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.title}>{tool.title}</Text>
@@ -80,7 +81,7 @@ export function PartyToolsSection({ showsHeader = true }: PartyToolsSectionProps
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: Platform.OS === 'web' ? 0 : 20,
+    marginBottom: libraryLayout ? 0 : 20,
   },
   header: {
     flexDirection: 'row',
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
-    ...(Platform.OS === 'web' && { backgroundColor: WebDesign.panel.backgroundColor, borderWidth: 0 }),
+    ...(libraryLayout && { backgroundColor: WebDesign.panel.backgroundColor, borderWidth: 0 }),
     borderRadius: 22,
   },
   labelSlot: {
@@ -138,7 +139,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     color: 'white',
     fontSize: 14,
-    ...(Platform.OS === 'web' && { fontFamily: 'Viral-Black' }),
+    ...(libraryLayout && { fontFamily: 'Viral-Black' }),
     textAlign: 'center',
     fontWeight: '700',
   },

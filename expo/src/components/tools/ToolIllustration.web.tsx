@@ -1,14 +1,6 @@
 import { Image } from 'react-native';
 import type { PartyToolType } from './PartyToolsSection';
-
-// Use the same bottle, coin and hourglass materials on the shelf and at play.
-const pictures = {
-  dice: require('@/assets/images/tools/dice.png'),
-  bottle: require('@/assets/images/tools/bottle-scene.webp'),
-  coin: require('@/assets/images/tools/coin-heads.webp'),
-  hourglass: require('@/assets/images/tools/hourglass-scene.webp'),
-  teams: require('@/assets/images/tools/teams.png'),
-};
+import { pictures } from './ToolIllustration.assets';
 
 export function ToolIllustration({ tool }: { tool: PartyToolType }) {
   const testID = 'tool-illustration-' + tool;

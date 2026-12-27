@@ -34,7 +34,7 @@ import { useFocusEffect } from 'expo-router';
 import { FriendSuggestions } from '@/src/components/FriendSuggestions';
 import { HorizontalStrip } from '@/src/components/HorizontalStrip';
 
-const web = Platform.OS === 'web';
+const webLayout = Platform.OS === 'web' || Platform.OS === 'android';
 
 // Fit the full rotating bottle (including its corners) inside the name ring.
 // The chord between neighbors must also clear the diagonal of a label.
@@ -55,7 +55,7 @@ export default function BottleToolScreen() {
   const toolAudio = useToolAudio('bottle');
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height } = useWindowDimensions();
-  const compact = web && height < 800;
+  const compact = webLayout && height < 800;
   const [noNames, setNoNames] = useState(false);
   const [freeSize, setFreeSize] = useState(0);
   const [names, setNames] = useState<string[]>([]);
@@ -67,7 +67,7 @@ export default function BottleToolScreen() {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const bottleAngle = useSharedValue(0);
-  const needsNames = web && !noNames && names.length < 2;
+  const needsNames = webLayout && !noNames && names.length < 2;
   const chooseMode = (next: boolean) => {
     if (locked.current || next === noNames) return;
     Keyboard.dismiss();
@@ -149,17 +149,17 @@ export default function BottleToolScreen() {
   }, [noNames, needsNames, names.length, bottleAngle, onSpinDone, toolAudio]);
 
   const viewport = screenWidth > 0 ? screenWidth : 390;
-  const bottleSize = web
+  const bottleSize = webLayout
     ? Math.min(viewport - 16, 448, Math.max(208, height - (compact ? 344 : 464) - insets.bottom - insets.top))
     : Math.min(viewport * 0.85, 360);
   const ring = bottleRing(bottleSize, names.length);
-  const radius = web ? ring.radius : bottleSize / 2 - 44;
+  const radius = webLayout ? ring.radius : bottleSize / 2 - 44;
 
   const bottleAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${bottleAngle.value}deg` }],
   }));
   const suggestions = (
-    <View style={web && { paddingHorizontal: 16 }} pointerEvents={isSpinning ? 'none' : 'auto'}>
+    <View style={webLayout && { paddingHorizontal: 16 }} pointerEvents={isSpinning ? 'none' : 'auto'}>
       <FriendSuggestions existingNames={names} onSelectFriend={addName} />
     </View>
   );
@@ -175,7 +175,7 @@ export default function BottleToolScreen() {
         style={[styles.spinButtonWrapper, (isSpinning || needsNames) && { opacity: 0.6 }]}
       >
         <LinearGradient
-          colors={web ? [WebDesign.primary, '#6035C6'] : ['#FF2D55', '#AF52DE']}
+          colors={webLayout ? [WebDesign.primary, '#6035C6'] : ['#FF2D55', '#AF52DE']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.spinButton}
@@ -190,7 +190,7 @@ export default function BottleToolScreen() {
   return (
     <View style={styles.container}>
       <AppBackgroundView />
-      {web && (
+      {webLayout && (
         <View style={styles.modeBar}>
           {[false, true].map(free => (
             <TouchableOpacity key={String(free)} accessibilityRole="button" disabled={isSpinning}
@@ -229,7 +229,7 @@ export default function BottleToolScreen() {
           testID="bottle-name-input"
           style={styles.input}
           placeholder="Add a name"
-          placeholderTextColor={web ? '#AAB8CD' : 'rgba(255,255,255,0.3)'}
+          placeholderTextColor={webLayout ? '#AAB8CD' : 'rgba(255,255,255,0.3)'}
           value={draft}
           editable={!isSpinning}
           accessibilityLabel="Player name"
@@ -266,7 +266,7 @@ export default function BottleToolScreen() {
                 <Text style={[
                   styles.chipText,
                   selectedIndex === i && styles.chipTextSelected,
-                ]}>{web && ring.numbered ? `${i + 1} · ${name}` : name}</Text>
+                ]}>{webLayout && ring.numbered ? `${i + 1} · ${name}` : name}</Text>
                 <RemoveEntry name={name} disabled={isSpinning} onRemove={() => removeName(name)}
                   testID={`bottle-remove-${i}`} selected={selectedIndex === i} />
               </View>
@@ -278,7 +278,7 @@ export default function BottleToolScreen() {
       {/* Spin Area */}
       <View style={[styles.spinArea, { minHeight: bottleSize + (compact ? 12 : 24) }]}>
         <View testID="bottle-stage" style={[styles.wheelContainer, { width: bottleSize, height: bottleSize }]}>
-          {web && names.length > 0 && <View pointerEvents="none" style={[styles.webRing, { width: radius * 2, height: radius * 2 }]} />}
+          {webLayout && names.length > 0 && <View pointerEvents="none" style={[styles.webRing, { width: radius * 2, height: radius * 2 }]} />}
           {/* Name Ring */}
           {names.length > 0 && names.map((name, index) => {
             const angle = (360 / names.length) * index - 90;
@@ -295,7 +295,7 @@ export default function BottleToolScreen() {
                   { transform: [{ translateX: x }, { translateY: y }] },
                 ]}
               >
-                {web ? (
+                {webLayout ? (
                   <View testID={`bottle-label-${index}`} accessibilityLabel={name}
                     style={[styles.webLabel, { width: ring.width, height: ring.height }, isSelected && styles.webSelected]}>
                     {!ring.dots && <Text numberOfLines={1} style={[styles.webName, isSelected && styles.chipTextSelected]}>
@@ -315,18 +315,18 @@ export default function BottleToolScreen() {
 
           {/* Bottle */}
           <Animated.View style={[styles.bottleWrapper, bottleAnimatedStyle]}>
-            <BeerBottleView width={!web ? bottleSize * 0.45 : names.length ? ring.bottleWidth : bottleSize * 0.35} />
+            <BeerBottleView width={!webLayout ? bottleSize * 0.45 : names.length ? ring.bottleWidth : bottleSize * 0.35} />
           </Animated.View>
         </View>
       </View>
 
       {/* Empty hint */}
       {(names.length === 0 || needsNames) && (
-        <Text style={[styles.emptyText, web && { color: '#AAB8CD' }]}>{web
+        <Text style={[styles.emptyText, webLayout && { color: '#AAB8CD' }]}>{webLayout
           ? names.length ? 'Add one more name' : 'Add at least two names'
           : 'Add names to spin the bottle'}</Text>
       )}
-      {web && !needsNames && (!compact || selectedIndex !== null) && (
+      {webLayout && !needsNames && (!compact || selectedIndex !== null) && (
         <Text testID={selectedIndex === null ? 'bottle-player-count' : 'bottle-selected-pill'} accessibilityLiveRegion="polite"
           style={[styles.playerCount, selectedIndex !== null && { color: WebDesign.success }]}>
           {selectedIndex === null ? `${names.length} ${names.length === 1 ? 'player' : 'players'}` : `Selected · ${names[selectedIndex]}`}
@@ -378,13 +378,13 @@ const styles = StyleSheet.create({
     color: '#fff',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    ...(web && { height: WebDesign.touchSize, paddingVertical: 10 }),
+    ...(webLayout && { height: WebDesign.touchSize, paddingVertical: 10 }),
     fontSize: 16,
   },
   addButton: {
     width: 48,
     height: 48,
-    backgroundColor: web ? WebDesign.primary : '#FF2D55',
+    backgroundColor: webLayout ? WebDesign.primary : '#FF2D55',
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -451,7 +451,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
-    width: web ? undefined : 110,
+    width: webLayout ? undefined : 110,
   },
   nameText: {
     color: 'rgba(255,255,255,0.85)',
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: web ? 0 : 0.6,
+    shadowOpacity: webLayout ? 0 : 0.6,
     shadowRadius: 16,
     elevation: 12,
   },
@@ -485,10 +485,10 @@ const styles = StyleSheet.create({
   },
   spinButtonWrapper: {
     width: '100%',
-    ...(web && { borderRadius: 16 }),
-    shadowColor: web ? WebDesign.primary : '#FF2D55',
+    ...(webLayout && { borderRadius: 16 }),
+    shadowColor: webLayout ? WebDesign.primary : '#FF2D55',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: web ? 0 : 0.45,
+    shadowOpacity: webLayout ? 0 : 0.45,
     shadowRadius: 16,
     elevation: 8,
   },
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     paddingVertical: 16,
-    borderRadius: web ? 16 : 30,
+    borderRadius: webLayout ? 16 : 30,
   },
   spinButtonText: {
     color: '#fff',

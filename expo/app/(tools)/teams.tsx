@@ -22,7 +22,7 @@ import { FriendSuggestions } from '@/src/components/FriendSuggestions';
 import { HorizontalStrip } from '@/src/components/HorizontalStrip';
 import { WebDesign } from '@/src/theme/WebDesign';
 
-const web = Platform.OS === 'web';
+const webLayout = Platform.OS === 'web' || Platform.OS === 'android';
 
 const TEAM_COLORS = [Colors.orange, Colors.cyan, '#FF2D55', Colors.green, '#AF52DE', Colors.yellow];
 const TEAM_ICONS = ['flame.fill', 'bolt.fill', 'heart.fill', 'leaf.fill', 'star.fill', 'sparkles'];
@@ -83,8 +83,8 @@ export default function TeamSplitterToolScreen() {
   };
 
   return (
-    <View style={[styles.container, web && { backgroundColor: '#090911' }]}>
-      {web && <style>{`
+    <View style={[styles.container, webLayout && { backgroundColor: '#090911' }]}>
+      {Platform.OS === 'web' && <style>{`
         @media (prefers-reduced-motion: no-preference) {
           @keyframes teamDeal { from { opacity: 0; transform: translateY(-12px) scale(.96) } }
           [data-testid^="teams-card-"] { animation: teamDeal .32s cubic-bezier(.2,.78,.35,1) both }
@@ -127,7 +127,7 @@ export default function TeamSplitterToolScreen() {
       </View>
 
       <EntryError message={error} />
-      <View style={web && { paddingHorizontal: 16, marginBottom: 8 }} pointerEvents={isShuffling ? 'none' : 'auto'}>
+      <View style={webLayout && { paddingHorizontal: 16, marginBottom: 8 }} pointerEvents={isShuffling ? 'none' : 'auto'}>
         <FriendSuggestions existingNames={names} onSelectFriend={addName} />
       </View>
 
@@ -167,15 +167,15 @@ export default function TeamSplitterToolScreen() {
                 style={[
                   styles.countBtn,
                   isSelected ? styles.countBtnSelected : styles.countBtnUnselected,
-                  web && { minHeight: WebDesign.touchSize, borderRadius: 14 },
-                  web && isSelected && { backgroundColor: '#39276A', borderColor: '#9F83EF' },
+                  webLayout && { minHeight: WebDesign.touchSize, borderRadius: 14 },
+                  webLayout && isSelected && { backgroundColor: '#39276A', borderColor: '#9F83EF' },
                 ]}
                 disabled={isShuffling}
               >
                 <Text style={[
                   styles.countBtnText,
                   isSelected ? styles.countBtnTextSelected : styles.countBtnTextUnselected,
-                  web && isSelected && { color: 'white' },
+                  webLayout && isSelected && { color: 'white' },
                 ]}>
                   {n}
                 </Text>
@@ -194,7 +194,7 @@ export default function TeamSplitterToolScreen() {
       >
         {teams.length === 0 ? (
           <View style={styles.emptyState}>
-            {web ? <Image source={require('@/assets/images/tools/teams.png')} accessible={false}
+            {webLayout ? <Image source={require('@/assets/images/tools/teams.png')} accessible={false}
               style={{ width: 108, height: 108 }} resizeMode="contain" />
               : <IconSymbol name="person.2.badge.gearshape.fill" size={44} color="rgba(255,255,255,0.4)" weight="semibold" />}
             <Text style={styles.emptyStateTitle}>Add names then tap Split</Text>
@@ -206,7 +206,7 @@ export default function TeamSplitterToolScreen() {
               const color = TEAM_COLORS[idx % TEAM_COLORS.length];
               const icon = TEAM_ICONS[idx % TEAM_ICONS.length];
               return (
-                <View key={web ? JSON.stringify([idx, members]) : idx} style={styles.teamColumn}>
+                <View key={Platform.OS === 'web' ? JSON.stringify([idx, members]) : idx} style={styles.teamColumn}>
                   <View testID={`teams-card-${idx}`} style={[styles.teamCard, { backgroundColor: `${color}1A`, borderColor: `${color}4D` }]}>
                     <View style={styles.teamHeader}>
                       <IconSymbol name={icon as any} size={12} color={color} weight="bold" />
@@ -248,12 +248,12 @@ export default function TeamSplitterToolScreen() {
         ]}
       >
         <LinearGradient
-          colors={web ? [WebDesign.primary, '#6035C6'] : [Colors.green, '#30B0C7']}
+          colors={webLayout ? [WebDesign.primary, '#6035C6'] : [Colors.green, '#30B0C7']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.splitButton}
         >
-          <IconSymbol name="shuffle" size={20} color={web ? 'white' : '#08150F'} weight="heavy" />
+          <IconSymbol name="shuffle" size={20} color={webLayout ? 'white' : '#08150F'} weight="heavy" />
           <Text style={styles.splitButtonText}>
             {isShuffling ? "Shuffling…" : teams.length === 0 ? "Split into Teams" : "Shuffle Again"}
           </Text>
@@ -292,9 +292,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   addButton: {
-    width: web ? WebDesign.touchSize : 44,
-    height: web ? WebDesign.touchSize : 44,
-    backgroundColor: web ? WebDesign.primary : Colors.green,
+    width: webLayout ? WebDesign.touchSize : 44,
+    height: webLayout ? WebDesign.touchSize : 44,
+    backgroundColor: webLayout ? WebDesign.primary : Colors.green,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     shadowColor: Colors.green,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: web ? 0 : 0.4,
+    shadowOpacity: webLayout ? 0 : 0.4,
     shadowRadius: 14,
     elevation: 8,
   },
@@ -462,12 +462,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 16,
-    borderRadius: web ? 16 : 999,
-    minHeight: web ? 54 : undefined,
+    borderRadius: webLayout ? 16 : 999,
+    minHeight: webLayout ? 54 : undefined,
     gap: 10,
   },
   splitButtonText: {
-    color: web ? 'white' : '#08150F',
+    color: webLayout ? 'white' : '#08150F',
     fontSize: 16,
     fontWeight: '900',
   },

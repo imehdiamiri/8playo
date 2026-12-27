@@ -54,7 +54,7 @@ const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 24;
 const MAX_LABEL_LEN = 24;
 
-const web = Platform.OS === 'web';
+const webLayout = Platform.OS === 'web' || Platform.OS === 'android';
 
 const fitLabel = (label: string, sliceCount: number) => {
   const max = sliceCount > 16 ? 6 : sliceCount > 10 ? 9 : sliceCount > 6 ? 14 : MAX_LABEL_LEN;
@@ -124,7 +124,7 @@ export default function WheelToolScreen() {
     setOptions([...options, trimmed]);
     setDraft('');
     setWinner(null);
-    if (web) rotation.set(0);
+    if (webLayout) rotation.set(0);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
@@ -133,7 +133,7 @@ export default function WheelToolScreen() {
     setError('');
     setOptions(prev => prev.length > MIN_OPTIONS ? prev.filter(option => option !== name) : prev);
     setWinner(null);
-    if (web) rotation.set(0);
+    if (webLayout) rotation.set(0);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
@@ -142,11 +142,11 @@ export default function WheelToolScreen() {
     spinningRef.current = false;
     setIsSpinning(false);
     const normalized = ((finalRotation % 360) + 360) % 360;
-    // The web dial places the first sector's center at 12, native places its edge there.
+    // The shared dial centers its first sector at 12. The iOS wheel starts with an edge there.
     const pointerAngle = (360 - normalized) % 360;
-    const winnerIndex = (web ? Math.round(pointerAngle / sliceAngle) : Math.floor(pointerAngle / sliceAngle)) % options.length;
+    const winnerIndex = (webLayout ? Math.round(pointerAngle / sliceAngle) : Math.floor(pointerAngle / sliceAngle)) % options.length;
     const result = options[winnerIndex] ?? options[0];
-    if (web) setLastDraw(options);
+    if (webLayout) setLastDraw(options);
     setWinner(result);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     toolAudio.finish();
@@ -171,15 +171,15 @@ export default function WheelToolScreen() {
     setWinner(null);
     setIsSpinning(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    const totalDuration = web ? 5000 : 13000;
+    const totalDuration = webLayout ? 5000 : 13000;
     toolAudio.begin(totalDuration);
     cancelAnimation(rotation);
 
-    // Choose a uniform sector and land precisely at its center on web.
-    const finalTarget = web
+    // The shared dial lands at the center of a uniformly selected sector.
+    const finalTarget = webLayout
       ? (Math.floor(rotation.value / 360) + 7) * 360 - randomIndex(options.length) * sliceAngle
       : rotation.value + (8 + Math.random() * 3) * 360 + Math.random() * 360;
-    if (web && reducedMotion) {
+    if (webLayout && reducedMotion) {
       rotation.set(finalTarget);
       onSpinComplete(finalTarget, generation);
       return;
@@ -220,19 +220,19 @@ export default function WheelToolScreen() {
       onPress={spin}
       disabled={isSpinning || options.length < MIN_OPTIONS}
       style={({ pressed }) => [
-        web ? webStyles.actionWrap : styles.spinBtnWrap,
+        webLayout ? webStyles.actionWrap : styles.spinBtnWrap,
         pressed && { opacity: 0.85 },
         (isSpinning || options.length < MIN_OPTIONS) && { opacity: 0.55 },
       ]}
     >
       <LinearGradient
-        colors={web ? [WebDesign.primary, '#6035C6'] : ['#8064E8', '#5258C8']}
+        colors={webLayout ? [WebDesign.primary, '#6035C6'] : ['#8064E8', '#5258C8']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
-        style={[styles.spinBtn, web && webStyles.action]}
+        style={[styles.spinBtn, webLayout && webStyles.action]}
       >
         <IconSymbol name="arrow.triangle.2.circlepath" size={18} color="white" weight="heavy" />
-        <Text style={[styles.spinBtnText, web && { fontSize: 17 }]}>{isSpinning ? 'Spinning…' : 'Spin the wheel'}</Text>
+        <Text style={[styles.spinBtnText, webLayout && { fontSize: 17 }]}>{isSpinning ? 'Spinning…' : 'Spin the wheel'}</Text>
       </LinearGradient>
     </Pressable>
   );
@@ -248,9 +248,9 @@ export default function WheelToolScreen() {
         Haptics.selectionAsync();
       }}
       disabled={isSpinning}
-      style={({ pressed }) => [styles.toggleRow, web && webStyles.toggle, pressed && { opacity: 0.8 }]}
+      style={({ pressed }) => [styles.toggleRow, webLayout && webStyles.toggle, pressed && { opacity: 0.8 }]}
     >
-      {web ? (
+      {webLayout ? (
         <View style={[webStyles.track, removeAfterSpin && { backgroundColor: WebDesign.primary, alignItems: 'flex-end' }]}>
           <View style={webStyles.knob} />
         </View>
@@ -260,9 +260,9 @@ export default function WheelToolScreen() {
         ) : null}
       </View>}
       <View style={styles.toggleTextWrap}>
-        <Text style={[styles.toggleTitle, web && { fontSize: 15 }]}>Remove winner after spin</Text>
-        <Text style={[styles.toggleSub, web && webStyles.helper]}>
-          {web ? 'The last two options stay.' : 'The last two options stay on the wheel.'}
+        <Text style={[styles.toggleTitle, webLayout && { fontSize: 15 }]}>Remove winner after spin</Text>
+        <Text style={[styles.toggleSub, webLayout && webStyles.helper]}>
+          {webLayout ? 'The last two options stay.' : 'The last two options stay on the wheel.'}
         </Text>
       </View>
     </Pressable>
@@ -270,14 +270,14 @@ export default function WheelToolScreen() {
 
   const editor = (
     <>
-      <View style={[styles.inputRow, web && { paddingHorizontal: 0 }]}>
-        <View style={[styles.inputContainer, web && webStyles.input]}>
+      <View style={[styles.inputRow, webLayout && { paddingHorizontal: 0 }]}>
+        <View style={[styles.inputContainer, webLayout && webStyles.input]}>
           <TextInput
             ref={inputRef}
             testID="wheel-option-input"
             style={styles.input}
             placeholder="Add an option"
-            placeholderTextColor={web ? '#AAB8CD' : 'rgba(255,255,255,0.4)'}
+            placeholderTextColor={webLayout ? '#AAB8CD' : 'rgba(255,255,255,0.4)'}
             value={draft}
             onChangeText={value => { setDraft(value); setError(''); }}
             accessibilityLabel="Wheel option"
@@ -296,12 +296,12 @@ export default function WheelToolScreen() {
           onPress={addOption}
           disabled={!draft.trim() || isSpinning}
           style={({ pressed }) => [
-            styles.addButton, web && webStyles.add,
+            styles.addButton, webLayout && webStyles.add,
             pressed && { opacity: 0.8 },
             (!draft.trim() || isSpinning) && { opacity: 0.5 },
           ]}
         >
-          <IconSymbol name="plus" size={web ? 20 : 16} color="white" weight="black" />
+          <IconSymbol name="plus" size={webLayout ? 20 : 16} color="white" weight="black" />
         </Pressable>
       </View>
 
@@ -311,19 +311,19 @@ export default function WheelToolScreen() {
 
   // A removed winner stays on the displayed dial until the next spin or edit.
   // The editable roster already reflects the removal, and keeps its dial numbers.
-  const face = web && winner ? lastDraw : options;
+  const face = webLayout && winner ? lastDraw : options;
   const chips = options.map((opt, i) => {
     const position = face.indexOf(opt);
-    const color = web ? wheelFinish(position)[0] : SLICE_COLORS[i % SLICE_COLORS.length];
+    const color = webLayout ? wheelFinish(position)[0] : SLICE_COLORS[i % SLICE_COLORS.length];
     return (
       <View
         key={opt}
         testID={`wheel-option-item-${i}`}
-        style={[styles.chip, web ? webStyles.chip : { borderColor: `${color}66`, backgroundColor: `${color}1F` }]}
+        style={[styles.chip, webLayout ? webStyles.chip : { borderColor: `${color}66`, backgroundColor: `${color}1F` }]}
       >
-        <View style={[styles.chipDot, web && webStyles.dot, { backgroundColor: color }]} />
-        <Text style={[styles.chipText, web && webStyles.chipText]} numberOfLines={1}>
-          {web && numberedSlices(face.length) ? `${position + 1} · ${opt}` : opt}
+        <View style={[styles.chipDot, webLayout && webStyles.dot, { backgroundColor: color }]} />
+        <Text style={[styles.chipText, webLayout && webStyles.chipText]} numberOfLines={1}>
+          {webLayout && numberedSlices(face.length) ? `${position + 1} · ${opt}` : opt}
         </Text>
         <RemoveEntry testID={`wheel-remove-option-${i}`} name={opt}
           disabled={isSpinning || options.length <= MIN_OPTIONS} onRemove={() => removeOption(opt)} />
@@ -331,7 +331,7 @@ export default function WheelToolScreen() {
     );
   });
 
-  if (web) {
+  if (webLayout) {
     const wide = screenW >= 540 && height < 590;
     const compact = height < 690;
     const bottom = Math.max(compact ? 8 : 28, insets.bottom + 8);

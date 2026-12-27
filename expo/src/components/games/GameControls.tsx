@@ -8,6 +8,8 @@ import { isWeb } from '@/src/utils/platform';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 
+const sharedColorDesign = isWeb || Platform.OS === 'android';
+
 export const MatchHeightContext = createContext(600);
 export const CompactGameContext = createContext(false);
 export const useCompactGame = () => useContext(CompactGameContext);
@@ -20,7 +22,7 @@ export function GameControlCard({ children }: { children: React.ReactNode }) {
 export function GameActionButton({ onPress, testID, label = 'Submit Match' }: { onPress: () => void; testID: string; label?: string }) {
   const compact = useCompactGame();
   return <Pressable accessibilityRole="button" testID={testID} onPress={onPress}
-    style={({ pressed }) => [s.action, { marginTop: compact ? (isWeb ? WebDesign.actionGap - 8 : 8) : 0, minHeight: compact ? 48 : 52, opacity: pressed ? .8 : 1 }]}>
+    style={({ pressed }) => [s.action, { marginTop: compact ? (sharedColorDesign ? WebDesign.actionGap - 8 : 8) : 0, minHeight: compact ? 48 : 52, opacity: pressed ? .8 : 1 }]}>
     <Text style={s.actionText}>{label}</Text><Text style={s.actionText} accessible={false}>→</Text>
   </Pressable>;
 }
@@ -33,16 +35,19 @@ export function GameSlider({ label, icon, value, min, max, onChange, onComplete,
   formatValue?: (value: number) => string; renderTrack: () => React.ReactNode; thumbColor: string; testID: string;
 }) {
   const compact = useCompactGame() && !!formatValue;
+  // Only color sliders display values. Pitch stays unlabelled until the result.
+  const colorRow = sharedColorDesign && !!formatValue;
+  const touchSize = colorRow ? WebDesign.touchSize : D.touchSize;
   const [width, setWidth] = useState(1);
   const responders = useSliderDrag({ axis: 'x', length: width, value, min, max, onChange, onComplete, onDraggingChange });
   return <View testID={`${testID}-row`} style={[s.slider, compact && s.sliderCompact,
-    isWeb && !!formatValue && { backgroundColor: '#1C2235', borderRadius: 18, paddingHorizontal: 12, paddingVertical: compact ? 2 : 5 }]}>
-    <View style={[s.labelRow, compact && s.labelCompact, compact && isWeb && { width: 92 }]}>
-      {isWeb && icon ? <View style={s.iconLabel}>
+    colorRow && { backgroundColor: '#1C2235', borderRadius: 18, paddingHorizontal: 12, paddingVertical: compact ? 2 : 5 }]}>
+    <View style={[s.labelRow, compact && s.labelCompact, compact && colorRow && { width: 92 }]}>
+      {colorRow && icon ? <View style={s.iconLabel}>
         <IconSymbol name={icon} size={16} color={WebDesign.accent} />
-        <Text style={[s.label, compact && { fontSize: 12 }]}>{label}</Text>
+        <Text style={[s.label, { fontSize: compact ? 12 : 14 }]}>{label}</Text>
       </View> : <Text style={s.label}>{label}</Text>}
-      {!compact && formatValue && <Text style={[s.value, isWeb && {
+      {!compact && formatValue && <Text style={[s.value, colorRow && {
         color: '#CDE6FF', backgroundColor: '#303B58', paddingHorizontal: 10, borderRadius: 12,
       }]}>{formatValue(value)}</Text>}
       {isWeb && !formatValue && <IconSymbol name="slider.horizontal.3" size={18} color={D.muted} />}
@@ -67,9 +72,9 @@ export function GameSlider({ label, icon, value, min, max, onChange, onComplete,
           const next = event.key === 'Home' ? min : event.key === 'End' ? max : Math.max(min, Math.min(max, value + direction));
           onChange(next); onComplete?.(next);
         } } : {})}
-        style={s.trackTouch}>
+        style={[s.trackTouch, { height: touchSize }]}>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: 'center' }]}>{renderTrack()}</View>
-        <View pointerEvents="none" style={[s.thumb, { left: `${(value - min) / (max - min) * 100}%` }]}>
+        <View pointerEvents="none" style={[s.thumb, { top: (touchSize - 32) / 2, left: `${(value - min) / (max - min) * 100}%` }]}>
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: thumbColor }} />
         </View>
       </View>
@@ -118,8 +123,8 @@ const s = StyleSheet.create({
   card: { borderRadius: D.radius, backgroundColor: D.surface, borderWidth: 1, borderColor: D.border },
   preview: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: D.radius, backgroundColor: '#20283A', borderWidth: 1, borderColor: '#3A4862' },
   previewLabel: { color: D.text, fontSize: 16, fontWeight: '700' },
-  action: { backgroundColor: D.primary, borderRadius: D.buttonRadius, paddingHorizontal: 20, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center' },
-  actionText: isWeb ? { color: '#FFF', fontSize: 18, fontFamily: 'Viral-Black' } : { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  action: { backgroundColor: sharedColorDesign ? WebDesign.primary : D.primary, borderRadius: D.buttonRadius, paddingHorizontal: 20, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center' },
+  actionText: sharedColorDesign ? { color: '#FFF', fontSize: 18, fontFamily: 'Viral-Black' } : { color: '#FFF', fontSize: 16, fontWeight: '700' },
   slider: { width: '100%', paddingVertical: 0 },
   sliderCompact: { flexDirection: 'row', alignItems: 'center', paddingVertical: 0 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
@@ -127,6 +132,6 @@ const s = StyleSheet.create({
   iconLabel: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   label: { color: D.text, fontSize: isWeb ? 14 : 13, fontWeight: '600' },
   value: { color: isWeb ? D.text : D.muted, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  trackTouch: { height: D.touchSize, justifyContent: 'center', ...webSliderGestureStyle },
-  thumb: { position: 'absolute', top: (D.touchSize - 32) / 2, width: 32, height: 32, marginLeft: -16, borderRadius: 16, backgroundColor: '#FFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D6DDE8' },
+  trackTouch: { justifyContent: 'center', ...webSliderGestureStyle },
+  thumb: { position: 'absolute', width: 32, height: 32, marginLeft: -16, borderRadius: 16, backgroundColor: '#FFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D6DDE8' },
 });

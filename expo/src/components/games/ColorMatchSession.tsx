@@ -6,7 +6,7 @@ import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 import { MatchStudio } from './MatchStudio';
 import Svg, { Defs, LinearGradient as SvgGradient, Stop, Path, G } from 'react-native-svg';
 import { WebDesign } from '@/src/theme/WebDesign';
-import { isWeb } from '@/src/utils/platform';
+import { isAndroid, isWeb } from '@/src/utils/platform';
 import { compactResult, matchFeedback } from './MatchResultStyles';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, Dimensions, TouchableOpacity, GestureResponderEvent, ScrollView, useWindowDimensions } from 'react-native';
@@ -467,6 +467,7 @@ export function ColorMatchSession({ session }: Props) {
   }
 
   if (phase === 'roundResult') {
+    const sharedAction = isWeb || isAndroid;
     const lastResult = guesses[guesses.length - 1];
     const targetHsl = hsvToHsl(activeTargetColor.h, activeTargetColor.s, activeTargetColor.b);
     const guessHsl = hsvToHsl(lastResult.guess.h, lastResult.guess.s, lastResult.guess.b);
@@ -477,19 +478,19 @@ export function ColorMatchSession({ session }: Props) {
         <View style={[st.roundResultCard, compact && compactResult.card, web.result]}>
           {players.length > 1 && <Text style={st.roundResultPlayer}>{activePlayer?.displayName} · Result</Text>}
         <WebColorComparison result={lastResult} compact={compact}/>
-          <TouchableOpacity testID="color-match-continue-button" style={[st.continueButton, compact && compactResult.action, isWeb && web.action]} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8} accessibilityRole="button">
+          <TouchableOpacity testID="color-match-continue-button" style={[st.continueButton, compact && compactResult.action, sharedAction && web.action]} onPress={soloFinal ? playAgain : handleContinueFromRoundResult} activeOpacity={0.8} accessibilityRole="button">
             <LinearGradient
-              colors={isWeb ? [WebDesign.primary, '#633FC5'] : [Colors.blue, '#1D62CD']}
+              colors={sharedAction ? [WebDesign.primary, '#633FC5'] : [Colors.blue, '#1D62CD']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={StyleSheet.absoluteFill}
             />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {isWeb && soloFinal && <IconSymbol name="arrow.counterclockwise" size={20} color="white" />}
-              <Text style={isWeb ? web.actionText : st.continueButtonText}>
+              {sharedAction && soloFinal && <IconSymbol name="arrow.counterclockwise" size={20} color="white" />}
+              <Text style={sharedAction ? web.actionText : st.continueButtonText}>
                 {soloFinal ? 'Play Again' : playerIdx + 1 < players.length ? 'Pass to Next Player' : roundIdx + 1 < maxRounds ? 'Next Round' : 'View Final Standings'}
               </Text>
-              {(!isWeb || !soloFinal) && <IconSymbol name="arrow.right" size={18} color="white" />}
+              {(!sharedAction || !soloFinal) && <IconSymbol name="arrow.right" size={18} color="white" />}
             </View>
           </TouchableOpacity>
           {soloFinal && <MatchShare game="Color Match" score={lastResult.score} total={maxRounds > 1 ? scoreboardEntries[0]?.primary : undefined} />}

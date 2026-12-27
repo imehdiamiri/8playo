@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { webGameGuides } from '@/src/constants/WebGameGuides';
-import { type GameDefinition, getPlayerCountText } from '@/src/models/AppModels';
+import { type GameDefinition, GameMode, GameModeDetails, getPlayerCountText } from '@/src/models/AppModels';
 import { SCREEN_LAYOUT, screenLayout } from '@/src/theme/ScreenLayout';
 import { WebDesign as D } from '@/src/theme/WebDesign';
 import { tabContentBottom } from '@/src/utils/mobileLayout';
@@ -14,17 +14,27 @@ type Props = {
   onBack: () => void;
   onSolo: () => void;
   onSetup: () => void;
+  onCreateRoom?: () => void;
+  banner?: React.ReactNode;
 };
 
 const ratio = 378 / 250;
+type Choice = 'solo' | 'friends' | 'room';
 
-export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
+export function WebGameGuide({ definition, onBack, onSolo, onSetup, onCreateRoom, banner }: Props) {
   const game = definition.id;
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [friends, setFriends] = useState(false);
   const canPlaySolo = game.minPlayers === 1;
-  const solo = canPlaySolo && !friends;
+  const [choice, setChoice] = useState<Choice>(canPlaySolo ? 'solo' : 'friends');
+  const solo = choice === 'solo';
+  const room = choice === 'room' && !!onCreateRoom;
+  const action = solo ? 'Play solo' : room ? 'Create room' : 'Set up game';
+  const choices: { id: Choice; label: string }[] = [];
+  if (canPlaySolo) choices.push({ id: 'solo', label: 'Solo' });
+  choices.push({ id: 'friends', label: onCreateRoom ? GameModeDetails.singleDevice.title : 'With friends' });
+  if (onCreateRoom) choices.push({ id: 'room', label: GameModeDetails.multiDevice.title });
+  const hasSelector = choices.length > 1;
   const bottom = tabContentBottom(insets.bottom);
   const heightLeft = height - bottom - insets.top - 66;
   const split = width >= 680 || (width >= 520 && width > height);
@@ -34,7 +44,7 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
   // single action visible on phones. Long text can still scroll at high zoom.
   const maxArtHeight = split
     ? heightLeft - (landscape ? 78 : 12)
-    : heightLeft - (canPlaySolo ? 128 : 76) - (compact ? 183 : width < 360 ? 305 : 281);
+    : heightLeft - (hasSelector ? 128 : 76) - (compact ? 183 : width < 360 ? 305 : 281);
   const artWidth = Math.max(landscape && heightLeft < 190 ? 122 : 144, Math.floor(maxArtHeight * ratio));
   // Keep the clue visible when the player label would cover most of a small image.
   const caption = Math.min(artWidth, width - 32) < 280 &&
@@ -68,37 +78,34 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
 
   const controls = (
     <View style={[styles.controls, landscape && styles.horizontal, tight && { marginTop: 8 }]}>
-      {canPlaySolo && (
+      {hasSelector && (
         <View accessibilityRole="radiogroup" accessibilityLabel="Players"
           style={[styles.segment, landscape && styles.flex]}>
-          {['Solo', 'With friends'].map((label, i) => {
-            const checked = friends === (i === 1);
-            return <Pressable key={label} testID={i ? 'game-guide-friends' : 'game-guide-solo'}
+          {choices.map(({ id, label }) => {
+            const checked = choice === id;
+            return <Pressable key={id} testID={`game-guide-${id}`}
               accessibilityRole="radio" accessibilityState={{ checked }}
-              style={[styles.choice, checked && styles.selected]} onPress={() => setFriends(i === 1)}>
-              <Text style={[styles.choiceText, checked && styles.white]}>{label}</Text>
+              accessibilityHint={onCreateRoom && id !== 'solo'
+                ? GameModeDetails[id === 'room' ? GameMode.multiDevice : GameMode.singleDevice].subtitle : undefined}
+              style={[styles.choice, checked && styles.selected]} onPress={() => setChoice(id)}>
+              <Text style={[styles.choiceText, !!onCreateRoom && styles.compactChoice, checked && styles.white]}>{label}</Text>
             </Pressable>;
           })}
         </View>
       )}
-      <Pressable testID={solo ? 'game-detail-play-solo' : 'game-detail-mode-singleDevice'}
-        accessibilityRole="button" accessibilityLabel={solo ? 'Play solo' : 'Set up game'}
-        onPress={solo ? onSolo : onSetup}
+      <Pressable testID={solo ? 'game-detail-play-solo' : room ? 'game-detail-mode-multiDevice' : 'game-detail-mode-singleDevice'}
+        accessibilityRole="button" accessibilityLabel={action}
+        onPress={solo ? onSolo : room ? onCreateRoom : onSetup}
         style={({ pressed }) => [styles.primary, compact && { minHeight: D.touchSize },
-          landscape && styles.flex, pressed && { opacity: 0.8 }]}>
+          landscape && (onCreateRoom ? styles.roomAction : styles.flex), pressed && { opacity: 0.8 }]}>
         {solo && <IconSymbol name="play.fill" size={18} color="white" />}
-        <Text style={styles.primaryText}>{solo ? 'Play solo' : 'Set up game'}</Text>
+        <Text style={[styles.primaryText, !!onCreateRoom && { flexShrink: 1 }]}>{action}</Text>
         {!solo && <IconSymbol name="arrow.right" size={20} color="white" />}
       </Pressable>
     </View>
   );
 
-  return <>
-    <ScreenHeader gameActions title={game.name} leftIcon="chevron.left" maxWidth={widthLimit}
-      leftTestID="game-detail-back-btn" onLeftPress={onBack} />
-    <ScrollView testID="game-detail-scroll" contentContainerStyle={[screenLayout.frame,
-      { paddingBottom: bottom, maxWidth: widthLimit, paddingTop: compact ? 0 : 8 },
-      split && !landscape && { flexGrow: 1, justifyContent: 'center' }]}>
+  const guide = <>
       <View style={[{ gap: compact ? 10 : 16 }, split && styles.columns]}>
         <View testID="game-detail-hero"
           style={[styles.art, split && styles.flex, { maxWidth: artWidth }]}>
@@ -107,7 +114,9 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
               resizeMode="cover" style={{ width: '100%', height: '100%' }} />
           </View>
           <View style={[styles.meta, (caption || artWidth < 160) && styles.shortMeta, caption && styles.caption]}>
-            <Text style={[styles.metaText, artWidth < 160 && { fontSize: 11 }]}>{getPlayerCountText(game.minPlayers, game.maxPlayers)} · 1 phone</Text>
+            <Text style={[styles.metaText, artWidth < 160 && { fontSize: 11 }]}>
+              {getPlayerCountText(game.minPlayers, game.maxPlayers)}{!onCreateRoom && ' · 1 phone'}
+            </Text>
           </View>
         </View>
         <View style={[{ gap: compact ? 10 : D.actionGap }, split && styles.flex]}>
@@ -116,6 +125,20 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup }: Props) {
         </View>
       </View>
       {landscape && controls}
+  </>;
+
+  const frame = [screenLayout.frame, { maxWidth: widthLimit, paddingTop: compact ? 0 : 8 }];
+  return <>
+    <ScreenHeader gameActions title={game.name} leftIcon="chevron.left" maxWidth={widthLimit}
+      leftTestID="game-detail-back-btn" onLeftPress={onBack} />
+    <ScrollView testID="game-detail-scroll"
+      style={banner ? { flex: 1, marginBottom: bottom } : undefined}
+      contentContainerStyle={banner ? undefined : [frame, { paddingBottom: bottom },
+        split && !landscape && { flexGrow: 1, justifyContent: 'center' }]}>
+      {/* Android adaptive ads use display width. Keep them outside the padded
+          frame, after every action, and never scroll them behind the tab bar. */}
+      {banner ? <View style={frame}>{guide}</View> : guide}
+      {banner}
     </ScrollView>
   </>;
 }
@@ -146,6 +169,8 @@ const styles = StyleSheet.create({
   segment: { flexDirection: 'row', padding: 4, backgroundColor: '#191B2B', borderRadius: 17 },
   choice: { flex: 1, minHeight: D.touchSize, justifyContent: 'center', alignItems: 'center', borderRadius: 13 },
   choiceText: { color: '#BCC1D8', textAlign: 'center', fontWeight: '600', fontSize: 15 },
+  compactChoice: { fontSize: 14 },
+  roomAction: { width: 158, paddingHorizontal: 6 },
   selected: { backgroundColor: '#3B3558' },
   white: { color: 'white' },
   primary: { ...D.action, minHeight: 54, flexDirection: 'row', gap: 8,
