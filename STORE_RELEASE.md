@@ -9,6 +9,12 @@ confirmed the production rollout of 19 (1.4.0) at 100% in the targeted countries
 The separate [phone gallery](docs/store-assets/android/build-19/) was submitted
 for review on December 27. Check the public screenshots after approval.
 
+Android is linked to Google Play in [AdMob](https://admob.google.com/v2/apps/6209477204/overview).
+Verification succeeded on December 27. Ad serving is limited during readiness
+review. Check for Ready and real requests and impressions before reporting
+delivery. The banner slot is below the instructions for Guess the Seconds,
+Memory Grid, Tap in Order and Reaction Time. Keep the existing app and unit.
+
 For subsequent builds, test the signed Play version on a phone. Check an invite
 through sign-in, logout and return, gameplay, microphone refusal and retry,
 multi-touch, reporting and blocking, and deletion with a disposable account.
