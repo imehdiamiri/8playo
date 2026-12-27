@@ -1,14 +1,13 @@
 # 8Playo store publication
 
-## December 26, 2026 mobile handoff
+## December 27, 2026 mobile handoff
 
 Android [19](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/0da3e62d-13bc-4659-94a2-742f6711e95b) is available to the existing
 [internal testers](https://play.google.com/apps/internaltest/4701728947947322522).
 The owner confirmed the physical Android checks. [Google Play](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing)
-listed the production change for 19 (1.4.0) under **Changes in review**.
-The rollout is set to 100% in all targeted countries. Managed publishing
-is off. Check Production for availability before announcing the update.
-Build 18 was the last verified public version. Do not resubmit during review.
+confirmed the production rollout of 19 (1.4.0) at 100% in the targeted countries.
+The separate [phone gallery](docs/store-assets/android/build-19/) was submitted
+for review on December 27. Check the public screenshots after approval.
 
 For subsequent builds, test the signed Play version on a phone. Check an invite
 through sign-in, logout and return, gameplay, microphone refusal and retry,

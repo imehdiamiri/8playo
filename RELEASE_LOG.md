@@ -1,5 +1,12 @@
 # Release log
 
+### December 27, 2026 - Google Play phone screenshots for build 19
+
+- Confirmed Android 19 (1.4.0, runtime `1.4.0-free.1`) rolled out to 100% of the targeted production audience. The [public app](https://play.google.com/store/apps/details?id=com.partybot) keeps its registered package. Gallery checkpoint `codex/checkpoint-play19-gallery` at `19010ac`.
+- Verified the [original EAS bundle](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/0da3e62d-13bc-4659-94a2-742f6711e95b) SHA-256 with Get-FileHash. Used bundletool to generate a locally signed universal APK for capture only. Installed it on an isolated Android emulator and captured [eight phone screenshots](docs/store-assets/android/build-19/) using adb screencap. Checked the images visually and verified 1080 × 1920 PNGs under 8 MB each. Removed the temporary QA account using scripts/store/simulator-account.cjs cleanup.
+- Replaced the five November screenshots in the default en-US listing. Verified the order in Play Console. [Publishing overview](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) confirmed one change sent for review, Phone screenshots only. Quick checks were running and managed publishing was off. Public appearance of the new gallery is pending confirmation.
+- No changes to the app binary, ad settings, iOS, Expo updates, Firebase Hosting or backend.
+
 ### December 26, 2026 - Android 19 production request
 
 - The owner confirmed physical Android testing of Play build 19 (1.4.0) on December 26 before submission. Their checks covered sign-in and sign-out, invitations, gameplay, audio, multi-touch, reporting and disposable account deletion. This is owner-reported device evidence. Release checkpoint `codex/checkpoint-20261226-play19` at `89342bd`.
