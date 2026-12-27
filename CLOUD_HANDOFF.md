@@ -5,7 +5,7 @@ The repository is the common source for desktop and Cloud work. Local previews,
 credentials, ignored files and chat history do not travel with a Git checkout.
 Check the latest instructions and `RELEASE_LOG.md` before acting on this snapshot.
 
-## Decisions as of December 26, 2026
+## Decisions as of December 27, 2026
 
 - The owner requested the web and mobile release. Keep it free, with no
   Stars sales. Retain the registered app IDs. See RELEASE_LOG.md for the
@@ -13,10 +13,9 @@ Check the latest instructions and `RELEASE_LOG.md` before acting on this snapsho
   Verified production web at `55fbf5b`, the scoped Firebase deployment
   from PR #27 and both Expo Go previews on `expo-go-sdk58`. Android 19
   is available for [internal testing](https://play.google.com/apps/internaltest/4701728947947322522).
-  The owner confirmed testing 19 on a physical device. Google Play lists
-  its [full rollout](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing)
-  under review. Android 18 was the last confirmed public release. Check
-  the current track before taking further action. Do not send a duplicate.
+  The owner confirmed testing 19 on a physical device. Google Play released
+  19 at 100% in the targeted countries. The [separate gallery update](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing)
+  was submitted for review on December 27. Check the listing before resubmitting.
   The source has 20 games including Finger Count. Both signed mobile
   targets resolve to `1.4.0-free.1`.
   Android omits the billing SDK, overlay permission and cloud auto-backup.
