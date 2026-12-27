@@ -1,5 +1,12 @@
 # Release log
 
+### December 27, 2026 - Android AdMob verification and review
+
+- Checkpoint `codex/checkpoint-20261227-android-admob` at `0c7bbe4`. Linked the existing [8Playo Android AdMob app](https://admob.google.com/v2/apps/6209477204/settings) to [Google Play](https://play.google.com/store/apps/details?id=com.partybot) using the exact store URL and confirmed package `com.partybot`. AdMob confirmed successful verification and **Getting ready / Review in progress / Limited ad serving** with one active banner. Approval and actual impression delivery are separate follow-up checks.
+- Confirmed Android is selected in the published 8Playo European privacy message with https://8playo.com/privacy. Policy Center showed no current issues. The public https://8playo.com/app-ads.txt returned HTTP 200 with the matching publisher. The app-ads.txt report had no query data yet. No other apps or account-wide settings were changed.
+- `git diff 55fbf5b HEAD -- expo` showed no app source change since Android 19. Play Console confirmed **Changes in review** for the separate phone gallery. The public store still showed five screenshots at this check. The eight replacements include the actual Android 19 Games and Tools screens. Some native tool icons and multi-device guide art differ from web by platform.
+- No new bundle, OTA, web or backend deploy. Android remains 19 (1.4.0, `1.4.0-free.1`). iOS remains on hold.
+
 ### December 27, 2026 - Google Play phone screenshots for build 19
 
 - Confirmed Android 19 (1.4.0, runtime `1.4.0-free.1`) rolled out to 100% of the targeted production audience. The [public app](https://play.google.com/store/apps/details?id=com.partybot) keeps its registered package. Gallery checkpoint `codex/checkpoint-play19-gallery` at `19010ac`.
