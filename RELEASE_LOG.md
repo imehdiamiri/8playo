@@ -1,5 +1,13 @@
 # Release log
 
+### December 27, 2026 - Production Android artwork update
+
+- [PR #34](https://github.com/imehdiamiri/8playo/pull/34) merged at `238427f` (gallery checkpoint `codex/checkpoint-20261227-android-gallery-refresh`). [CI](https://github.com/imehdiamiri/8playo/actions/runs/52092757868) passed on `6753492`, identical Git tree to the merge. Native config and dependencies unchanged since build 19.
+- `eas update --platform android --branch production --environment production --input-dir dist-native/play19-238427f` published [group 9393cbbb-afe0-4dd3-ab8b-b64dfe645e2a](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/9393cbbb-afe0-4dd3-ab8b-b64dfe645e2a), update `01a2b6fe-7af5-7d6e-9952-48d5334c54f3`. Android only, runtime `1.4.0-free.1`. No new AAB, iOS OTA, billing or backend changes. Build 18 cannot receive this update.
+- Confirmed delivery on cold relaunch of a local install from the build 19 AAB in an Android emulator after stopping Metro. Verified sign-in, illustrated Tools, four dice totals, Talk translation and navigation, Memory Grid guide and gameplay. No physical Android device connected. AdMob verification succeeded and readiness was still Getting ready, with no confirmed impressions.
+- Verified Color Match slider adjustments and submission to the result screen. Cleaned up the two temporary capture accounts, Metro and the isolated emulator. All eight [post-update screenshots](docs/store-assets/android/build-19-web-style/) passed PNG dimension and size checks (1080 x 1920, under 8 MB each).
+- The [public listing](https://play.google.com/store/apps/details?id=com.partybot) showed the first batch of eight photos. Replaced that batch with eight captures of the delivered Android update, Home and Tools first. The [Play Console](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/publishing) confirmed “1 change sent for review” and “Changes in review” for en-US phone screenshots only. Managed publishing off. Public availability of the second batch remains pending.
+
 ### December 27, 2026 - Android artwork parity
 
 - Source checkpoint `codex/checkpoint-20261227-android-artwork` (6b76034), branch `codex/android-web-artwork`. Android now shares web tool illustrations, guide covers, card styling, Memory Grid symbols and Color Match controls. Native dice and coin rendering use the web toss model. Keep device selection, room creation, consent-gated banners and native gestures.
