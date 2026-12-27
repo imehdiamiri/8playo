@@ -81,7 +81,7 @@ export function AndroidMemoryGrid({ tiles, cols, rows, player, moves, pairs, tim
             <Text testID="game-active-player-name" style={styles.name} maxFontSizeMultiplier={1.25} numberOfLines={1}>{player}</Text>
           </View>}
           <Text style={styles.moves} maxFontSizeMultiplier={1.25}>
-            <Text testID="memory-grid-move-count">{moves}</Text> moves
+            <Text testID="memory-grid-move-count">{moves}</Text> {moves === 1 ? 'move' : 'moves'}
           </Text>
           <Text accessibilityLabel={'Elapsed time ' + time} style={styles.time} maxFontSizeMultiplier={1.25}>{time}</Text>
         </View>
