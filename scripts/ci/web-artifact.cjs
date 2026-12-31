@@ -16,6 +16,18 @@ if (!apple.applinks?.details?.some(app => app.appID === ios.appleTeamId + '.' + 
   throw new Error('Missing Apple invite association');
 }
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+// Both crawlers and first-time visitors must have a public path to real rules.
+for (const url of ['/games', '/games/host-a-game-night']) {
+  if (!html.includes('href="' + url + '"') || !fs.existsSync(path.join(root, url + '.html'))) {
+    throw new Error('Public guide missing: ' + url);
+  }
+}
+if (/adsbygoogle\.js/.test(html)) throw new Error('Do not serve auto ads on the app shell');
+for (const file of ['ads.txt', 'app-ads.txt']) {
+  if (!/^google\.com,\s*pub-9376144248169220,\s*DIRECT,\s*f08c47fec0942fa0\s*$/m.test(fs.readFileSync(path.join(root, file), 'utf8'))) {
+    throw new Error('Missing 8Playo seller record: ' + file);
+  }
+}
 const match = html.match(/src="(\/_expo\/static\/js\/web\/entry-[^"\s]+\.js)"/);
 if (!match) throw new Error('Exported entry bundle missing');
 const entry = path.resolve(root, '.' + match[1]);

@@ -120,7 +120,7 @@ export default function GameDetailScreen() {
       <WebGameGuide key={game.id} definition={gameDef} onSolo={playSolo}
         onBack={() => androidRooms && router.canGoBack() ? router.back() : router.replace('/(tabs)' as any)}
         onCreateRoom={androidRooms ? () => handleModeSelect(GameMode.multiDevice) : undefined}
-        banner={androidRooms ? <AdBanner /> : undefined}
+        banner={isWeb || Platform.OS === 'android' ? <AdBanner /> : undefined}
         onSetup={() => androidRooms ? handleModeSelect(GameMode.singleDevice) : router.push({ pathname: '/game/[id]/setup',
           params: { id: game.id, mode: GameMode.singleDevice, group: '1' } })} />
     </View>;
@@ -256,8 +256,6 @@ export default function GameDetailScreen() {
               ))}
             </View>
           </View>
-        {/* Keep ads with the game's instructions, away from navigation/results. */}
-        <AdBanner />
       </ScrollView>
     </View>
   );

@@ -1,5 +1,12 @@
 # Release log
 
+### December 31, 2026 - Guide banners and public rules
+
+- Checkpoint `codex/checkpoint-20261231-ads` at `8968cf5`. Android build 19 uses the production app and banner IDs. The room selector previously gated 16 of 20 Android banners and all web placements. The zero requests in the AdMob report do not identify a single cause.
+- Prepare UMP in the Android game library. Allow a single in-flow banner on each focused game guide after consent. Re-entering a guide recovers from transient failures. Local stage warnings exclude identifiers and consent payloads. No changes to native dependencies or iOS advertising.
+- Added public round examples, game-specific tips, a hosting guide and links before sign-in. Web slots are limited to focused guides at 8playo.com and require a settled CMP decision. No automated live ad requests.
+- Local checks: Expo typecheck, 29 targeted tests, public guide generator and link tests, source guard, diff check. Target Hosting and Android production runtime `1.4.0-free.1` after CI. AdSense review and actual AdMob delivery require separate confirmation.
+
 ### December 27, 2026 - Production Android artwork update
 
 - [PR #34](https://github.com/imehdiamiri/8playo/pull/34) merged at `238427f` (gallery checkpoint `codex/checkpoint-20261227-android-gallery-refresh`). [CI](https://github.com/imehdiamiri/8playo/actions/runs/52092757868) passed on `6753492`, identical Git tree to the merge. Native config and dependencies unchanged since build 19.

@@ -3,6 +3,8 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { webGameGuides } from '@/src/constants/WebGameGuides';
+import editorial from '@/src/constants/gameEditorial.json';
+import { isWeb } from '@/src/utils/platform';
 import { type GameDefinition, GameMode, GameModeDetails, getPlayerCountText } from '@/src/models/AppModels';
 import { SCREEN_LAYOUT, screenLayout } from '@/src/theme/ScreenLayout';
 import { WebDesign as D } from '@/src/theme/WebDesign';
@@ -36,7 +38,9 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup, onCreateRoom
   if (onCreateRoom) choices.push({ id: 'room', label: GameModeDetails.multiDevice.title });
   const hasSelector = choices.length > 1;
   const bottom = tabContentBottom(insets.bottom);
-  const heightLeft = height - bottom - insets.top - 66;
+  // Keep room for an adaptive banner without moving the play button when it loads.
+  // On very short displays the entire page can scroll above the fixed tabs.
+  const heightLeft = height - bottom - insets.top - 66 - (banner && !isWeb && height > width ? 146 : 0);
   const split = width >= 680 || (width >= 520 && width > height);
   const landscape = split && heightLeft < 400;
   const compact = landscape || (!split && heightLeft < 590);
@@ -52,6 +56,7 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup, onCreateRoom
   const tight = landscape ? heightLeft < 190 : caption && heightLeft < 355;
   const widthLimit = split ? 880 : 460;
   const steps = webGameGuides[game.id];
+  const article = isWeb ? editorial[game.id as keyof typeof editorial] : undefined;
 
   const instructions = (
     <View testID="game-detail-instructions" style={{ gap: tight ? 4 : compact ? 7 : 14 }}>
@@ -125,6 +130,12 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup, onCreateRoom
         </View>
       </View>
       {landscape && controls}
+      {article && <View testID="game-guide-example" style={styles.example}>
+        <Text accessibilityRole="header" style={styles.label}>Example round</Text>
+        <Text style={styles.detail}>{article.example}</Text>
+        <Text style={styles.label}>{article.tipTitle}</Text>
+        <Text style={styles.detail}>{article.tip}</Text>
+      </View>}
   </>;
 
   const frame = [screenLayout.frame, { maxWidth: widthLimit, paddingTop: compact ? 0 : 8 }];
@@ -144,6 +155,7 @@ export function WebGameGuide({ definition, onBack, onSolo, onSetup, onCreateRoom
 }
 
 const styles = StyleSheet.create({
+  example: { marginTop: 24, padding: 18, gap: 10, borderRadius: 20, backgroundColor: '#161624' },
   flex: { flex: 1, minWidth: 0 },
   columns: { flexDirection: 'row', gap: SCREEN_LAYOUT.gutter, alignItems: 'center' },
   art: { width: '100%', alignSelf: 'center', borderRadius: 16, overflow: 'hidden', ...D.tileOutline },

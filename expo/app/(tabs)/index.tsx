@@ -18,6 +18,7 @@ import { useAuthStore } from '@/src/store/useAuthStore';
 import { getPlayerCountText, GamesDefinitions, GameMode, GameModeDetails } from '@/src/models/AppModels';
 import { GameCardView } from '@/components/ui/GameCardView';
 import { AudioManager } from '@/src/services/AudioManager';
+import { nativeAds } from '@/src/services/nativeAds';
 import { GameLibraryWebStyles } from '@/src/components/GameLibraryWebStyles';
 import { OtherFunListView } from '@/src/components/games/OtherFunListView';
 
@@ -28,6 +29,11 @@ const libraryTabs = [
 
 export default function GamesScreen() {
   const router = useRouter();
+  // Resolve UMP and prepare the SDK in the Android library. A quick tap on
+  // Play should not race the first consent check. Only guides request banners.
+  useEffect(() => {
+    if (Platform.OS === 'android') void nativeAds?.start();
+  }, []);
   const params = useLocalSearchParams<{ defaultTab?: string; resetAt?: string }>();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
