@@ -42,6 +42,7 @@ import { BrandWordmark } from '@/src/components/BrandWordmark';
 import { brandAssets } from '@/src/content/brandAssets';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { isWeb } from '@/src/utils/platform';
+import { GuideLinks } from '@/src/components/games/GuideLinks';
 
 const PAGES = [0, 1, 2] as const;
 type PageIndex = 0 | 1 | 2;
@@ -59,9 +60,9 @@ const THEMES: PageTheme[] = [
   {
     accent: Colors.pink,
     glow: ['rgba(255, 55, 95, 0.55)', 'rgba(175, 82, 222, 0.25)', 'rgba(0, 0, 0, 0)'],
-    eyebrow: 'THE SILENCE IS REAL',
-    title: 'Hangouts going\nflat already?',
-    subtitle: "Phones dead. Vibes deader. We've all been there.",
+    eyebrow: isWeb ? '8PLAYO · PARTY GAMES' : 'THE SILENCE IS REAL',
+    title: isWeb ? 'One phone.\nEveryone plays.' : 'Hangouts going\nflat already?',
+    subtitle: isWeb ? 'Spot the Imposter, match a color from memory or try singing backwards.' : "Phones dead. Vibes deader. We've all been there.",
     art: brandAssets.bored,
   },
   {
@@ -298,6 +299,7 @@ export default function OnboardingScreen() {
               </View>
             </Pressable>
           </View>
+          {isWeb && !webNameStep && <GuideLinks />}
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -497,7 +499,7 @@ const styles = StyleSheet.create({
   subtitle: { color: 'rgba(255,255,255,0.6)', fontSize: 15, lineHeight: 22, textAlign: 'center', fontWeight: '500', paddingHorizontal: 12 },
 
   bottomControls: { paddingHorizontal: 24, paddingTop: 8, gap: 18 },
-  webFooter: { alignSelf: 'center', width: '100%', maxWidth: 520, paddingHorizontal: 16 },
+  webFooter: { alignSelf: 'center', width: '100%', maxWidth: 520, paddingHorizontal: 16, gap: 8 },
   webNamePage: { alignSelf: 'center', width: '100%', maxWidth: 520, paddingHorizontal: 16, paddingBottom: 20 },
   webBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
   webSkip: { height: WebDesign.touchSize, width: WebDesign.touchSize, alignItems: 'center', justifyContent: 'center' },

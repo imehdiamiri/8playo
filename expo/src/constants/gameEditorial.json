@@ -1,0 +1,177 @@
+{
+  "finger_count": {
+    "lead": "Can you predict how many fingers will stay on the screen when everyone makes a choice at once?",
+    "example": "Five people touch the screen. On GO, Sam calls “three” and lifts a finger. Pat lifts too. Three fingers remain, so the group taps Correct for Sam. The caller counts as one of the five and can lift or stay, just like everyone else.",
+    "tipTitle": "If the countdown won’t start",
+    "tip": "Lay the phone flat. Spread fingers around the edges of the play area so each touch has its own ring. Keep thumbs and palms off the glass. If your phone registers fewer touches than you have players, split into smaller groups. The app counts touches and your friends judge the spoken answer.",
+    "next": "mind_sync"
+  },
+  "mind_sync": {
+    "lead": "Two people try to give the same answer without a single hint. The whole table shares the score.",
+    "example": "Imagine the prompt is “something you pack for a beach day.” Both players say “towel” together. That earns one point. If one says “sunscreen” and the other says “hat,” both ideas fit the question, but the pair earns zero.",
+    "tipTitle": "Decide what counts as a match",
+    "tip": "Settle on a house rule before the first countdown. For a relaxed round, count “bike” and “bicycle” as a match. For a tougher one, require the exact same word. If you speak second, stick with your first thought even if you heard your partner.",
+    "next": "wrong_answers_only"
+  },
+  "wrong_answers_only": {
+    "lead": "A friend fires off easy questions. Your job is to dodge the obvious answer before the clock runs out.",
+    "example": "The reader asks “What do you wear on your feet?” You blurt out “teacups.” The reader taps Valid and you earn a point. The next question is “What day follows Monday?” You say “Tuesday” out of habit. That one gets a Pass.",
+    "tipTitle": "Keep the reader moving",
+    "tip": "Give the phone to the reader so the person answering can concentrate on listening. Agree to pass disputed answers and talk about them after the timer stops. As a house challenge, ask players to come up with a different wrong answer each time.",
+    "next": "draw_rush"
+  },
+  "secret_mission": {
+    "lead": "Carry out a private task in the middle of an ordinary conversation. Everyone else has one too.",
+    "example": "Suppose your mission is to get someone to name a city. You ask where everyone would spend a surprise weekend. A friend says “Lisbon.” If nobody spotted the plan, explain how you did it at the reveal and mark Done for one point.",
+    "tipTitle": "Make a catch specific",
+    "tip": "Before starting, agree on what someone has to notice to call you out. Try requiring them to describe the task out loud while the timer is running. A vague “you’re doing something” is easy to say about anyone. Give everyone a chance to tell their story at the end.",
+    "next": "imposter"
+  },
+  "reverse_singing": {
+    "lead": "Record a phrase, let a friend copy its backwards sound, then reverse their imitation. How much of the original survives?",
+    "steps": [
+      "The first player taps Record, says a short phrase and taps Stop.",
+      "The second player listens to the reversed take. Use 0.5× Reverse to slow down a tricky sound, then tap Record mimic and copy it.",
+      "Choose Play result to hear the imitation backwards. Compare it with Original, then swap roles."
+    ],
+    "example": "Try saying “blue paper boat” with a short pause before “boat.” Play it in reverse for your partner. They listen for the little burst at the start, the pause and the long vowel at the end. They record those sounds in that order. Play the result and listen for the word “boat” again.",
+    "tipTitle": "Get a clearer second take",
+    "tip": "Allow microphone access and pick a quiet corner. Wait for playback to finish before recording the imitation. Keep the phone about the same distance from both speakers. Use Re-record to change the imitation. The circular restart arrow clears both takes.",
+    "next": "sound_match"
+  },
+  "guess_the_seconds": {
+    "lead": "Start a hidden timer and stop it as close as possible to the target. Being early and being late both cost time.",
+    "example": "The target is ten seconds. Jo stops at 9.7 seconds and Lee stops at 10.2. Jo is three tenths early. Lee is two tenths late. Lee wins by one tenth, even though Jo finished first.",
+    "tipTitle": "Take away the clues",
+    "tip": "Turn watches face down and ask the audience to stay quiet. Even a friend tapping along to a song can give away the pace. Try one round counting silently, then another picturing an everyday task like walking down a hallway. Compare which method drifts further.",
+    "next": "drum_challenge"
+  },
+  "imposter": {
+    "lead": "Everyone except one player knows a word. Give a clue that convinces your friends without handing the answer to the outsider.",
+    "example": "For “umbrella,” a clue like “I keep losing mine on the train” leaves several possibilities open. Saying “it keeps rain off my head” gives the next player a much easier job. Someone who only knows the train clue might bluff with “I keep mine by the door.”",
+    "tipTitle": "Before the vote",
+    "tip": "Go around once so nobody misses a chance to speak. Ask a suspect how their clue connects to another player’s clue without saying the word. Then vote privately. A tie for the most votes lets the Imposter escape, so a scattered vote can change the outcome.",
+    "next": "secret_mission"
+  },
+  "pass_guess": {
+    "lead": "Write private answers on one phone, then work out who wrote each reply from the way they tell a story.",
+    "steps": [
+      "Choose Classic Q&A to answer a shared question or Who Said It? to write something about yourself.",
+      "Write a short reply in private and pass the phone. Once everyone has written, take turns guessing.",
+      "Match each anonymous answer to its author. Each correct match earns 100 points."
+    ],
+    "example": "Imagine the question is “You have a free day and a little cash. What’s your first purchase?” One reply says “a train ticket to the end of the line.” You remember Alex collects station photos, so you match it to Alex. Another reply mentions a favorite bakery. Does it fit Alex even better?",
+    "tipTitle": "Save a clue for the reveal",
+    "tip": "Your own answer is left out of your guessing turn. Read through the others before locking in names, since each author belongs to one answer. Avoid saying your guesses aloud until everyone has played. Afterwards, ask which detail gave each writer away.",
+    "next": "ten_tangle"
+  },
+  "memory_grid": {
+    "lead": "Uncover pairs of pictures on a hidden board. Every mismatch gives you two locations to remember for later.",
+    "example": "The first two tiles show different pictures. You remember the top left picture as “A” and the lower right one as “B.” On the next turn you uncover another B in the center. Flip the lower right tile to clear that pair. The top left A is still useful.",
+    "tipTitle": "Give each picture an address",
+    "tip": "Explore in a consistent direction, one row at a time. Say a short location in your head as each picture appears, such as “top left” or “under the corner.” When you recognize one, go straight to its partner. For a shared phone, keep the board out of sight between players.",
+    "next": "memory_path"
+  },
+  "memory_path": {
+    "lead": "Discover a hidden route one step at a time. Each wrong turn sends you back with a new piece of information.",
+    "example": "You find two correct steps to the right and one down. A third step right from there fails. On the next try, repeat “right, right, down” before exploring another direction. Remember which exit failed at that last junction as well as the steps that worked.",
+    "tipTitle": "Change one setting at a time",
+    "tip": "Start with a shorter path while everyone learns the reset rule. Increase the length to make the sequence harder to remember. A larger grid gives the route more room to wander. Pick Time Race for speed or Turn-Based when your group wants to make each attempt count.",
+    "next": "tap_in_order"
+  },
+  "tap_in_order": {
+    "lead": "Study the numbered tiles, then trace them from the smallest number up as the numbers disappear.",
+    "steps": [
+      "Use the short preview to memorize the locations of the numbered tiles.",
+      "Once the labels hide, tap the tile that held 1, then 2, then 3, continuing in order.",
+      "On a shared phone, finish with as few mistakes as possible. The faster finish breaks a tie."
+    ],
+    "example": "Suppose 1 is in the top left, 2 is directly below it, 3 is on the far right and 4 is above 3. Picture a wide U. When the labels hide, follow the shape down, across and up. The next number above the board helps you pick up where you left off.",
+    "tipTitle": "Use the preview twice",
+    "tip": "Spend the first part finding the start and the first few moves. Then look for one memorable turn or crossing later in the sequence. Keep your tapping hand just outside the board between touches so it doesn’t cover your next landmark.",
+    "next": "eye_sight"
+  },
+  "ten_tangle": {
+    "lead": "One guesser has to put the actors in order using the intensity of their performances as the only clue.",
+    "steps": [
+      "Pass the phone so each actor can check a private rank. The lowest is 1 and the highest is the number of actors.",
+      "Read the shared scenario. Each actor plays it at the intensity of their rank, from barely noticeable to all out.",
+      "The guesser assigns a different rank to each actor. Reveal the numbers and give the next player a turn to guess."
+    ],
+    "example": "Five friends play, so four actors get ranks 1 through 4. Imagine they just found a surprise gift. One raises an eyebrow, another smiles, a third claps and the last jumps up. If the guesser places the two extremes correctly but swaps the middle two, they earn two points.",
+    "tipTitle": "Make the middle ranks count",
+    "tip": "Actors can vary posture, facial expression and how long a reaction lasts. The guesser can start with the two extremes and fill the gaps. Watch the highlighted rows when reassigning a rank, since a number already in use can move another actor.",
+    "next": "pass_guess"
+  },
+  "color_trap": {
+    "lead": "Watch the forbidden symbol, then hit the other circles before they disappear. A hasty tap can cost more than a miss.",
+    "example": "Six safe hits earn 60 points. Missing two safe circles costs 10 points, and tapping the forbidden circle once costs another 15. That leaves 35. Scores stop at zero, so a rough start still leaves room to recover.",
+    "tipTitle": "Pick a cue you can spot quickly",
+    "tip": "Check the shape paired with the forbidden color before your turn. Keep that shape in mind if the shades look similar on your screen. A safe hit is worth 10, a miss costs 5 and a trap costs 15. When two circles overlap your line of sight, take a moment to identify them.",
+    "next": "reaction_time"
+  },
+  "color_match": {
+    "lead": "Hold a color in your mind as it fades, then mix your own version using hue, saturation and brightness.",
+    "example": "Imagine a faded denim blue. You start with a bright blue. Moving hue toward purple changes the kind of blue. Lowering saturation takes the intensity out of it. Lowering brightness makes it darker. Try changing just one slider while watching the swatch.",
+    "tipTitle": "Read the two swatches",
+    "tip": "On the result screen, first compare how light the two colors look. If that feels right, ask which one looks grayer. Finally check whether the hue leans in the wrong direction. Carry one observation into the next round. Use the same screen brightness for everyone.",
+    "next": "sound_match"
+  },
+  "sound_match": {
+    "lead": "Remember a short tone by ear. Tune a second sound until the two pitches feel as close as you can make them.",
+    "example": "Your first preview sounds too low. You move the slider up and the next preview sounds too high. The pitch you remember is somewhere between those two settings. Try the middle of that gap, listen again and narrow the gap in smaller steps.",
+    "tipTitle": "Keep volume separate from pitch",
+    "tip": "Set a comfortable listening volume before the first sound and leave it there. Hum the note quietly if that helps you hold it in memory. Two notes an octave apart can sound surprisingly alike. Check the results after submitting to see if your guess was higher or lower.",
+    "next": "drum_challenge"
+  },
+  "spin_bottle": {
+    "lead": "A spinning bottle chooses the next player. They decide whether to answer a question or take on a challenge.",
+    "steps": [
+      "Add the players and spin. Look for the name selected when the bottle stops.",
+      "That person picks Truth or Dare. Read the prompt together and give them a moment to decide.",
+      "Answer, perform the dare, use an available reroll or pass without penalty. Spin again for the next turn."
+    ],
+    "example": "Mia chooses Truth. The question feels too personal, so she uses a reroll. She likes the next question and shares a story. On a later turn, a dare needs more space than the room has. That player taps Pass and the game moves on.",
+    "tipTitle": "Make passing easy",
+    "tip": "Agree before the first spin that anyone can pass without explaining why. Keep phones put away except for the one running the game. If a prompt involves another person, give them the same choice. Pick a stopping point together, such as the end of a snack break.",
+    "next": "mind_sync"
+  },
+  "reaction_time": {
+    "lead": "Wait through a red screen and tap as soon as it turns green. Your quickest valid response counts.",
+    "example": "A player taps too early, then records 340 milliseconds and 285 milliseconds. The early tap has no valid time. Of the other two attempts, 285 milliseconds is faster, so that is the mark to beat.",
+    "tipTitle": "Compare like with like",
+    "tip": "Set the same phone on the same surface for each player. Rest your hand nearby with one fingertip hovering above the tap area. Trying to predict the signal often leads to an early tap. For an extra challenge, compare how tightly grouped your valid times are after the round.",
+    "next": "color_trap"
+  },
+  "eye_sight": {
+    "lead": "Catch the digits in a brief flash and enter them in the same order. Each correct answer takes you one step further.",
+    "example": "If you see 471826, try remembering it as 47, 18 and 26. You type 471836 and notice the fifth digit is wrong. Tap that position and replace the 3 with a 2 before confirming. Once you submit, a wrong answer ends the turn.",
+    "tipTitle": "When a digit repeats",
+    "tip": "Give repeated digits a rhythm. For 23337 you might think “two, three threes, seven.” Check that your group of threes fills three spaces on screen. If pairs are easier to recall, stay with pairs even when a longer number flashes up.",
+    "next": "memory_grid"
+  },
+  "draw_rush": {
+    "lead": "Turn a hidden idea into a recognizable sketch in one minute. Your friends get to guess what you drew.",
+    "steps": [
+      "Check your prompt in private, or choose your own idea in Free Draw.",
+      "Sketch on the phone. You have up to 60 seconds to make your idea recognizable.",
+      "Show the picture to the group. Let everyone guess aloud, mark the result and hand over the phone."
+    ],
+    "example": "For a lighthouse, start with a tall tower and a triangle of light. Add a line of waves. If it still looks like a streetlamp, draw a small boat beside it. A single detail that shows the setting can do more than a dozen tiny windows.",
+    "tipTitle": "Recover a sketch quickly",
+    "tip": "Undo removes the last stroke. If you clear the entire canvas by mistake, tap Restore drawing within five seconds. Save time at the end to hold up the phone so everyone can see the whole picture before guesses start.",
+    "next": "wrong_answers_only"
+  },
+  "drum_challenge": {
+    "lead": "Follow a beat, carry it through four silent bars and tap exactly where the music should come back in.",
+    "steps": [
+      "Listen for the first beat of each bar. Follow the rhythm for four bars.",
+      "Keep counting at that pace through four more bars of silence.",
+      "Tap once on the first beat of the next bar. The smallest timing error wins."
+    ],
+    "example": "In 4/4 time, count “one, two, three, four” once per bar. When the sound drops out, keep those groups of four going. After the fourth silent group, tap on the next “one.” Tapping on the last “four” puts you a full beat early.",
+    "tipTitle": "Use the timing sign",
+    "tip": "A result of 80 milliseconds early is closer than 110 milliseconds late. If you consistently land early, try keeping a gentle pulse with your foot through the silent bars. A repeated late result can mean your internal count slows as the sound fades.",
+    "next": "guess_the_seconds"
+  }
+}

@@ -53,19 +53,20 @@ afterEach(async () => {
   screen = null;
 });
 
-test('Android reuses the cover and three steps for every game, with one banner only on room guides', async () => {
+test.each(['android', 'web'])('%s places one banner after instructions and actions for every game', async platform => {
+  Platform.OS = platform;
+  expect(GamesDefinitions.length).toBeGreaterThanOrEqual(20);
   for (const { id: game, cover } of GamesDefinitions) {
     await render(game.id);
     expect(find('game-detail-hero-img').props.source).toBe(cover);
     expect(find('game-detail-instructions').findAll(n => n.props.testID?.startsWith('instruction-step-'))).toHaveLength(3);
     const scroll = find('game-detail-scroll');
-    const rooms = roomGames.includes(game.id);
+    const rooms = platform === 'android' && roomGames.includes(game.id);
     expect(scroll.findAllByProps({ testID: 'game-guide-room' })).toHaveLength(rooms ? 1 : 0);
-    expect(scroll.findAllByType('Banner')).toHaveLength(rooms ? 1 : 0);
-    if (rooms) {
-      expect(scroll.children.at(-1).type).toBe('Banner');
-      expect(scroll.props.style.marginBottom).toBe(tabContentBottom(24));
-    }
+    expect(scroll.findAllByType('Banner')).toHaveLength(1);
+    expect(scroll.findAllByProps({ testID: 'game-guide-example' })).toHaveLength(platform === 'web' ? 1 : 0);
+    expect(scroll.children.at(-1).type).toBe('Banner');
+    expect(scroll.props.style.marginBottom).toBe(tabContentBottom(24));
   }
 });
 
@@ -97,20 +98,23 @@ test.each([null, { isAnonymous: true }])('missing or anonymous accounts must sig
   expect(mockRouter.push).toHaveBeenCalledWith('/auth');
 });
 
-test('web retains group setup and no room or banner', async () => {
+test('web retains group setup without Android room controls', async () => {
   Platform.OS = 'web';
   await render('memory_grid');
   expect(screen.root.findAllByProps({ testID: 'game-guide-room' })).toHaveLength(0);
-  expect(screen.root.findAllByType('Banner')).toHaveLength(0);
+  expect(screen.root.findAllByType('Banner')).toHaveLength(1);
   await press('game-guide-friends');
   await press('game-detail-mode-singleDevice');
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/game/[id]/setup',
     params: { id: 'memory_grid', mode: 'singleDevice', group: '1' } });
 });
 
-test('iOS keeps its existing direct room button', async () => {
+test('iOS keeps its existing direct room button and no ad placement', async () => {
   Platform.OS = 'ios';
+  await render('reverse_singing');
+  expect(screen.root.findAllByType('Banner')).toHaveLength(0);
   await render('memory_grid');
+  expect(screen.root.findAllByType('Banner')).toHaveLength(0);
   await press('game-detail-mode-multiDevice');
   expect(mockRouter.push).toHaveBeenCalledWith('/game/memory_grid/lobby/create');
 });

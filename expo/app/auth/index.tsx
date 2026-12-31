@@ -28,6 +28,7 @@ import { BrandWordmark } from '@/src/components/BrandWordmark';
 import { brandAssets } from '@/src/content/brandAssets';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { isWeb } from '@/src/utils/platform';
+import { GuideLinks } from '@/src/components/games/GuideLinks';
 
 // Platform-safe BlurView (conditional require, iOS only)
 let BlurView: any = null;
@@ -327,6 +328,7 @@ export default function AuthScreen() {
 
             {/* Legal */}
             <View style={styles.footerSection}>
+              {isWeb && !recovery && <GuideLinks />}
               <View style={styles.legalRow}>
                 <TouchableOpacity style={isWeb && styles.webLegalTarget} accessibilityRole="link" onPress={() => openLegalPage('privacyPolicy')}>
                   <Text style={styles.legalLink}>Privacy Policy</Text>

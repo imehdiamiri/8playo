@@ -55,7 +55,14 @@ if (fs.existsSync(expoIndex)) {
   ].join('\n');
   const homepage = fs.readFileSync(expoIndex, 'utf8')
     .replace('</head>', searchHead + '</head>')
-    .replace('</body>', '<noscript><h1>8Playo party games for friends</h1><p>Play Imposter, Reverse Singing and more on one phone. <a href="/games">Browse party games and rules</a>.</p></noscript></body>');
+    .replace('</body>', `<noscript>
+      <style>#root{display:none!important}html,body{overflow:auto!important}main{margin:5vh auto;max-width:40em;padding:1rem;color:white;font:18px/1.6 system-ui}a{color:#cbb9ff}</style>
+      <main><h1>8Playo party games for friends</h1>
+        <p>One phone is enough for the whole group. Explore the rules without signing in. To play in the app, turn on JavaScript.</p>
+        <p>For two, try <a href="/games/reverse-singing">Reverse Singing</a>. Record a short phrase and let your friend imitate it backwards. Reverse their take to hear how close they got.</p>
+        <p>With four or more, try <a href="/games/imposter">Imposter</a>. Take turns giving clues and listen for someone who might be guessing the secret word.</p>
+        <p><a href="/games">Browse party games and rules</a> · <a href="/games/host-a-game-night">Host a game night</a></p>
+      </main></noscript></body>`);
   fs.writeFileSync(rootIndex, homepage);
   fs.copyFileSync(expoIndex, appHtml);
   console.log('Copied expo index.html to website/public/index.html and app.html');
