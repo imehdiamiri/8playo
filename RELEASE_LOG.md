@@ -1,5 +1,12 @@
 # Release log
 
+### January 1, 2027 - iOS 23 simulator gallery
+
+- [PR #39](https://github.com/imehdiamiri/8playo/pull/39) updated the store-only scripts to exercise local play without registering a test account. Bash and Node syntax checks, Maestro YAML parsing and the guest branch test passed.
+- [Simulator binary 3040f783-4997-49fa-8bbd-72f97db8434f](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/3040f783-4997-49fa-8bbd-72f97db8434f) used the ios-simulator profile at 5e4b10b. The expo/ tree matches store build 23 (4756d74). The simulator build was not submitted.
+- Ran store-screenshots.yml at 100a5f5 for [large iPhone and iPad](https://github.com/imehdiamiri/8playo/actions/runs/53140762165) and [medium iPhone](https://github.com/imehdiamiri/8playo/actions/runs/53140764286). Verified artifact hashes, inspected each image, and checked dimensions and RGB format. Originals are in [the gallery](docs/store-assets/ios/1.4.0-build23/). Medium Games and Tools match the previously uploaded PNGs exactly.
+- Capture receipt only. App Store Connect metadata changes require separate confirmation via a role with editing privileges. Physical-device video still required for review. No website, production app, or backend deployment.
+
 ### January 1, 2027 - Mobile 1.4.0 candidates
 
 - Source and rollback checkpoint `4756d74` on main. Both EAS production builds use `com.partybot` and runtime `1.4.0-free.1`. Only this release log changed between `1906ebc` and the candidate source. No new OTA or web deployment.
