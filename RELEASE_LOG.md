@@ -1,5 +1,14 @@
 # Release log
 
+### January 1, 2027 - Mobile 1.4.0 candidates
+
+- Source and rollback checkpoint `4756d74` on main. Both EAS production builds use `com.partybot` and runtime `1.4.0-free.1`. Only this release log changed between `1906ebc` and the candidate source. No new OTA or web deployment.
+- iOS [build 23](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/bf427934-f286-42f5-b717-95ef38119d11), [EAS submission](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/459f70ce-4ce9-468a-b97d-9ae52752ae78). Used `eas build --platform ios --profile production` and `eas submit --platform ios --profile testflight`. Eleven targeted tests passed. Verified IPA integrity, minimum OS 16.4, iPhone and iPad support, embedded bundle and absence of the native ads and purchase modules. SHA-256 `7108C92CBF944E172C725CAF1DE174825701939C836612937EE9D519C8ECF033`.
+- App Store Connect confirmed build `81eac384-19aa-48ed-bfe9-edd29fb4b09b` was VALID, IN_BETA_TESTING and accessible to 8Playo Internal QA. Build 22 predates the latest changes. No public App Review submission. Review 2.1 still requires physical-device evidence. See [store checklist](STORE_RELEASE.md).
+- Android production remained on Play 19. Rechecked the December 31 production update response and launch asset SHA-256 against [group 439d31a5-3b0f-4690-b32f-13ab3b1891bb](https://expo.dev/accounts/imehdiamiri/projects/expo-app/updates/439d31a5-3b0f-4690-b32f-13ab3b1891bb). The delivered code matches the candidate. An individual installation may still need a connected restart.
+- Android [build 20](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/342df3bc-704b-4352-a7da-8b8f224e8e51) via `eas build --platform android --profile production`. AAB SHA-256 `150D5B8F8A96282819A664D442F3EE1AB82E1D724FD5F3DF0D076CA7113CAED8`. Checked ZIP CRC, signed contents with jarsigner, matching upload certificate with keytool against build 19, application ID, runtime, production channel, audio permission and AdMob IDs. No billing permission.
+- [Google Play Console](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/tracks/4701728947947322522?tab=releases) confirmed 20 (1.4.0) available to [internal testers](https://play.google.com/apps/internaltest/4701728947947322522) on January 1 at 15:20 TRT. Existing audience unchanged. No production promotion. Test on a physical Android phone first. Both builds used free capacity.
+
 ### December 31, 2026 - Guide banners and public rules
 
 - [Hosting deployment](https://github.com/imehdiamiri/8playo/actions/runs/52936127599) verified at https://8playo.com/ci-release.json (`1906ebc`). Verified all 20 game articles, https://8playo.com/games and https://8playo.com/games/host-a-game-night without signing in. The live sign-in page linked to the library. No banner on the app shell.

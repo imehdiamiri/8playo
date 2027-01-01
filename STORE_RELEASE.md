@@ -1,5 +1,12 @@
 # 8Playo store publication
 
+## January 1, 2027 mobile handoff
+
+- [TestFlight](https://appstoreconnect.apple.com/apps/6825284815/testflight/ios) build 23 is active in 8Playo Internal QA. Use 23 for hardware testing and the video. Do not use the earlier build 22. The [manual release draft](https://appstoreconnect.apple.com/apps/6825284815/distribution/ios/version/inflight) is PREPARE_FOR_SUBMISSION and still selects 19. The previous review remains unresolved. Contact, sign-in fields and notes for items 2-6 are present. No review attachment or video link was present.
+- Follow the [device and evidence steps](#remaining-evidence-and-checks) below. Verify reviewer access, attach the recording, and switch the draft to the tested build before resubmitting. Check the Advertising answer in the age declaration against the ad-free iOS build. The current response is yes. Reconfirm privacy, free pricing and territories in the console.
+- All 12 en-US screenshots are COMPLETE. Server file sizes and checksums match the four December 20 medium iPhone images and the older November 29 large iPhone and iPad sets. Compare against build 23, especially Games and Tools, and refresh stale assets.
+- [Play internal testing](https://play.google.com/console/u/0/developers/7431684229153622742/app/4973138042191315995/tracks/4701728947947322522?tab=releases) is on 20. [Install from the existing track](https://play.google.com/apps/internaltest/4701728947947322522). Repeat the physical Android checks below before promoting. Public Play remains on build 19 with the December 31 update. It allows an Android banner on all 20 game guides after consent. This is not proof of live ad delivery. See [receipts](RELEASE_LOG.md).
+
 ## December 27, 2026 mobile handoff
 
 Android [19](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/0da3e62d-13bc-4659-94a2-742f6711e95b) is available to the existing
