@@ -22,12 +22,12 @@ jest.mock('@/src/utils/preferredHaptics', () => ({
 }));
 jest.mock('../utils/toss', () => ({ ...jest.requireActual('../utils/toss'), randomIndex: jest.fn() }));
 
-const AndroidToss = require('../components/tools/AndroidToss').default;
+const NativeToss = require('../components/tools/NativeToss').default;
 const { randomIndex } = require('../utils/toss');
 const { useReducedMotion } = require('react-native-reanimated');
 const props = id => screen.root.findByProps({ testID: id }).props;
 const press = id => act(() => { props(id).onPress(); });
-const mount = kind => act(() => { screen = create(React.createElement(AndroidToss, { kind })); });
+const mount = kind => act(() => { screen = create(React.createElement(NativeToss, { kind })); });
 let screen;
 
 afterEach(() => {

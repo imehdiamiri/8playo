@@ -1,4 +1,5 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import type { PartyToolType } from './PartyToolsSection';
 import { pictures } from './ToolIllustration.assets';
@@ -23,8 +24,8 @@ export function ToolIllustration({ tool }: { tool: PartyToolType }) {
       </Svg>
     </View>
   );
-  return <Image testID={testID} source={pictures[tool]} accessible={false} resizeMode="contain"
-    fadeDuration={0} style={styles.picture} />;
+  return <Image testID={testID} source={pictures[tool]} accessible={false} contentFit="contain"
+    transition={0} style={styles.picture} />;
 }
 
 const styles = StyleSheet.create({

@@ -53,7 +53,7 @@ afterEach(async () => {
   screen = null;
 });
 
-test.each(['android', 'web'])('%s places one banner after instructions and actions for every game', async platform => {
+test.each(['android', 'web', 'ios'])('%s uses the shared guide and platform ad policy for every game', async platform => {
   Platform.OS = platform;
   expect(GamesDefinitions.length).toBeGreaterThanOrEqual(20);
   for (const { id: game, cover } of GamesDefinitions) {
@@ -61,12 +61,16 @@ test.each(['android', 'web'])('%s places one banner after instructions and actio
     expect(find('game-detail-hero-img').props.source).toBe(cover);
     expect(find('game-detail-instructions').findAll(n => n.props.testID?.startsWith('instruction-step-'))).toHaveLength(3);
     const scroll = find('game-detail-scroll');
-    const rooms = platform === 'android' && roomGames.includes(game.id);
+    const rooms = platform !== 'web' && roomGames.includes(game.id);
     expect(scroll.findAllByProps({ testID: 'game-guide-room' })).toHaveLength(rooms ? 1 : 0);
-    expect(scroll.findAllByType('Banner')).toHaveLength(1);
+    expect(scroll.findAllByType('Banner')).toHaveLength(platform === 'ios' ? 0 : 1);
     expect(scroll.findAllByProps({ testID: 'game-guide-example' })).toHaveLength(platform === 'web' ? 1 : 0);
-    expect(scroll.children.at(-1).type).toBe('Banner');
-    expect(scroll.props.style.marginBottom).toBe(tabContentBottom(24));
+    if (platform === 'ios') {
+      expect(scroll.props.contentContainerStyle).toContainEqual({ paddingBottom: tabContentBottom(24) });
+    } else {
+      expect(scroll.children.at(-1).type).toBe('Banner');
+      expect(scroll.props.style.marginBottom).toBe(tabContentBottom(24));
+    }
   }
 });
 
@@ -109,12 +113,13 @@ test('web retains group setup without Android room controls', async () => {
     params: { id: 'memory_grid', mode: 'singleDevice', group: '1' } });
 });
 
-test('iOS keeps its existing direct room button and no ad placement', async () => {
+test('iOS can open a room from the shared guide without showing an ad', async () => {
   Platform.OS = 'ios';
   await render('reverse_singing');
   expect(screen.root.findAllByType('Banner')).toHaveLength(0);
   await render('memory_grid');
   expect(screen.root.findAllByType('Banner')).toHaveLength(0);
+  await press('game-guide-room');
   await press('game-detail-mode-multiDevice');
   expect(mockRouter.push).toHaveBeenCalledWith('/game/memory_grid/lobby/create');
 });

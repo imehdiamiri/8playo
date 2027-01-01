@@ -9,7 +9,7 @@ const sources = {
   teams: require('@/assets/images/tools/teams.png'),
   wheel: require('@/assets/images/tools/wheel.png'),
 };
-/** Original iOS cutouts. Android and web have platform-specific renderers. */
+/** Static fallback for platforms without the native or web renderer. */
 export function ToolIllustration({ tool }: { tool: PartyToolType }) {
   return <Image testID={`tool-illustration-${tool}`} source={sources[tool]}
     style={{ width: '100%', maxWidth: 60, height: 60, maxHeight: '52%', flexShrink: 1 }}

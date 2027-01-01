@@ -1,17 +1,14 @@
-import { memoryTileSize } from '@/src/utils/mobileLayout';
 import type { WebMemoryGrid } from './WebMemoryBoard';
-import { SecondaryPlayerLabel, useGameActivity, GAME_UI } from './GameActivity';
+import { useGameActivity, GAME_UI } from './GameActivity';
 import { Colors } from '@/src/theme/Colors';
 import { AudioManager } from '@/src/services/AudioManager';
 import { elapsedMs } from '@/src/utils/partyRounds';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions, ActivityIndicator, Platform } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate, Extrapolation } from 'react-native-reanimated';
+import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator, Platform } from 'react-native';
 import { GameSession } from '@/src/store/useGameStore';
 import { GameMode } from '@/src/models/AppModels';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import * as Haptics from '@/src/utils/safeHaptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { GamePassPhoneView, GamePlayerCompleteView } from './SharedGameComponents';
 import { useRegisterSkip } from '@/src/contexts/GameSkipContext';
 import { PhaseTransition } from './PhaseTransition';
@@ -25,10 +22,10 @@ import {
 import { useCompetitiveRound } from '@/src/hooks/useCompetitiveRound';
 import { getServerNow } from '@/src/services/ServerClock';
 
-// Both updated boards own the player label. Keep iOS on its original tile view.
-const MemoryBoard: typeof WebMemoryGrid | null = Platform.OS === 'android'
-  ? require('./AndroidMemoryGrid').AndroidMemoryGrid
-  : Platform.OS === 'web' ? require('./WebMemoryBoard').WebMemoryGrid : null;
+// Web uses DOM tiles. iOS and Android share the native board and its player label.
+const MemoryBoard: typeof WebMemoryGrid = Platform.OS === 'web'
+  ? require('./WebMemoryBoard').WebMemoryGrid
+  : require('./AndroidMemoryGrid').AndroidMemoryGrid;
 
 interface Props {
   session: GameSession;
@@ -43,12 +40,6 @@ const TILE_SYMBOLS: string[] = [
   'snowflake', 'cloud.fill', 'wind', 'tornado',
   'sparkles', 'bell.fill', 'flag.fill', 'crown.fill',
   'diamond.fill', 'globe.americas.fill'
-];
-
-// Matches iOS MemoryTileView.tileColors exactly
-const TILE_COLORS = [
-  '#5AC8FA', '#FF2D55', Colors.orange, Colors.green, '#AF52DE',
-  Colors.yellow, '#00C7BE', Colors.red, '#5856D6', '#30B0C7'
 ];
 
 interface SingleDeviceTile {
@@ -86,76 +77,6 @@ function shuffleArray<T>(arr: T[]): T[] {
   return a;
 }
 
-// Animated tile wrapper with 3D flip effect matching iOS rotation3DEffect
-function FlipTile({ isFlipped, isMatched, color, symbol, size, onPress, disabled, index }: {
-  isFlipped: boolean; isMatched: boolean; color: string; symbol: string;
-  size: number; onPress: () => void; disabled: boolean; index: number;
-}) {
-  const flipAnim = useSharedValue(0);
-  const isShowingFront = isFlipped || isMatched;
-
-  React.useEffect(() => {
-    flipAnim.value = withSpring(isShowingFront ? 1 : 0, { damping: 12, stiffness: 130 });
-  }, [isShowingFront]);
-
-  const frontStyle = useAnimatedStyle(() => {
-    const deg = interpolate(flipAnim.value, [0, 0.5, 1], [180, 90, 0], Extrapolation.CLAMP);
-    const op = flipAnim.value >= 0.5 ? 1 : 0;
-    return { transform: [{ rotateY: `${deg}deg` }], opacity: op };
-  });
-  const backStyle = useAnimatedStyle(() => {
-    const deg = interpolate(flipAnim.value, [0, 0.5, 1], [0, 90, 180], Extrapolation.CLAMP);
-    const op = flipAnim.value < 0.5 ? 1 : 0;
-    return { transform: [{ rotateY: `${deg}deg` }], opacity: op };
-  });
-
-  return (
-    <Pressable
-      testID={`memory-tile-${index}`}
-      style={[
-        styles.tileWrapper,
-        { width: size, height: size },
-        isMatched && { opacity: 0.55, transform: [{ scale: 0.94 }] },
-      ]}
-      onPress={onPress}
-      disabled={disabled}
-      accessible
-      accessibilityLabel={isShowingFront ? `Tile ${symbol}` : `Hidden tile ${index + 1}`}
-      accessibilityHint={isMatched ? 'Already matched' : isFlipped ? 'Flipped' : 'Double-tap to flip'}
-      accessibilityRole="button"
-      accessibilityState={{ selected: isShowingFront, disabled }}
-      aria-selected={isShowingFront}
-    >
-      {/* Front face */}
-      <Animated.View style={[StyleSheet.absoluteFill, { backfaceVisibility: 'hidden' }, frontStyle]}>
-        <LinearGradient
-          colors={[
-            color + (isMatched ? '59' : 'A6'),
-            color + (isMatched ? '33' : '59'),
-          ]}
-          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-          style={[styles.tileFront, {
-            borderColor: color + (isMatched ? '73' : 'E6'),
-            shadowColor: color,
-          }]}
-        >
-          <IconSymbol name={symbol as any} size={28} color="white" />
-        </LinearGradient>
-      </Animated.View>
-      {/* Back face */}
-      <Animated.View style={[StyleSheet.absoluteFill, { backfaceVisibility: 'hidden' }, backStyle]}>
-        <LinearGradient
-          colors={['#38408C', '#1E2359']}
-          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-          style={styles.tileBack}
-        >
-          <IconSymbol name="questionmark" size={24} color="rgba(90,200,250,0.75)" />
-        </LinearGradient>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
 // ══════════════════════════════════════════════════════════════════════════════
 // MULTIPLAYER COMPETITIVE COMPONENT (SINGLE OWNER: useCompetitiveRound)
 // ══════════════════════════════════════════════════════════════════════════════
@@ -174,7 +95,7 @@ function MemoryGridMultiplayerSession({ session }: Props) {
   });
 
   // Frozen authoritative grid dimensions from host snapshot
-  useGameActivity(MemoryBoard && compRound.phase === 'playing' ? undefined : players.find(p => p.id === compRound.localPlayerId)?.displayName, compRound.isLocallyCompleted ? 'complete' : compRound.phase);
+  useGameActivity(compRound.phase === 'playing' ? undefined : players.find(p => p.id === compRound.localPlayerId)?.displayName, compRound.isLocallyCompleted ? 'complete' : compRound.phase);
   const { cols, rows } = getAuthoritativeGridDims(compRound.roundState, rawDims.cols, rawDims.rows);
   const PAIR_COUNT = Math.floor((cols * rows) / 2);
 
@@ -336,18 +257,6 @@ function MemoryGridMultiplayerSession({ session }: Props) {
     }
   };
 
-  const tileColor = (colorIndex: number) => TILE_COLORS[colorIndex % TILE_COLORS.length];
-  const windowDims = useWindowDimensions();
-  const [gridArea, setGridArea] = useState({ width: 0, height: 0 });
-  const screenWidth = windowDims.width;
-  const screenHeight = windowDims.height;
-  const gridPadding = 24;
-  const tileGap = 8;
-  const maxGridWidth = 540;
-  const availableWidth = gridArea.width > 0 ? gridArea.width - 24 : Math.min(screenWidth - gridPadding * 2, maxGridWidth - 24);
-  const availableHeight = gridArea.height > 0 ? gridArea.height - 12 : Math.max(120, screenHeight - 260);
-  const tileSize = memoryTileSize(availableWidth, availableHeight, cols, rows, tileGap);
-
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds) % 60;
@@ -448,67 +357,9 @@ function MemoryGridMultiplayerSession({ session }: Props) {
     }
 
     const localPlayer = players.find(p => p.id === compRound.localPlayerId) || players[0];
-    const multiProgress = PAIR_COUNT > 0 ? multiMatchedPairs / PAIR_COUNT : 0;
-
-    if (MemoryBoard) return <MemoryBoard player={localPlayer?.displayName} cols={cols} rows={rows}
+    return <MemoryBoard player={localPlayer?.displayName} cols={cols} rows={rows}
       time={formatTime(multiElapsedSecs)} pairs={multiMatchedPairs} moves={multiMoveCount}
       tiles={multiTiles} resolving={multiIsResolving} onFlip={handleMultiTileFlip}/>;
-
-    return (
-      <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.gameHeader}>
-          <View style={{ flex: 1 }}>
-            <SecondaryPlayerLabel name={localPlayer?.displayName}><Text style={styles.headerTitle}>{localPlayer?.displayName || 'Player'}</Text></SecondaryPlayerLabel>
-            <Text style={styles.headerSubtitle}>{multiMatchedPairs}/{PAIR_COUNT} pairs</Text>
-          </View>
-
-          <View style={styles.statsGroup}>
-            <View style={[styles.statPill, { backgroundColor: 'rgba(255,149,0,0.1)' }]}>
-              <IconSymbol name="hand.tap.fill" size={12} color={Colors.orange} />
-              <Text style={[styles.statPillText, { color: Colors.orange }]}>{multiMoveCount}</Text>
-            </View>
-            <View style={[styles.statPill, { backgroundColor: 'rgba(90,200,250,0.1)' }]}>
-              <IconSymbol name="timer" size={12} color="#5AC8FA" />
-              <Text style={[styles.statPillText, { color: '#5AC8FA' }]}>{formatTime(multiElapsedSecs)}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Progress bar */}
-        <View style={styles.progressBarContainer}>
-          <View style={styles.progressBarBg}>
-            <LinearGradient
-              colors={['#5AC8FA', '#007AFF']}
-              start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-              style={[styles.progressBarFill, { width: `${Math.max(multiProgress * 100, 1)}%` as any }]}
-            />
-          </View>
-        </View>
-
-        {/* Grid */}
-        <View style={[styles.gridContainer, { paddingHorizontal: gridPadding - 12 }]} onLayout={({ nativeEvent }) => setGridArea(nativeEvent.layout)}>
-          <View style={[styles.grid, { gap: tileGap, width: tileSize * cols + tileGap * (cols - 1) }]}>
-            {multiTiles.map((tile, i) => {
-              const color = tileColor(tile.colorIndex);
-              return (
-                <FlipTile
-                  key={tile.id}
-                  isFlipped={tile.isFlipped}
-                  isMatched={tile.isMatched}
-                  color={color}
-                  symbol={tile.symbol}
-                  size={tileSize}
-                  onPress={() => handleMultiTileFlip(i)}
-                  disabled={tile.isFlipped || tile.isMatched || multiIsResolving || compRound.isLocallyCompleted}
-                  index={i}
-                />
-              );
-            })}
-          </View>
-        </View>
-      </View>
-    );
   }
 
   // 3. Synchronized Results Phase
@@ -582,7 +433,7 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
   useEffect(() => () => { if (mismatchTimer.current) clearTimeout(mismatchTimer.current); }, []);
 
   const currentPlayer = players[currentPlayerIndex];
-  useGameActivity(MemoryBoard ? undefined : currentPlayer?.displayName, phase);
+  useGameActivity(undefined, phase);
 
   // Timer for single-device pass-and-play
   useEffect(() => {
@@ -758,18 +609,6 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
     setBoardState(prev => ({ ...prev, currentPlayerIndex: 0, phase: 'ready' }));
   };
 
-  const tileColor = (colorIndex: number) => TILE_COLORS[colorIndex % TILE_COLORS.length];
-  const windowDims = useWindowDimensions();
-  const [gridArea, setGridArea] = useState({ width: 0, height: 0 });
-  const screenWidth = windowDims.width;
-  const screenHeight = windowDims.height;
-  const gridPadding = 24;
-  const tileGap = 8;
-  const maxGridWidth = 540;
-  const availableWidth = gridArea.width > 0 ? gridArea.width - 24 : Math.min(screenWidth - gridPadding * 2, maxGridWidth - 24);
-  const availableHeight = gridArea.height > 0 ? gridArea.height - 12 : Math.max(120, screenHeight - 260);
-  const tileSize = memoryTileSize(availableWidth, availableHeight, cols, rows, tileGap);
-
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds) % 60;
@@ -779,8 +618,6 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
     }
     return `${secs}.${tenths}`;
   };
-
-  const progress = PAIR_COUNT > 0 ? matchedPairs / PAIR_COUNT : 0;
 
   // ──────────── READY VIEW ────────────
   if (phase === 'ready') {
@@ -813,70 +650,9 @@ function MemoryGridSingleDeviceSession({ session }: Props) {
 
   // ──────────── PLAYING VIEW ────────────
   if (phase === 'playing') {
-    if (MemoryBoard) return <MemoryBoard player={players.length > 1 ? currentPlayer.displayName : undefined}
+    return <MemoryBoard player={players.length > 1 ? currentPlayer.displayName : undefined}
       cols={cols} rows={rows} time={formatTime(elapsedSeconds)} pairs={matchedPairs}
       moves={moveCount} tiles={tiles} resolving={isResolving} onFlip={handleTileFlip}/>;
-    return (
-      <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.gameHeader}>
-          <View style={{ flex: 1 }}>
-            {players.length > 1 ? (
-              <SecondaryPlayerLabel name={currentPlayer.displayName}><View style={styles.turnPill}>
-                <Text style={styles.turnPillText}>Now · {currentPlayer.displayName}</Text>
-              </View></SecondaryPlayerLabel>
-            ) : (
-              <Text style={styles.headerTitle}>Memory Grid</Text>
-            )}
-            <Text style={styles.headerSubtitle}>{matchedPairs}/{PAIR_COUNT} pairs</Text>
-          </View>
-
-          <View style={styles.statsGroup}>
-            <View style={[styles.statPill, { backgroundColor: 'rgba(255,149,0,0.1)' }]}>
-              <IconSymbol name="hand.tap.fill" size={12} color={Colors.orange} />
-              <Text testID="memory-grid-move-count" style={[styles.statPillText, { color: Colors.orange }]}>{moveCount}</Text>
-            </View>
-            <View style={[styles.statPill, { backgroundColor: 'rgba(90,200,250,0.1)' }]}>
-              <IconSymbol name="timer" size={12} color="#5AC8FA" />
-              <Text style={[styles.statPillText, { color: '#5AC8FA' }]}>{formatTime(elapsedSeconds)}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Progress bar */}
-        <View style={styles.progressBarContainer}>
-          <View style={styles.progressBarBg}>
-            <LinearGradient
-              colors={['#5AC8FA', '#007AFF']}
-              start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-              style={[styles.progressBarFill, { width: `${Math.max(progress * 100, 1)}%` as any }]}
-            />
-          </View>
-        </View>
-
-        {/* Grid */}
-        <View style={[styles.gridContainer, { paddingHorizontal: gridPadding - 12 }]} onLayout={({ nativeEvent }) => setGridArea(nativeEvent.layout)}>
-          <View style={[styles.grid, { gap: tileGap, width: tileSize * cols + tileGap * (cols - 1) }]}>
-            {tiles.map((tile, i) => {
-              const color = tileColor(tile.colorIndex);
-              return (
-                <FlipTile
-                  key={tile.id}
-                  isFlipped={tile.isFlipped}
-                  isMatched={tile.isMatched}
-                  color={color}
-                  symbol={tile.symbol}
-                  size={tileSize}
-                  onPress={() => handleTileFlip(i)}
-                  disabled={tile.isFlipped || tile.isMatched || isResolving}
-                  index={i}
-                />
-              );
-            })}
-          </View>
-        </View>
-      </View>
-    );
   }
 
   // ──────────── PLAYER COMPLETE HANDOFF ────────────
@@ -976,13 +752,6 @@ const styles = StyleSheet.create({
   readyTitle: { color: 'white', fontSize: 28, fontFamily: 'Viral-Black' },
   readySubtitle: { color: 'rgba(255,255,255,0.5)', fontSize: 20, fontWeight: '600' },
 
-  turnPill: {
-    backgroundColor: 'rgba(52,199,89,0.15)',
-    paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20,
-    borderWidth: 1, borderColor: 'rgba(52,199,89,0.3)',
-  },
-  turnPillText: { color: Colors.green, fontSize: 16, fontFamily: 'Viral-Black' },
-
   statBubble: {
     alignItems: 'center', paddingVertical: 16, paddingHorizontal: 20,
     backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 20, minWidth: 80,
@@ -994,37 +763,4 @@ const styles = StyleSheet.create({
     backgroundColor: '#007AFF', paddingVertical: 18,
     width: '100%', maxWidth: 540, alignSelf: 'center', alignItems: 'center', marginTop: 32, minHeight: GAME_UI.primaryButton.minHeight, borderRadius: GAME_UI.primaryButton.borderRadius },
   primaryBtnText: { color: 'white', fontSize: 18, fontWeight: 'bold' },
-
-  // Game header
-  gameHeader: {
-    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16,
-    paddingTop: 8, paddingBottom: 12,
-    maxWidth: 540, width: '100%', alignSelf: 'center',
-  },
-  headerTitle: { color: 'white', fontSize: 24, fontFamily: 'Viral-Black' },
-  headerSubtitle: { color: 'rgba(255,255,255,0.5)', fontSize: 18, fontWeight: '600', marginTop: 4 },
-  statsGroup: { flexDirection: 'row', gap: 10 },
-  statPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 16, paddingVertical: 10, borderRadius: 24,
-  },
-  statPillText: { fontSize: 16, fontFamily: 'Viral-Black', fontVariant: ['tabular-nums'] },
-
-  // Progress bar
-  progressBarContainer: { paddingHorizontal: 16, paddingBottom: 12, maxWidth: 540, width: '100%', alignSelf: 'center' },
-  progressBarBg: { height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden' },
-  progressBarFill: { height: 6, borderRadius: 3 },
-
-  // Grid
-  gridContainer: { flex: 1, justifyContent: 'flex-start', paddingTop: 4, maxWidth: 540, width: '100%', alignSelf: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignSelf: 'center' },
-  tileWrapper: {},
-  tileFront: {
-    flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2,
-  },
-  tileBack: {
-    flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1.5, borderColor: 'rgba(90,200,250,0.4)',
-  },
 });

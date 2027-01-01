@@ -34,7 +34,7 @@ import { useFocusEffect } from 'expo-router';
 import { FriendSuggestions } from '@/src/components/FriendSuggestions';
 import { HorizontalStrip } from '@/src/components/HorizontalStrip';
 
-const webLayout = Platform.OS === 'web' || Platform.OS === 'android';
+const webLayout = Platform.OS === 'web' || Platform.OS === 'android' || Platform.OS === 'ios';
 
 // Fit the full rotating bottle (including its corners) inside the name ring.
 // The chord between neighbors must also clear the diagonal of a label.
