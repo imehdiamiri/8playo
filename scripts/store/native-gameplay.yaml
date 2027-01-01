@@ -4,6 +4,8 @@ appId: com.partybot
 - extendedWaitUntil:
     visible: { id: onboarding-continue }
     timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 2500
 - takeScreenshot: onboarding-intro
 - tapOn: { id: onboarding-continue }
 - waitForAnimationToEnd
@@ -20,45 +22,17 @@ appId: com.partybot
     commands:
       - swipe: { direction: LEFT }
       - waitForAnimationToEnd
-- takeScreenshot: onboarding-name-step
-- tapOn: { id: onboarding-name }
-- inputText: Alex
-- pressKey: Enter
+- waitForAnimationToEnd
+- assertVisible: { id: onboarding-name }
+# Continue without a nickname or account, using the real local-play route.
 - tapOn: { id: onboarding-continue }
 - extendedWaitUntil:
-    visible: { id: auth-username }
-    timeout: 30000
-# A fresh launch after onboarding opens the normal returning-player sign-in
-# route. It also clears the signup navigation transition and keyboard.
-- stopApp
-- launchApp
-- extendedWaitUntil:
-    visible: { id: auth-username }
+    visible: { id: auth-submit }
     timeout: 60000
-- takeScreenshot: onboarding-auth-entry
-- tapOn: { id: auth-username }
-- inputText: ${QA_USER}
-- tapOn: { id: auth-password }
-- inputText: ${QA_PASS}
-- pressKey: Enter
-- tapOn:
-    text: "Not Now"
-    optional: true
-- runFlow:
-    when:
-      visible: { id: auth-submit }
-    commands:
-      - hideKeyboard
-      - tapOn: { id: auth-submit }
-      - tapOn:
-          text: "Not Now"
-          optional: true
-- runFlow:
-    when:
-      notVisible: { id: tab-btn-tools }
-    commands:
-      - stopApp
-      - launchApp
+- scrollUntilVisible:
+    element: { id: play-as-guest }
+    direction: DOWN
+- tapOn: { id: play-as-guest }
 - extendedWaitUntil:
     visible: { id: tab-btn-tools }
     timeout: 90000
