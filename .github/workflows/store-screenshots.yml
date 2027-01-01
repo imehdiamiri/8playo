@@ -47,7 +47,11 @@ jobs:
           metadata="$RUNNER_TEMP/build.json"
           npx --yes eas-cli@24.8.0 build:view "$BUILD_ID" --json > "$metadata"
           jq -e '.app.id == "b7949f49-aef7-4963-9d95-5eb35280136e" and .isForIosSimulator and .status == "FINISHED" and .appIdentifier == "com.partybot"' "$metadata" > /dev/null
-          git diff --exit-code "$(jq -r .gitCommitHash "$metadata")" HEAD -- . > /dev/null
+          # A test-only follow-up does not change the installed app. Compare all
+          # runtime source, assets, dependencies and build configuration.
+          git diff --exit-code "$(jq -r .gitCommitHash "$metadata")" HEAD -- . \
+            ':(exclude,glob)src/__tests__/*.test.js' ':(exclude,glob)src/__tests__/*.test.ts' \
+            ':(exclude,glob)src/__tests__/*.test.tsx' > /dev/null
           bundle="$RUNNER_TEMP/sim-app"
           mkdir "$bundle"
           curl --fail --silent --show-error --location --proto '=https' --retry 3 "$(jq -er .artifacts.buildUrl "$metadata")" -o "$RUNNER_TEMP/app.tar.gz"
