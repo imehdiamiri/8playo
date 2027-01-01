@@ -1,5 +1,5 @@
 import React, { useCallback, useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { WebDesign } from '@/src/theme/WebDesign';
 import type { CardSubtype } from '@/src/models/CardModels';
@@ -59,12 +59,12 @@ const styles = StyleSheet.create({
     maxWidth: 640, alignSelf: 'center', paddingVertical: 4, marginBottom: 14,
     borderRadius: 22, backgroundColor: '#161924',
   },
-  content: { alignItems: 'center', gap: Platform.OS !== 'ios' ? 8 : 7, paddingHorizontal: 6 },
+  content: { alignItems: 'center', gap: 8, paddingHorizontal: 6 },
   chip: {
-    flexShrink: 0, minHeight: Platform.OS !== 'ios' ? WebDesign.touchSize : 44,
-    minWidth: Platform.OS !== 'ios' ? WebDesign.touchSize : 44, justifyContent: 'center', alignItems: 'center',
+    flexShrink: 0, minHeight: WebDesign.touchSize,
+    minWidth: WebDesign.touchSize, justifyContent: 'center', alignItems: 'center',
     paddingHorizontal: 12, paddingVertical: 8, borderRadius: 22, backgroundColor: '#252836',
-    ...(Platform.OS !== 'ios' ? WebDesign.rowOutline : { borderWidth: 1, borderColor: '#3a3c4c' }),
+    ...WebDesign.rowOutline,
   },
   active: { backgroundColor: '#fff', borderColor: '#fff' },
   label: { fontFamily: 'Viral-Black', fontSize: 13, color: '#e1e2ec', letterSpacing: 0.2 },

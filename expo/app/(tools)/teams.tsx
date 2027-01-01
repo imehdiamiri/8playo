@@ -22,7 +22,7 @@ import { FriendSuggestions } from '@/src/components/FriendSuggestions';
 import { HorizontalStrip } from '@/src/components/HorizontalStrip';
 import { WebDesign } from '@/src/theme/WebDesign';
 
-const webLayout = Platform.OS === 'web' || Platform.OS === 'android';
+const webLayout = Platform.OS === 'web' || Platform.OS === 'android' || Platform.OS === 'ios';
 
 const TEAM_COLORS = [Colors.orange, Colors.cyan, '#FF2D55', Colors.green, '#AF52DE', Colors.yellow];
 const TEAM_ICONS = ['flame.fill', 'bolt.fill', 'heart.fill', 'leaf.fill', 'star.fill', 'sparkles'];

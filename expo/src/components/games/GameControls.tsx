@@ -8,7 +8,6 @@ import { isWeb } from '@/src/utils/platform';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { webSliderGestureStyle } from '@/src/theme/webGestureStyle';
 
-const sharedColorDesign = isWeb || Platform.OS === 'android';
 
 export const MatchHeightContext = createContext(600);
 export const CompactGameContext = createContext(false);
@@ -22,7 +21,7 @@ export function GameControlCard({ children }: { children: React.ReactNode }) {
 export function GameActionButton({ onPress, testID, label = 'Submit Match' }: { onPress: () => void; testID: string; label?: string }) {
   const compact = useCompactGame();
   return <Pressable accessibilityRole="button" testID={testID} onPress={onPress}
-    style={({ pressed }) => [s.action, { marginTop: compact ? (sharedColorDesign ? WebDesign.actionGap - 8 : 8) : 0, minHeight: compact ? 48 : 52, opacity: pressed ? .8 : 1 }]}>
+    style={({ pressed }) => [s.action, { marginTop: compact ? WebDesign.actionGap - 8 : 0, minHeight: compact ? 48 : 52, opacity: pressed ? .8 : 1 }]}>
     <Text style={s.actionText}>{label}</Text><Text style={s.actionText} accessible={false}>→</Text>
   </Pressable>;
 }
@@ -36,7 +35,7 @@ export function GameSlider({ label, icon, value, min, max, onChange, onComplete,
 }) {
   const compact = useCompactGame() && !!formatValue;
   // Only color sliders display values. Pitch stays unlabelled until the result.
-  const colorRow = sharedColorDesign && !!formatValue;
+  const colorRow = !!formatValue;
   const touchSize = colorRow ? WebDesign.touchSize : D.touchSize;
   const [width, setWidth] = useState(1);
   const responders = useSliderDrag({ axis: 'x', length: width, value, min, max, onChange, onComplete, onDraggingChange });
@@ -123,8 +122,8 @@ const s = StyleSheet.create({
   card: { borderRadius: D.radius, backgroundColor: D.surface, borderWidth: 1, borderColor: D.border },
   preview: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: D.radius, backgroundColor: '#20283A', borderWidth: 1, borderColor: '#3A4862' },
   previewLabel: { color: D.text, fontSize: 16, fontWeight: '700' },
-  action: { backgroundColor: sharedColorDesign ? WebDesign.primary : D.primary, borderRadius: D.buttonRadius, paddingHorizontal: 20, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center' },
-  actionText: sharedColorDesign ? { color: '#FFF', fontSize: 18, fontFamily: 'Viral-Black' } : { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  action: { backgroundColor: WebDesign.primary, borderRadius: D.buttonRadius, paddingHorizontal: 20, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center' },
+  actionText: { color: '#FFF', fontSize: 18, fontFamily: 'Viral-Black' },
   slider: { width: '100%', paddingVertical: 0 },
   sliderCompact: { flexDirection: 'row', alignItems: 'center', paddingVertical: 0 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },

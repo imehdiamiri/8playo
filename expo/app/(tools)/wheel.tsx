@@ -54,7 +54,7 @@ const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 24;
 const MAX_LABEL_LEN = 24;
 
-const webLayout = Platform.OS === 'web' || Platform.OS === 'android';
+const webLayout = Platform.OS === 'web' || Platform.OS === 'android' || Platform.OS === 'ios';
 
 const fitLabel = (label: string, sliceCount: number) => {
   const max = sliceCount > 16 ? 6 : sliceCount > 10 ? 9 : sliceCount > 6 ? 14 : MAX_LABEL_LEN;
@@ -142,7 +142,7 @@ export default function WheelToolScreen() {
     spinningRef.current = false;
     setIsSpinning(false);
     const normalized = ((finalRotation % 360) + 360) % 360;
-    // The shared dial centers its first sector at 12. The iOS wheel starts with an edge there.
+    // The shared dial centers its first sector at 12. The fallback wheel starts with an edge there.
     const pointerAngle = (360 - normalized) % 360;
     const winnerIndex = (webLayout ? Math.round(pointerAngle / sliceAngle) : Math.floor(pointerAngle / sliceAngle)) % options.length;
     const result = options[winnerIndex] ?? options[0];

@@ -1,6 +1,6 @@
 import { Colors } from '@/src/theme/Colors';
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { WebDesign } from '@/src/theme/WebDesign';
 import { ToolIllustration } from './ToolIllustration';
 import { useRouter } from 'expo-router';
@@ -33,7 +33,6 @@ interface PartyToolsSectionProps {
 }
 
 const toolRows = [PARTY_TOOLS.slice(0, 3), PARTY_TOOLS.slice(3)];
-const libraryLayout = Platform.OS === 'web' || Platform.OS === 'android';
 
 export function PartyToolsSection({ showsHeader = true }: PartyToolsSectionProps) {
   const router = useRouter();
@@ -64,7 +63,7 @@ export function PartyToolsSection({ showsHeader = true }: PartyToolsSectionProps
                 onPress={() => handlePress(tool.id)}
               >
                 <LiquidGlass variant="low" radius={22} shadow={false} style={styles.card}
-                  tintColor={libraryLayout ? tool.tint + '10' : undefined}>
+                  tintColor={tool.tint + '10'}>
                   <ToolIllustration tool={tool.id} />
                   <View style={styles.labelSlot}>
                     <Text adjustsFontSizeToFit numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.title}>{tool.title}</Text>
@@ -81,7 +80,7 @@ export function PartyToolsSection({ showsHeader = true }: PartyToolsSectionProps
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: libraryLayout ? 0 : 20,
+    marginBottom: 0,
   },
   header: {
     flexDirection: 'row',
@@ -116,16 +115,13 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   card: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: WebDesign.panel.backgroundColor,
     paddingVertical: 6,
     paddingHorizontal: 4,
     gap: 4,
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
-    ...(libraryLayout && { backgroundColor: WebDesign.panel.backgroundColor, borderWidth: 0 }),
     borderRadius: 22,
   },
   labelSlot: {
@@ -139,7 +135,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     color: 'white',
     fontSize: 14,
-    ...(libraryLayout && { fontFamily: 'Viral-Black' }),
+    fontFamily: 'Viral-Black',
     textAlign: 'center',
     fontWeight: '700',
   },

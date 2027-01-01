@@ -6,6 +6,7 @@ import Wheel from '../../app/(tools)/wheel';
 import Bottle from '../../app/(tools)/bottle';
 import Coin from '../../app/(tools)/coin';
 import Dice from '../../app/(tools)/dice';
+import { WebDesign } from '../theme/WebDesign';
 import { shuffled } from '../utils/shuffle';
 import { impactAsync, notificationAsync, selectionAsync } from 'expo-haptics';
 
@@ -18,7 +19,7 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: {}, ImpactFeedbackStyle: {},
 }));
 jest.mock('react-native', () => ({
-  View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', TextInput: 'TextInput',
+  View: 'View', Text: 'Text', Image: 'Image', ScrollView: 'ScrollView', Pressable: 'Pressable', TextInput: 'TextInput',
   TouchableOpacity: 'TouchableOpacity', Keyboard: { dismiss: jest.fn() },
   Platform: { OS: 'ios', select: (value: any) => value.ios },
   StyleSheet: { create: (styles: any) => styles },
@@ -38,7 +39,7 @@ jest.mock('react-native-reanimated', () => ({
 }));
 jest.mock('react-native-svg', () => ({
   __esModule: true, default: 'Svg', G: 'G', Circle: 'Circle', Path: 'Path',
-  Text: 'SvgText', Defs: 'Defs', RadialGradient: 'RadialGradient', Stop: 'Stop',
+  Text: 'SvgText', Rect: 'Rect', LinearGradient: 'Paint', Defs: 'Defs', RadialGradient: 'RadialGradient', Stop: 'Stop',
 }));
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('expo-image', () => ({ Image: 'Image' }));
@@ -66,10 +67,17 @@ const addName = (tool: string, name: string) => {
   act(() => { byId(`${tool}-${field}-input`).props.onChangeText(name); });
   press(`${tool}-add-${field}-btn`);
 };
-beforeEach(() => { jest.useFakeTimers(); mockVibration = false; });
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockVibration = false;
+  globalThis.requestAnimationFrame = (fn) => setTimeout(() => fn(performance.now()), 16) as unknown as number;
+  globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+});
 afterEach(() => {
   act(() => { screen?.unmount(); });
   screen = null;
+  Reflect.deleteProperty(globalThis, "requestAnimationFrame");
+  Reflect.deleteProperty(globalThis, "cancelAnimationFrame");
   jest.restoreAllMocks();
   jest.clearAllMocks();
   jest.useRealTimers();
@@ -98,11 +106,12 @@ test('bottle locks names while turning and never transfers a selection after edi
   act(() => { screen = create(<Bottle />); });
   for (const player of ['A','B','C']) addName('bottle', player);
   jest.spyOn(Math, 'random').mockReturnValue(0.5);
+  expect(byId('bottle-no-names')).toBeDefined();
   press('bottle-spin-btn');
   expect(byId('bottle-name-input').props.editable).toBe(false);
   expect(byId('bottle-remove-0').props.disabled).toBe(true);
   advance(8000);
-  expect(byId('bottle-selected-pill').findByType('Pill').props.playerName).toBe('B');
+  expect(byId('bottle-selected-pill').props.children).toBe('Selected \u00b7 B');
   press('bottle-remove-0');
   expect(byId('bottle-selected-pill')).toBeUndefined();
 });
@@ -155,8 +164,8 @@ test('presets sync both wheel offsets and scroll-only input cannot start a zero 
   });
   for (const [key, m, s] of [['30s',0,30], ['1min',1,0], ['10min',10,0]] as const) {
     press('hourglass-preset-' + key);
-    expect(offsets['hourglass-picker-MIN']).toBe(m * 44);
-    expect(offsets['hourglass-picker-SEC']).toBe(s * 44);
+    expect(offsets['hourglass-picker-MIN']).toBe(m * WebDesign.touchSize);
+    expect(offsets['hourglass-picker-SEC']).toBe(s * WebDesign.touchSize);
   }
   act(() => { byId('hourglass-picker-MIN').props.onScroll({ nativeEvent: { contentOffset: { y: 0 } } }); });
   advance(150);

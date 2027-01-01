@@ -53,7 +53,34 @@ afterEach(async () => {
   screen = null;
 });
 
-test.each(['android', 'web'])('%s places one banner after instructions and actions for every game', async platform => {
+function luminance(color) {
+  expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+  const [r, g, b] = color.slice(1).match(/../g).map(hex => {
+    const value = parseInt(hex, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+test.each(['android', 'web', 'ios'])('%s instruction numbers stay legible in compact layouts', async platform => {
+  Platform.OS = platform;
+  for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
+    mockSize = size;
+    await render('memory_grid');
+    for (const step of [1, 2, 3]) {
+      const badge = find('instruction-step-' + step).children[0];
+      const number = badge.findByType('Text');
+      const style = Object.assign({}, ...badge.props.style.filter(Boolean));
+      expect(number.props.children).toBe(step);
+      expect(style.flexShrink).toBe(0);
+      expect(style.height).toBeGreaterThanOrEqual(number.props.style.fontSize);
+      const a = luminance(number.props.style.color), b = luminance(style.backgroundColor);
+      expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});
+
+test.each(['android', 'web', 'ios'])('%s uses the shared guide and platform ad policy for every game', async platform => {
   Platform.OS = platform;
   expect(GamesDefinitions.length).toBeGreaterThanOrEqual(20);
   for (const { id: game, cover } of GamesDefinitions) {
@@ -61,12 +88,16 @@ test.each(['android', 'web'])('%s places one banner after instructions and actio
     expect(find('game-detail-hero-img').props.source).toBe(cover);
     expect(find('game-detail-instructions').findAll(n => n.props.testID?.startsWith('instruction-step-'))).toHaveLength(3);
     const scroll = find('game-detail-scroll');
-    const rooms = platform === 'android' && roomGames.includes(game.id);
+    const rooms = platform !== 'web' && roomGames.includes(game.id);
     expect(scroll.findAllByProps({ testID: 'game-guide-room' })).toHaveLength(rooms ? 1 : 0);
-    expect(scroll.findAllByType('Banner')).toHaveLength(1);
+    expect(scroll.findAllByType('Banner')).toHaveLength(platform === 'ios' ? 0 : 1);
     expect(scroll.findAllByProps({ testID: 'game-guide-example' })).toHaveLength(platform === 'web' ? 1 : 0);
-    expect(scroll.children.at(-1).type).toBe('Banner');
-    expect(scroll.props.style.marginBottom).toBe(tabContentBottom(24));
+    if (platform === 'ios') {
+      expect(scroll.props.contentContainerStyle).toContainEqual({ paddingBottom: tabContentBottom(24) });
+    } else {
+      expect(scroll.children.at(-1).type).toBe('Banner');
+      expect(scroll.props.style.marginBottom).toBe(tabContentBottom(24));
+    }
   }
 });
 
@@ -109,12 +140,13 @@ test('web retains group setup without Android room controls', async () => {
     params: { id: 'memory_grid', mode: 'singleDevice', group: '1' } });
 });
 
-test('iOS keeps its existing direct room button and no ad placement', async () => {
+test('iOS can open a room from the shared guide without showing an ad', async () => {
   Platform.OS = 'ios';
   await render('reverse_singing');
   expect(screen.root.findAllByType('Banner')).toHaveLength(0);
   await render('memory_grid');
   expect(screen.root.findAllByType('Banner')).toHaveLength(0);
+  await press('game-guide-room');
   await press('game-detail-mode-multiDevice');
   expect(mockRouter.push).toHaveBeenCalledWith('/game/memory_grid/lobby/create');
 });

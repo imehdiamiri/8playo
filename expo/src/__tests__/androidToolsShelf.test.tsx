@@ -48,7 +48,7 @@ jest.mock('../models/CardModels', () => ({
   CardCategoriesList: [{ id: 'talk', title: 'Talk', subtitle: 'Discuss', accentColor: '#00FF00' }],
 }));
 // ts-jest does not resolve Metro's platform-specific component extensions.
-jest.mock('../components/tools/ToolIllustration', () => jest.requireActual('../components/tools/ToolIllustration.android'));
+jest.mock('../components/tools/ToolIllustration', () => jest.requireActual('../components/tools/ToolIllustration.native'));
 
 test('Android shelf uses tinted tiles, the six-sector dial and compact card categories', () => {
   let screen: any;

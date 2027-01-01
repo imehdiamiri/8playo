@@ -14,7 +14,7 @@ export type CardLanguage = typeof CARD_LANGUAGES[number]['code'];
 
 export function CardLanguageButtons({ selected, onSelect, active = true }: { selected: CardLanguage | null; onSelect: (language: CardLanguage | null) => void; active?: boolean }) {
   const { width } = useWindowDimensions();
-  const narrow = Platform.OS !== 'ios' && width < 360;
+  const narrow = width < 360;
   return <View style={styles.languages}>
     {CARD_LANGUAGES.map(language => <Pressable key={language.code}
       testID={active ? `card-language-${language.code}` : undefined} accessibilityRole="radio"
@@ -49,8 +49,8 @@ const styles = StyleSheet.create({
   // Use the same face on the always-visible label, the front and the card underneath.
   // Loading a different weight on the first swipe can change the number of lines.
   persian: Platform.OS === 'web' ? { fontFamily: 'Vazir', fontWeight: '400', direction: 'rtl' } : {},
-  languages: { zIndex: 3, flexDirection: 'row', paddingHorizontal: Platform.OS !== 'ios' ? 3 : 8, gap: Platform.OS !== 'ios' ? 2 : 3, paddingBottom: 8 },
-  language: { flex: 1, minHeight: Platform.OS !== 'ios' ? WebDesign.touchSize : 44, justifyContent: 'center', alignItems: 'center', borderRadius: 10, backgroundColor: '#ECEEF2', paddingHorizontal: 2 },
+  languages: { zIndex: 3, flexDirection: 'row', paddingHorizontal: 3, gap: 2, paddingBottom: 8 },
+  language: { flex: 1, minHeight: WebDesign.touchSize, justifyContent: 'center', alignItems: 'center', borderRadius: 10, backgroundColor: '#ECEEF2', paddingHorizontal: 2 },
   selected: { backgroundColor: '#1C293D' },
   label: { color: '#354052', fontSize: 11, fontWeight: '600', textAlign: 'center' },
   selectedLabel: { color: 'white' },

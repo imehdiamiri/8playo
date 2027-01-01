@@ -11,7 +11,8 @@ jest.mock('@/src/hooks/useResultShare', () => ({ useResultShare: jest.fn() }));
 const { GameSlider, GameActionButton } = require('../components/games/GameControls');
 const { WebDesign } = require('../theme/WebDesign');
 
-test('Android color rows and action use the shared design and keep native slider dragging', async () => {
+test.each(['android', 'ios'])('%s color rows and action use the shared design and keep native slider dragging', async platform => {
+  require('react-native').Platform.OS = platform;
   const onChange = jest.fn(), onDraggingChange = jest.fn();
   const row = React.createElement(GameSlider, {
     testID: 'hue', label: 'Hue', icon: 'paintpalette.fill', formatValue: n => n + '°',

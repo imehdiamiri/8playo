@@ -26,7 +26,7 @@ const coinFaces = [
 ];
 const gold = ['#945318', '#FFE29B', '#B67319', '#FFD46D', '#8F4405'] as const;
 
-// Reuse web's orthographic bases instead of Android's flattened 3-D view layers.
+// Reuse web's orthographic bases instead of flattened native 3-D view layers.
 const surfaces = dieFaces.map(({ pips }, i) => (
   <G key={i}>
     <Rect x={-50} y={-50} width={100} height={100} fill="url(#ivory)" stroke="#CCBCD7" rx={10} />
@@ -93,7 +93,7 @@ function rest(kind: TossKind, face: number): Frame {
   return { ...landing(kind, face), shift: 0, lift: 0, z: 0 };
 }
 
-export default function AndroidToss({ kind }: { kind: TossKind }) {
+export default function NativeToss({ kind }: { kind: TossKind }) {
   const coin = kind === 'coin';
   const { bottom } = useSafeAreaInsets();
   const audio = useToolAudio(kind);

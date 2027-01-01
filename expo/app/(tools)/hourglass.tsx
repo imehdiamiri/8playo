@@ -32,7 +32,7 @@ const PRESETS = [
 // ScrollView's momentum callbacks are not delivered on web. Snap once the
 // stream of scroll events settles, and sync presets without an animated race.
 const web = Platform.OS === 'web';
-const webLayout = web || Platform.OS === 'android';
+const webLayout = Platform.OS === 'web' || Platform.OS === 'android' || Platform.OS === 'ios';
 const pickerWidth = 320;
 const webPrimary = {
   borderRadius: 29,
