@@ -1,5 +1,12 @@
 # Release log
 
+### January 1, 2027 - iOS 1.4.0 (24) - TestFlight and store media
+
+- Source `03633ff` from [PR #41](https://github.com/imehdiamiri/8playo/pull/41), merged at `32f2002`. Restore point `codex/checkpoint-ios-24-library`. iOS now uses the shared tool shelf and artwork, all six tools, card layouts, room guides, Memory Grid board and Color Match controls. Local play, native room authentication and the ad-free iOS policy remain in place.
+- TypeScript and focused Jest tests passed. [PR checks](https://github.com/imehdiamiri/8playo/actions/runs/53145631180) passed all 532 app tests, backend checks and web export. The [main workflow](https://github.com/imehdiamiri/8playo/actions/runs/53146170905) deployed https://8playo.com. The follow-up changes cover Jest and screenshot automation only. No new production OTA, Android binary or backend deployment.
+- [EAS production build](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/7ebb5ba2-5976-4f7b-aa5f-f6d037992639) and [TestFlight submission](https://expo.dev/accounts/imehdiamiri/projects/expo-app/submissions/d23bba63-f39f-4b8a-9a51-eae1bf800006) for `com.partybot`, runtime `1.4.0-free.1`. Apple build `41479c1d-0ccf-41fd-b21d-d6a0f3ed2fc4` VALID, IN_BETA_TESTING, available in 8Playo Internal QA. ZIP integrity, versions, both device families, minimum iOS 16.4, bundled assets and absence of native ads and purchase markers verified. IPA SHA-256 `B7CB196D5B5BF3492AACE49F7878EB1FCF3848AF93AB18D235DEB5477FED4F37`.
+- Simulator [fb3d4d97](https://expo.dev/accounts/imehdiamiri/projects/expo-app/builds/fb3d4d97-048a-4bbd-8dc9-8aecbb2750d3) built from the same commit. Captured [medium iPhone](https://github.com/imehdiamiri/8playo/actions/runs/53146217310) and [large iPhone and iPad](https://github.com/imehdiamiri/8playo/actions/runs/53146214737) in native iOS. Confirmed Apple age rating Advertising = No and 16+. Verified 12 en-US screenshots against Apple by checksum and position. Review still awaits the real-device checks, recording and selection of the tested build in the draft. No public App Review submission.
+
 ### January 1, 2027 - iOS 23 simulator gallery
 
 - [PR #39](https://github.com/imehdiamiri/8playo/pull/39) updated the store-only scripts to exercise local play without registering a test account. Bash and Node syntax checks, Maestro YAML parsing and the guest branch test passed.
