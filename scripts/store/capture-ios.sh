@@ -81,8 +81,8 @@ PY
   fi
 }
 trap collect_screens EXIT
-args=()
+set --
 if [[ -n "${QA_USER:-}" && -n "${QA_PASS:-}" ]]; then
-  args=(-e QA_USER="$QA_USER" -e QA_PASS="$QA_PASS")
+  set -- -e QA_USER="$QA_USER" -e QA_PASS="$QA_PASS"
 fi
-maestro --device "$device" test --test-output-dir "$output" "${args[@]}" scripts/store/native-gameplay.yaml
+maestro --device "$device" test --test-output-dir "$output" "$@" scripts/store/native-gameplay.yaml
