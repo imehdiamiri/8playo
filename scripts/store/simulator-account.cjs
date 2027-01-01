@@ -17,6 +17,12 @@ async function main() {
     return;
   }
   if (process.argv[2] !== 'create') throw new Error('Expected create or cleanup');
+  // The guest screenshot flow needs no temporary Firebase login.
+  const flow = fs.readFileSync(path.join(__dirname, 'native-gameplay.yaml'), 'utf8');
+  if (flow.includes('id: play-as-guest')) {
+    console.log('Local play selected. Skipping temporary account creation.');
+    return;
+  }
   const config = JSON.parse(process.env.EXPO_PUBLIC_CONFIG);
   if (config.EXPO_PUBLIC_FIREBASE_PROJECT_ID !== 'partyplay-8') throw new Error('Unexpected Firebase project');
   const username = 'capture' + randomBytes(6).toString('hex');

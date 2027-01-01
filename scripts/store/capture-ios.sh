@@ -19,7 +19,6 @@ for runtime, devices in reversed(sorted(groups.items())):
             print(item["udid"])
             sys.exit(0)
 sys.exit("Required simulator unavailable: " + str([d["name"] for ds in groups.values() for d in ds]))')
-xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
 xcrun simctl install "$device" "$app"
@@ -28,11 +27,11 @@ output="$RUNNER_TEMP/maestro-shots"
 mkdir -p "$output"
 collect_screens() {
   local status=$?
-  for shot in 01-games 02-tools 03-memory-grid onboarding-intro onboarding-name-step onboarding-auth-entry; do
+  for shot in 01-games 02-tools 03-memory-grid onboarding-intro; do
     file=$(find "$output" -type f -name "$shot.png" -print -quit)
     if [[ -n "$file" ]]; then
       case "$shot" in
-        onboarding-*) cp "$file" "store-diagnostics/$shot.png" ;;
+        onboarding-intro) cp "$file" "store-captures/04-introduction.png" ;;
         *) cp "$file" "store-captures/$shot.png" ;;
       esac
     fi
@@ -58,7 +57,8 @@ markers = ("auth-submit", "Create Account", "Sign Up", "Sign In", "Save Password
            "Wrong username or password", "No account found", "network request", "Firebase:",
            "Username or email", "Allow Paste", "AutoFill", "iCloud", "Strong Password")
 print("Visible screen markers:", [item for item in markers if item in tree])
-print("Temporary username entered:", os.environ["QA_USER"] in tree)
+if os.environ.get("QA_USER"):
+    print("Temporary username entered:", os.environ["QA_USER"] in tree)
 print("Password field has masked characters:", bool(re.search(r"[•●]{3,}", tree)))
 print("Firebase error codes:", sorted(set(re.findall(r"auth/[a-z-]{3,50}", tree))))
 def inspect(item):
@@ -81,4 +81,8 @@ PY
   fi
 }
 trap collect_screens EXIT
-maestro --device "$device" test --test-output-dir "$output" -e QA_USER="$QA_USER" -e QA_PASS="$QA_PASS" scripts/store/native-gameplay.yaml
+set --
+if [[ -n "${QA_USER:-}" && -n "${QA_PASS:-}" ]]; then
+  set -- -e QA_USER="$QA_USER" -e QA_PASS="$QA_PASS"
+fi
+maestro --device "$device" test --test-output-dir "$output" "$@" scripts/store/native-gameplay.yaml
