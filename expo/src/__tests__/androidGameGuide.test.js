@@ -53,6 +53,33 @@ afterEach(async () => {
   screen = null;
 });
 
+function luminance(color) {
+  expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+  const [r, g, b] = color.slice(1).match(/../g).map(hex => {
+    const value = parseInt(hex, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+test.each(['android', 'web', 'ios'])('%s instruction numbers stay legible in compact layouts', async platform => {
+  Platform.OS = platform;
+  for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
+    mockSize = size;
+    await render('memory_grid');
+    for (const step of [1, 2, 3]) {
+      const badge = find('instruction-step-' + step).children[0];
+      const number = badge.findByType('Text');
+      const style = Object.assign({}, ...badge.props.style.filter(Boolean));
+      expect(number.props.children).toBe(step);
+      expect(style.flexShrink).toBe(0);
+      expect(style.height).toBeGreaterThanOrEqual(number.props.style.fontSize);
+      const a = luminance(number.props.style.color), b = luminance(style.backgroundColor);
+      expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});
+
 test.each(['android', 'web', 'ios'])('%s uses the shared guide and platform ad policy for every game', async platform => {
   Platform.OS = platform;
   expect(GamesDefinitions.length).toBeGreaterThanOrEqual(20);
